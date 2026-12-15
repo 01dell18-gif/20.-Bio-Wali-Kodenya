@@ -1,0 +1,823 @@
+/**
+ * Core Frontend Library: Dual-Mode GAS/GitHub Pages Client, SWR Cache,
+ * App Shell (Desktop Sidebar + Dynamic Mobile Bottom Nav by Role),
+ * Multi-Evidence Manager & Image Compressor
+ */
+(function (global) {
+  'use strict';
+
+  var CACHE_PREFIX = 'sipmurid_cache_';
+  var URL_OVERRIDE_KEY = 'sipmurid_webapp_url_override';
+  var TOKEN_KEY = 'sipmurid_auth_token';
+  var USER_KEY = 'sipmurid_auth_user';
+  var SETTINGS_KEY = 'sipmurid_settings_cache';
+
+  function isRunningInsideGas() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function isValidGasExecUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/.test(url.trim());
+  }
+
+  function getActiveWebAppUrl() {
+    try {
+      var ov = localStorage.getItem(URL_OVERRIDE_KEY);
+      if (isValidGasExecUrl(ov)) return ov.trim();
+    } catch (e) {}
+    var cfg = global.APP_CONFIG || {};
+    if (isValidGasExecUrl(cfg.DEFAULT_WEB_APP_URL)) return cfg.DEFAULT_WEB_APP_URL.trim();
+    return '';
+  }
+
+  function setWebAppUrlOverride(url) {
+    if (!url) {
+      localStorage.removeItem(URL_OVERRIDE_KEY);
+      return true;
+    }
+    if (!isValidGasExecUrl(url)) return false;
+    localStorage.setItem(URL_OVERRIDE_KEY, url.trim());
+    return true;
+  }
+
+  async function apiCall(action, payload, options) {
+    options = options || {};
+    var bodyPayload = Object.assign({}, payload || {}, { action: action });
+    var token = getAuthToken();
+    if (token && !bodyPayload.token) bodyPayload.token = token;
+
+    if (isRunningInsideGas()) {
+      return new Promise(function (resolve, reject) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok === false && String(res.error || '').indexOf('AUTH_REQUIRED') === 0) {
+              handleUnauthorized();
+            }
+            resolve(res);
+          })
+          .withFailureHandler(function (err) {
+            reject(new Error(err && err.message ? err.message : String(err)));
+          })
+          .rpcCall(action, bodyPayload);
+      });
+    }
+
+    var baseUrl = getActiveWebAppUrl();
+    if (!baseUrl) {
+      throw new Error('URL Web App Apps Script (/exec) belum dikonfigurasi. Atur di halaman Login atau Pengaturan Sistem.');
+    }
+
+    var method = options.method || 'POST';
+    var timeoutMs = options.timeoutMs || (action === 'uploadFileToDrive' ? 45000 : 25000);
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+
+    try {
+      var resp;
+      if (method === 'GET') {
+        var qs = new URLSearchParams();
+        Object.keys(bodyPayload).forEach(function (k) {
+          if (bodyPayload[k] !== undefined && bodyPayload[k] !== null) {
+            qs.set(k, String(bodyPayload[k]));
+          }
+        });
+        qs.set('_t', String(Date.now()));
+        var sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
+        resp = await fetch(baseUrl + sep + qs.toString(), {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+      } else {
+        resp = await fetch(baseUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          body: JSON.stringify(bodyPayload),
+          signal: controller.signal
+        });
+      }
+      var text = await resp.text();
+      var data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        if (text.indexOf('accounts.google.com') !== -1 || text.indexOf('ServiceLogin') !== -1) {
+          throw new Error('Web App Apps Script memerlukan izin akses "Anyone" (belum dibuka untuk publik/eksternal).');
+        }
+        throw new Error('Respon server bukan JSON valid.');
+      }
+      if (data && data.ok === false && String(data.error || '').indexOf('AUTH_REQUIRED') === 0) {
+        handleUnauthorized();
+      }
+      return data;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Koneksi ke server melebihi batas waktu (' + Math.round(timeoutMs / 1000) + ' dtk). Periksa jaringan Anda.');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* ==================== SWR LOCAL CACHE ==================== */
+  function readSwr(key) {
+    try {
+      var raw = localStorage.getItem(CACHE_PREFIX + key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function writeSwr(key, value) {
+    try {
+      localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ ts: Date.now(), data: value }));
+    } catch (e) {}
+  }
+
+  async function swrFetch(cacheKey, fetcher, onData) {
+    var cached = readSwr(cacheKey);
+    if (cached && cached.data) {
+      onData(cached.data, true);
+    }
+    try {
+      var fresh = await fetcher();
+      if (fresh && fresh.ok) {
+        writeSwr(cacheKey, fresh);
+        onData(fresh, false);
+      }
+      return fresh;
+    } catch (err) {
+      if (!cached) throw err;
+      return cached.data;
+    }
+  }
+
+  /* ==================== AUTH & SESSION ==================== */
+  function getAuthToken() {
+    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function getAuthUser() {
+    try {
+      var raw = localStorage.getItem(USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function setAuthSession(token, user, settings) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (settings) localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
+
+  function clearAuthSession() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  }
+
+  function getCachedSettings() {
+    try {
+      var raw = localStorage.getItem(SETTINGS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { return {}; }
+  }
+
+  function handleUnauthorized() {
+    clearAuthSession();
+    var file = getCurrentPageFile();
+    if (file !== 'index.html' && file !== 'login.html' && file !== '') {
+      window.location.href = 'login.html?expired=1';
+    }
+  }
+
+  async function requireAuthPage(allowedRoles) {
+    var token = getAuthToken();
+    var user = getAuthUser();
+    if (!token || !user) {
+      window.location.href = 'login.html?next=' + encodeURIComponent(getCurrentPageFile());
+      return null;
+    }
+    if (allowedRoles && allowedRoles.length && allowedRoles.indexOf(user.role) === -1) {
+      showToast('Akses ditolak untuk role ' + user.role, 'error');
+      setTimeout(function () { window.location.href = 'dashboard.html'; }, 900);
+      return null;
+    }
+    // Verifikasi background ringan tanpa memblokir render cepat
+    apiCall('verifySession', { token: token }).then(function (res) {
+      if (res && res.ok && res.user) {
+        setAuthSession(token, res.user, res.settings);
+      } else if (res && res.ok === false) {
+        handleUnauthorized();
+      }
+    }).catch(function () {});
+    return user;
+  }
+
+  async function doLogout() {
+    var token = getAuthToken();
+    try { if (token) await apiCall('logout', { token: token }); } catch (e) {}
+    clearAuthSession();
+    window.location.href = 'login.html';
+  }
+
+  /* ==================== SANITIZATION & FORMAT ==================== */
+  function padNisn10(val) {
+    var s = String(val || '').trim();
+    if (!s) return '';
+    if (/^\d+$/.test(s) && s.length < 10) {
+      while (s.length < 10) s = '0' + s;
+    }
+    return s;
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function todayYmd() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function formatDateId(ymd) {
+    if (!ymd) return '-';
+    var parts = String(ymd).slice(0, 10).split('-');
+    if (parts.length !== 3) return ymd;
+    var bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    var idx = parseInt(parts[1], 10) - 1;
+    return parts[2] + ' ' + (bulan[idx] || parts[1]) + ' ' + parts[0];
+  }
+
+  function getDriveThumbUrl(fileIdOrUrl) {
+    if (!fileIdOrUrl) return '';
+    var s = String(fileIdOrUrl).trim();
+    var m = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    var id = m ? m[1] : (/^[a-zA-Z0-9_-]{15,}$/.test(s) ? s : '');
+    if (id) return 'https://lh3.googleusercontent.com/d/' + id + '=w800';
+    return s;
+  }
+
+  function getCurrentPageFile() {
+    var p = window.location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0];
+  }
+
+  /* ==================== ICONS (Phosphor / Clean Inline Paths) ==================== */
+  function iconSvg(name, cls) {
+    cls = cls || 'w-5 h-5';
+    var paths = {
+      dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      students: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      teachers: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      attendance: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',
+      incident: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      recap: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      profile: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
+      form: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+      login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+      logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+      menu: '<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
+      pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/>',
+      plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+      trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'
+    };
+    return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.dashboard) + '</svg>';
+  }
+
+  /* ==================== TOAST & SHELL RENDERER ==================== */
+  function ensureToastContainer() {
+    var el = document.getElementById('app-toast-stack');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'app-toast-stack';
+      el.className = 'toast-stack';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function showToast(msg, type) {
+    var stack = ensureToastContainer();
+    var div = document.createElement('div');
+    div.className = 'toast-item ' + (type || 'info');
+    div.textContent = msg;
+    stack.appendChild(div);
+    setTimeout(function () {
+      div.style.opacity = '0';
+      div.style.transform = 'translateY(-6px)';
+      div.style.transition = 'all 0.25s ease';
+      setTimeout(function () { div.remove(); }, 260);
+    }, 3400);
+  }
+
+  function renderAdminShell(opts) {
+    opts = opts || {};
+    var user = opts.user || getAuthUser() || { namaLengkap: 'Staf', role: 'Wali Kelas' };
+    var cfg = global.APP_CONFIG || {};
+    var settings = getCachedSettings();
+    var logoId = settings.LOGO_FILE_ID || cfg.DEFAULT_LOGO_ID;
+    var logoSrc = getDriveThumbUrl(logoId);
+    var sekolah = settings.NAMA_SEKOLAH || 'Portal Kesiswaan';
+    var currentFile = getCurrentPageFile();
+    var groups = cfg.ADMIN_MENU_GROUPS || [];
+
+    var sidebarHtml = '' +
+      '<aside id="app-sidebar" class="app-sidebar">' +
+        '<div class="p-4 border-b border-slate-200 flex items-center gap-3">' +
+          '<img src="' + escapeHtml(logoSrc) + '" alt="Logo" class="w-10 h-10 rounded-lg object-contain bg-slate-50 border border-slate-200 p-1" onerror="this.style.display=\'none\'">' +
+          '<div class="min-w-0">' +
+            '<div class="font-bold text-sm text-slate-900 truncate">' + escapeHtml(sekolah) + '</div>' +
+            '<div class="text-xs text-teal-700 font-semibold">' + escapeHtml(user.role) + (user.waliKelas ? ' · ' + escapeHtml(user.waliKelas) : '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<nav class="flex-1 overflow-y-auto p-3 space-y-2">';
+
+    var activeGroupIdx = -1;
+    groups.forEach(function (grp, idx) {
+      var hasActive = grp.items.some(function (it) { return currentFile === it.href; });
+      if (hasActive) activeGroupIdx = idx;
+    });
+    if (activeGroupIdx === -1) activeGroupIdx = 0;
+
+    groups.forEach(function (grp, idx) {
+      var visibleItems = grp.items.filter(function (it) {
+        return !it.roles || it.roles.indexOf(user.role) !== -1;
+      });
+      if (!visibleItems.length) return;
+      var isSingleDirect = visibleItems.length === 1 && grp.group === 'Utama';
+      if (isSingleDirect) {
+        var single = visibleItems[0];
+        var actSingle = currentFile === single.href ? ' active' : '';
+        sidebarHtml += '<div class="pb-1">' +
+          '<a href="' + escapeHtml(single.href) + '" class="sidebar-link' + actSingle + '">' +
+            iconSvg(single.icon, 'w-4 h-4 shrink-0') +
+            '<span>' + escapeHtml(single.label) + '</span></a></div>';
+        return;
+      }
+
+      var isOpen = idx === activeGroupIdx;
+      sidebarHtml += '<div class="sidebar-acc-group">' +
+        '<button type="button" data-acc-idx="' + idx + '" class="sidebar-group-btn' + (isOpen ? ' open' : '') + '">' +
+          '<span>' + escapeHtml(grp.group) + '</span>' +
+          '<svg class="chevron w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>' +
+        '</button>' +
+        '<div data-acc-panel="' + idx + '" class="morph-collapse' + (isOpen ? ' open' : '') + '">' +
+          '<div class="space-y-1 pt-1 pl-1">';
+      visibleItems.forEach(function (it) {
+        var active = currentFile === it.href ? ' active' : '';
+        sidebarHtml += '<a href="' + escapeHtml(it.href) + '" class="sidebar-link' + active + '">' +
+          iconSvg(it.icon, 'w-4 h-4 shrink-0') +
+          '<span>' + escapeHtml(it.label) + '</span></a>';
+      });
+      sidebarHtml += '</div></div></div>';
+    });
+
+    sidebarHtml += '</nav>' +
+      '<div class="p-3 border-t border-slate-200 space-y-2">' +
+        '<a href="form-murid.html" class="sidebar-link text-xs text-slate-500">' + iconSvg('form', 'w-4 h-4') + '<span>Buka Form Murid Publik</span></a>' +
+        '<button type="button" onclick="AppCore.doLogout()" class="w-full flat-btn flat-btn-danger text-xs py-2">' + iconSvg('logout', 'w-4 h-4') + '<span>Keluar</span></button>' +
+      '</div></aside>';
+
+    var topbarHtml = '' +
+      '<header class="app-topbar">' +
+        '<div class="flex items-center gap-3">' +
+          '<button type="button" id="btn-sidebar-toggle" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Buka Menu">' +
+            iconSvg('menu', 'w-5 h-5') +
+          '</button>' +
+          '<div>' +
+            '<h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">' + escapeHtml(opts.title || 'Dashboard') + '</h1>' +
+            (opts.subtitle ? '<p class="text-xs text-slate-500 hidden sm:block">' + escapeHtml(opts.subtitle) + '</p>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="flex items-center gap-2.5">' +
+          '<span class="hidden md:inline-flex flat-badge badge-neutral">' + escapeHtml(settings.SEMESTER_AKTIF || 'Genap') + ' · ' + escapeHtml(settings.TAHUN_AJARAN_AKTIF || '2025/2026') + '</span>' +
+          '<a href="profil.html" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 no-underline">' +
+            '<span class="w-6 h-6 rounded-full bg-teal-700 text-white flex items-center justify-center text-[11px] font-bold">' + escapeHtml((user.namaLengkap || 'U').charAt(0).toUpperCase()) + '</span>' +
+            '<span class="hidden sm:inline max-w-[140px] truncate">' + escapeHtml(user.namaLengkap) + '</span>' +
+          '</a>' +
+        '</div>' +
+      '</header>';
+
+    // Mobile Bottom Nav sesuai Role
+    var roleKey = user.role || 'Wali Kelas';
+    var mobileNavItems = (cfg.MOBILE_NAV_BY_ROLE && cfg.MOBILE_NAV_BY_ROLE[roleKey]) || cfg.MOBILE_NAV_BY_ROLE['Wali Kelas'] || [];
+    var bottomNavHtml = '<nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">';
+    mobileNavItems.forEach(function (it) {
+      if (it.action === 'drawer') {
+        bottomNavHtml += '<button type="button" id="btn-mobile-drawer" class="mobile-nav-item">' +
+          '<span class="nav-pill-bg">' + iconSvg(it.icon, 'w-5 h-5') + '</span>' +
+          '<span>' + escapeHtml(it.label) + '</span></button>';
+      } else {
+        var active = currentFile === it.href ? ' active' : '';
+        bottomNavHtml += '<a href="' + escapeHtml(it.href) + '" class="mobile-nav-item' + active + '">' +
+          '<span class="nav-pill-bg">' + iconSvg(it.icon, 'w-5 h-5') + '</span>' +
+          '<span>' + escapeHtml(it.label) + '</span></a>';
+      }
+    });
+    bottomNavHtml += '</nav>';
+
+    var backdropHtml = '<div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>';
+
+    var shellContainer = document.getElementById('app-shell-root');
+    if (shellContainer) {
+      var pageContent = document.getElementById('page-content');
+      shellContainer.className = 'app-shell';
+      shellContainer.innerHTML = sidebarHtml + backdropHtml +
+        '<div class="app-main-wrap">' + topbarHtml + '<main id="main-mount" class="app-content flex-1"></main>' + buildFooterHtml() + '</div>' +
+        bottomNavHtml;
+      if (pageContent) {
+        document.getElementById('main-mount').appendChild(pageContent);
+        pageContent.classList.remove('hidden');
+      }
+      bindVersionModal();
+
+      // Accordion sidebar: klik satu grup otomatis menutup grup lainnya
+      shellContainer.querySelectorAll('[data-acc-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetIdx = btn.getAttribute('data-acc-idx');
+          var targetPanel = shellContainer.querySelector('[data-acc-panel="' + targetIdx + '"]');
+          var willOpen = !targetPanel.classList.contains('open');
+          shellContainer.querySelectorAll('[data-acc-idx]').forEach(function (b) { b.classList.remove('open'); });
+          shellContainer.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.classList.remove('open'); });
+          if (willOpen) {
+            btn.classList.add('open');
+            targetPanel.classList.add('open');
+          }
+        });
+      });
+
+      var toggleDrawer = function (force) {
+        var sb = document.getElementById('app-sidebar');
+        var bd = document.getElementById('sidebar-backdrop');
+        var isOpen = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+        sb.classList.toggle('open', isOpen);
+        bd.classList.toggle('hidden', !isOpen);
+      };
+      var btnTgl = document.getElementById('btn-sidebar-toggle');
+      var btnMob = document.getElementById('btn-mobile-drawer');
+      var bd = document.getElementById('sidebar-backdrop');
+      if (btnTgl) btnTgl.addEventListener('click', function () { toggleDrawer(); });
+      if (btnMob) btnMob.addEventListener('click', function () { toggleDrawer(); });
+      if (bd) bd.addEventListener('click', function () { toggleDrawer(false); });
+    }
+  }
+
+  /* ==================== IMAGE COMPRESSOR (CLIENT) ==================== */
+  function compressImageFile(file, maxWidth, quality) {
+    maxWidth = maxWidth || 1000;
+    quality = quality || 0.78;
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width;
+          var h = img.height;
+          if (w > maxWidth) {
+            h = Math.round(h * (maxWidth / w));
+            w = maxWidth;
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve({
+            dataUrl: dataUrl,
+            mimeType: 'image/jpeg',
+            fileName: (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg',
+            width: w,
+            height: h
+          });
+        };
+        img.onerror = function () { reject(new Error('File bukan gambar yang valid.')); };
+        img.src = ev.target.result;
+      };
+      reader.onerror = function () { reject(new Error('Gagal membaca file.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ==================== MULTI-EVIDENCE WIDGET (TOGGLE DRIVE URL / UPLOAD) ==================== */
+  function createEvidenceManager(containerId, subFolder) {
+    var root = document.getElementById(containerId);
+    if (!root) return null;
+
+    var state = {
+      mode: 'URL', // 'URL' | 'UPLOAD'
+      urls: [''],
+      uploadedFiles: [] // { fileId, fileName, url, thumbnailUrl }
+    };
+
+    function render() {
+      var html = '' +
+        '<div class="space-y-3">' +
+          '<div class="flex items-center justify-between flex-wrap gap-2">' +
+            '<span class="flat-label mb-0">Bukti Foto (Lebih dari 1 diperbolehkan)</span>' +
+            '<span class="text-xs text-slate-500">Pilih metode lampiran</span>' +
+          '</div>' +
+          '<div class="morph-switch-track" data-mode="' + state.mode + '">' +
+            '<div class="morph-switch-thumb"></div>' +
+            '<button type="button" data-ev-mode="URL" class="morph-switch-option ' + (state.mode === 'URL' ? 'active' : '') + '">' +
+              iconSvg('link', 'w-4 h-4') + '<span>Tautan URL Drive</span>' +
+            '</button>' +
+            '<button type="button" data-ev-mode="UPLOAD" class="morph-switch-option ' + (state.mode === 'UPLOAD' ? 'active' : '') + '">' +
+              iconSvg('upload', 'w-4 h-4') + '<span>Upload File</span>' +
+            '</button>' +
+          '</div>';
+
+      if (state.mode === 'URL') {
+        html += '<div class="space-y-2 morph-panel">';
+        state.urls.forEach(function (u, idx) {
+          html += '<div class="flex items-center gap-2">' +
+            '<input type="url" data-url-idx="' + idx + '" value="' + escapeHtml(u) + '" placeholder="https://drive.google.com/file/d/.../view" class="flat-input text-sm">' +
+            (state.urls.length > 1 ? '<button type="button" data-del-url="' + idx + '" class="flat-btn flat-btn-danger px-2.5 py-2" title="Hapus">' + iconSvg('trash', 'w-4 h-4') + '</button>' : '') +
+            '</div>';
+        });
+        html += '<button type="button" data-add-url class="flat-btn flat-btn-soft text-xs py-1.5">' + iconSvg('plus', 'w-3.5 h-3.5') + ' Tambah Tautan URL Drive</button>' +
+          '</div>';
+      } else {
+        html += '<div class="space-y-3 morph-panel">' +
+          '<label class="block border-2 border-dashed border-slate-300 hover:border-teal-600 rounded-xl p-4 text-center cursor-pointer bg-slate-50 transition">' +
+            '<input type="file" accept="image/*" multiple data-ev-file-input class="hidden">' +
+            '<div class="text-teal-700 font-semibold text-sm flex items-center justify-center gap-2">' + iconSvg('upload', 'w-4 h-4') + ' Pilih Foto Bukti (bisa lebih dari 1)</div>' +
+            '<p class="text-xs text-slate-500 mt-1">Otomatis dikompres &amp; disimpan ke Google Drive sekolah</p>' +
+          '</label>' +
+          '<div id="' + containerId + '-upload-status" class="text-xs text-teal-700 font-medium hidden"></div>';
+        if (state.uploadedFiles.length) {
+          html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">';
+          state.uploadedFiles.forEach(function (f, idx) {
+            var thumb = f.thumbnailUrl || getDriveThumbUrl(f.url || f.fileId);
+            html += '<div class="relative border border-slate-200 rounded-lg overflow-hidden bg-white">' +
+              '<img src="' + escapeHtml(thumb) + '" alt="Bukti" class="w-full h-20 object-cover">' +
+              '<div class="p-1.5 text-[11px] truncate text-slate-600">' + escapeHtml(f.fileName || 'Foto ' + (idx + 1)) + '</div>' +
+              '<button type="button" data-del-file="' + idx + '" class="absolute top-1 right-1 bg-white/90 text-red-600 rounded-full p-1 border border-slate-200">' + iconSvg('trash', 'w-3.5 h-3.5') + '</button>' +
+              '</div>';
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+      root.innerHTML = html;
+      bindEvents();
+    }
+
+    function bindEvents() {
+      root.querySelectorAll('[data-ev-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.mode = btn.getAttribute('data-ev-mode');
+          render();
+        });
+      });
+      root.querySelectorAll('[data-url-idx]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var i = parseInt(inp.getAttribute('data-url-idx'), 10);
+          state.urls[i] = inp.value;
+        });
+      });
+      root.querySelectorAll('[data-del-url]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = parseInt(btn.getAttribute('data-del-url'), 10);
+          state.urls.splice(i, 1);
+          render();
+        });
+      });
+      var addBtn = root.querySelector('[data-add-url]');
+      if (addBtn) {
+        addBtn.addEventListener('click', function () {
+          state.urls.push('');
+          render();
+        });
+      }
+      root.querySelectorAll('[data-del-file]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = parseInt(btn.getAttribute('data-del-file'), 10);
+          state.uploadedFiles.splice(i, 1);
+          render();
+        });
+      });
+      var fileInp = root.querySelector('[data-ev-file-input]');
+      if (fileInp) {
+        fileInp.addEventListener('change', async function () {
+          var files = Array.prototype.slice.call(fileInp.files || []);
+          if (!files.length) return;
+          var stEl = document.getElementById(containerId + '-upload-status');
+          if (stEl) {
+            stEl.classList.remove('hidden');
+            stEl.textContent = 'Mengompres & mengunggah ' + files.length + ' foto ke Drive...';
+          }
+          for (var i = 0; i < files.length; i++) {
+            try {
+              var comp = await compressImageFile(files[i], 1100, 0.78);
+              var up = await apiCall('uploadFileToDrive', {
+                base64: comp.dataUrl,
+                fileName: comp.fileName,
+                mimeType: comp.mimeType,
+                subFolder: subFolder || 'Bukti'
+              });
+              if (up && up.ok) {
+                state.uploadedFiles.push({
+                  fileId: up.fileId,
+                  fileName: up.fileName,
+                  url: up.url,
+                  thumbnailUrl: up.thumbnailUrl
+                });
+              } else {
+                showToast((up && up.error) || 'Gagal mengunggah salah satu foto', 'error');
+              }
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          }
+          render();
+          showToast('Upload bukti foto selesai.', 'success');
+        });
+      }
+    }
+
+    render();
+
+    return {
+      getValue: function () {
+        if (state.mode === 'URL') {
+          var cleanUrls = state.urls.map(function (u) { return u.trim(); }).filter(Boolean).map(function (u, i) {
+            return { type: 'URL', label: 'Tautan ' + (i + 1), url: u, thumbnailUrl: getDriveThumbUrl(u) };
+          });
+          return { mode: 'URL', list: cleanUrls };
+        }
+        var cleanFiles = state.uploadedFiles.map(function (f) {
+          return { type: 'UPLOAD', fileId: f.fileId, label: f.fileName, url: f.url, thumbnailUrl: f.thumbnailUrl };
+        });
+        return { mode: 'UPLOAD', list: cleanFiles };
+      },
+      setValue: function (mode, list) {
+        state.mode = mode === 'UPLOAD' ? 'UPLOAD' : 'URL';
+        list = Array.isArray(list) ? list : [];
+        if (state.mode === 'URL') {
+          state.urls = list.length ? list.map(function (x) { return typeof x === 'string' ? x : (x.url || ''); }) : [''];
+          state.uploadedFiles = [];
+        } else {
+          state.uploadedFiles = list.map(function (x) {
+            return typeof x === 'string' ? { url: x, fileName: 'Foto', thumbnailUrl: getDriveThumbUrl(x) } : x;
+          });
+          state.urls = [''];
+        }
+        render();
+      },
+      reset: function () {
+        state.mode = 'URL';
+        state.urls = [''];
+        state.uploadedFiles = [];
+        render();
+      }
+    };
+  }
+
+  /* ==================== MORPH PILL GROUP INIT ==================== */
+  function initMorphPills(groupEl, onSelect) {
+    if (!groupEl) return;
+    var indicator = groupEl.querySelector('.morph-pill-indicator');
+    var btns = Array.prototype.slice.call(groupEl.querySelectorAll('.morph-pill-btn'));
+
+    function moveIndicator(activeBtn) {
+      if (!indicator || !activeBtn) return;
+      indicator.style.width = activeBtn.offsetWidth + 'px';
+      indicator.style.transform = 'translateX(' + (activeBtn.offsetLeft - 4) + 'px)';
+    }
+
+    var current = groupEl.querySelector('.morph-pill-btn.active') || btns[0];
+    if (current) {
+      requestAnimationFrame(function () { moveIndicator(current); });
+    }
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btns.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        moveIndicator(btn);
+        if (onSelect) onSelect(btn.getAttribute('data-val'), btn);
+      });
+    });
+    window.addEventListener('resize', function () {
+      var act = groupEl.querySelector('.morph-pill-btn.active');
+      if (act) moveIndicator(act);
+    });
+  }
+
+  function buildFooterHtml() {
+    var cfg = global.APP_CONFIG || {};
+    var ver = cfg.APP_VERSION || 'v2.2.0';
+    var settings = getCachedSettings();
+    var sekolah = settings.NAMA_SEKOLAH || 'Portal Kesiswaan';
+    return '<footer class="border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">' +
+      '<span>&copy; ' + new Date().getFullYear() + ' ' + escapeHtml(sekolah) + ' · Sistem Biodata, Absensi &amp; Bimbingan</span>' +
+      '<button type="button" id="btn-open-version-modal" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 font-mono-code font-semibold border border-slate-200 transition cursor-pointer">' +
+        '<span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>' + escapeHtml(ver) +
+      '</button>' +
+    '</footer>';
+  }
+
+  function bindVersionModal() {
+    var btn = document.getElementById('btn-open-version-modal');
+    if (!btn) return;
+    if (!document.getElementById('modal-version-info')) {
+      var cfg = global.APP_CONFIG || {};
+      var notes = (cfg.VERSION_NOTES || []).map(function (n) {
+        return '<li class="flex items-start gap-2"><span class="text-teal-700 font-bold">&bull;</span><span>' + escapeHtml(n) + '</span></li>';
+      }).join('');
+      var modal = document.createElement('div');
+      modal.id = 'modal-version-info';
+      modal.className = 'morph-backdrop';
+      modal.innerHTML = '<div class="morph-modal max-w-md p-5 space-y-3">' +
+        '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
+          '<div>' +
+            '<h3 class="text-base font-bold text-slate-900">Info Versi ' + escapeHtml(cfg.APP_VERSION || 'v2.2.0') + '</h3>' +
+            '<p class="text-[11px] text-slate-500">Pembaruan: ' + escapeHtml(cfg.VERSION_DATE || '-') + '</p>' +
+          '</div>' +
+          '<button type="button" id="btn-close-version-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>' +
+        '</div>' +
+        '<ul class="text-xs text-slate-600 space-y-1.5">' + notes + '</ul>' +
+        '<div class="flex justify-end pt-2 border-t border-slate-100">' +
+          '<button type="button" id="btn-ok-version-modal" class="flat-btn flat-btn-primary text-xs py-1.5 px-4">Tutup</button>' +
+        '</div>' +
+      '</div>';
+      document.body.appendChild(modal);
+      var closeFn = function () { modal.classList.remove('open'); };
+      document.getElementById('btn-close-version-modal').addEventListener('click', closeFn);
+      document.getElementById('btn-ok-version-modal').addEventListener('click', closeFn);
+      modal.addEventListener('click', function (e) { if (e.target === modal) closeFn(); });
+    }
+    btn.addEventListener('click', function () {
+      document.getElementById('modal-version-info').classList.add('open');
+    });
+  }
+
+  function mountPublicFooter(targetId) {
+    var el = document.getElementById(targetId);
+    if (el) {
+      el.innerHTML = buildFooterHtml();
+      bindVersionModal();
+    }
+  }
+
+  function exportToExcel(filename, sheetName, rows) {
+    if (typeof XLSX === 'undefined') {
+      showToast('Library Excel belum termuat.', 'error');
+      return;
+    }
+    var ws = XLSX.utils.json_to_sheet(rows);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, sheetName || 'Data');
+    XLSX.writeFile(wb, filename);
+  }
+
+  global.AppCore = {
+    isRunningInsideGas: isRunningInsideGas,
+    isValidGasExecUrl: isValidGasExecUrl,
+    getActiveWebAppUrl: getActiveWebAppUrl,
+    setWebAppUrlOverride: setWebAppUrlOverride,
+    apiCall: apiCall,
+    swrFetch: swrFetch,
+    readSwr: readSwr,
+    writeSwr: writeSwr,
+    getAuthToken: getAuthToken,
+    getAuthUser: getAuthUser,
+    setAuthSession: setAuthSession,
+    clearAuthSession: clearAuthSession,
+    getCachedSettings: getCachedSettings,
+    requireAuthPage: requireAuthPage,
+    doLogout: doLogout,
+    escapeHtml: escapeHtml,
+    padNisn10: padNisn10,
+    todayYmd: todayYmd,
+    formatDateId: formatDateId,
+    getDriveThumbUrl: getDriveThumbUrl,
+    getCurrentPageFile: getCurrentPageFile,
+    iconSvg: iconSvg,
+    showToast: showToast,
+    renderAdminShell: renderAdminShell,
+    mountPublicFooter: mountPublicFooter,
+    compressImageFile: compressImageFile,
+    createEvidenceManager: createEvidenceManager,
+    initMorphPills: initMorphPills,
+    exportToExcel: exportToExcel
+  };
+})(window);

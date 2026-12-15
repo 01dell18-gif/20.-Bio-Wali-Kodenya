@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Saya — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden max-w-2xl space-y-5 morph-panel">
+    <section class="flat-card p-5 flex items-center gap-4">
+      <div id="prof-avatar" class="w-14 h-14 rounded-2xl bg-teal-700 text-white flex items-center justify-center text-2xl font-extrabold">U</div>
+      <div>
+        <h2 id="prof-nama" class="text-lg font-bold text-slate-900">-</h2>
+        <div class="flex flex-wrap items-center gap-2 mt-1">
+          <span id="prof-role" class="flat-badge badge-info">-</span>
+          <span id="prof-kelas" class="flat-badge badge-neutral hidden">Wali Kelas: -</span>
+        </div>
+      </div>
+    </section>
+
+    <form id="profile-form" class="flat-card p-5 space-y-4">
+      <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">Informasi Profil &amp; Keamanan</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="flat-label" for="p-username">Username</label>
+          <input id="p-username" type="text" disabled class="flat-input bg-slate-50 text-slate-500">
+        </div>
+        <div>
+          <label class="flat-label" for="p-role">Role Akses</label>
+          <input id="p-role" type="text" disabled class="flat-input bg-slate-50 text-slate-500">
+        </div>
+        <div>
+          <label class="flat-label" for="p-nama">Nama Lengkap *</label>
+          <input id="p-nama" type="text" required class="flat-input">
+        </div>
+        <div>
+          <label class="flat-label" for="p-nip">NIP</label>
+          <input id="p-nip" type="text" class="flat-input font-mono-code">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="flat-label" for="p-wa">No. WhatsApp</label>
+          <input id="p-wa" type="tel" class="flat-input font-mono-code">
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-3">
+        <div class="text-xs font-bold text-slate-700">Ganti Password (Opsional)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label" for="p-cur-pass">Password Saat Ini</label>
+            <input id="p-cur-pass" type="password" class="flat-input" placeholder="Isi jika ingin mengganti password">
+          </div>
+          <div>
+            <label class="flat-label" for="p-new-pass">Password Baru (min 6 karakter)</label>
+            <input id="p-new-pass" type="password" class="flat-input" placeholder="Password baru">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center pt-2">
+        <button type="button" onclick="AppCore.doLogout()" class="flat-btn flat-btn-danger text-xs">Keluar Akun</button>
+        <button type="submit" id="btn-save-profile" class="flat-btn flat-btn-primary text-xs px-5">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage();
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Profil Pengguna',
+        subtitle: 'Informasi akun sesuai role akses Anda'
+      });
+
+      function fillUser(u) {
+        document.getElementById('prof-avatar').textContent = (u.namaLengkap || 'U').charAt(0).toUpperCase();
+        document.getElementById('prof-nama').textContent = u.namaLengkap;
+        document.getElementById('prof-role').textContent = u.role;
+        if (u.waliKelas) {
+          var wk = document.getElementById('prof-kelas');
+          wk.textContent = 'Wali Kelas: ' + u.waliKelas;
+          wk.classList.remove('hidden');
+        }
+        document.getElementById('p-username').value = u.username || '';
+        document.getElementById('p-role').value = u.role || '';
+        document.getElementById('p-nama').value = u.namaLengkap || '';
+        document.getElementById('p-nip').value = u.nip || '';
+        document.getElementById('p-wa').value = u.noWA || '';
+      }
+
+      fillUser(user);
+
+      document.getElementById('profile-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btn-save-profile');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('updateProfile', {
+            namaLengkap: document.getElementById('p-nama').value.trim(),
+            nip: document.getElementById('p-nip').value.trim(),
+            noWA: document.getElementById('p-wa').value.trim(),
+            currentPassword: document.getElementById('p-cur-pass').value,
+            newPassword: document.getElementById('p-new-pass').value
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memperbarui profil');
+          AppCore.setAuthSession(AppCore.getAuthToken(), res.user, AppCore.getCachedSettings());
+          fillUser(res.user);
+          document.getElementById('p-cur-pass').value = '';
+          document.getElementById('p-new-pass').value = '';
+          AppCore.showToast('Profil berhasil diperbarui.', 'success');
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+        finally { btn.disabled = false; }
+      });
+    })();
+  </script>
+</body>
+</html>

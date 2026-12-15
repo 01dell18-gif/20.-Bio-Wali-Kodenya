@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rekap Biodata Murid — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <!-- Filter & Export -->
+    <section class="flat-card p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <input id="inp-search" type="search" class="flat-input text-sm" placeholder="Cari Nama / NISN / NIK...">
+        <select id="fil-kelas" class="flat-select text-sm">
+          <option value="">Semua Kelas</option>
+        </select>
+        <select id="fil-status" class="flat-select text-sm">
+          <option value="">Semua Status</option>
+          <option value="FINAL">FINAL (Terkirim)</option>
+          <option value="DRAF">DRAF</option>
+        </select>
+        <select id="fil-bansos" class="flat-select text-sm">
+          <option value="">Semua Bansos</option>
+          <option value="YA">Penerima KIP/KKS/PKH (YA)</option>
+          <option value="TIDAK">Non-Bansos (TIDAK)</option>
+        </select>
+        <div class="flex gap-2">
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs flex-1">Export PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Excel</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="flat-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-800">Rekap Biodata Murid (<span id="lbl-count">0</span>)</span>
+        <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4">No</th>
+              <th class="py-2.5 px-4">Kelas</th>
+              <th class="py-2.5 px-4">Nama Lengkap</th>
+              <th class="py-2.5 px-4">NISN / NIS</th>
+              <th class="py-2.5 px-4">No. WA</th>
+              <th class="py-2.5 px-4">Bansos</th>
+              <th class="py-2.5 px-4">Status</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="8" class="py-6 text-center text-slate-400">Memuat rekap biodata...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Detail Biodata -->
+  <div id="modal-detail" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="det-title" class="text-lg font-bold text-slate-900">Detail Biodata Murid</h3>
+        <button type="button" id="btn-close-detail" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div id="det-body" class="space-y-3 text-xs sm:text-sm"></div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-det-pdf" class="flat-btn flat-btn-primary text-xs">Download PDF Biodata Ini</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script src="assets/pdf-engine.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Rekap Biodata Murid',
+        subtitle: 'Filter data pribadi murid, cek detail, dan ekspor ke PDF'
+      });
+
+      var allRows = [];
+      var filteredRows = [];
+      var selectedBio = null;
+
+      async function loadData() {
+        try {
+          var res = await AppCore.apiCall('getBiodataList', {});
+          if (res && res.ok) {
+            allRows = res.rows || [];
+            var map = {};
+            allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
+            var sel = document.getElementById('fil-kelas');
+            var cur = sel.value;
+            var html = '<option value="">Semua Kelas</option>';
+            Object.keys(map).sort().forEach(function (k) {
+              html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+            });
+            sel.innerHTML = html;
+            if (cur) sel.value = cur;
+            else if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+            renderTable();
+          }
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      function renderTable() {
+        var q = document.getElementById('inp-search').value.trim().toLowerCase();
+        var k = document.getElementById('fil-kelas').value;
+        var st = document.getElementById('fil-status').value;
+        var bn = document.getElementById('fil-bansos').value;
+
+        filteredRows = allRows.filter(function (r) {
+          if (k && r.Kelas !== k) return false;
+          if (st && r.Status !== st) return false;
+          if (bn && r.BansosStatus !== bn) return false;
+          if (q && (String(r.NamaLengkap || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIK || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        document.getElementById('lbl-count').textContent = filteredRows.length;
+        var tb = document.getElementById('table-body');
+        if (!filteredRows.length) {
+          tb.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data biodata sesuai filter.</td></tr>';
+          return;
+        }
+        tb.innerHTML = filteredRows.map(function (r, idx) {
+          var stBadge = r.Status === 'FINAL' ? '<span class="flat-badge badge-ok">FINAL</span>' : '<span class="flat-badge badge-warn">DRAF</span>';
+          var bnText = r.BansosStatus === 'YA' ? (AppCore.escapeHtml(r.BansosJenis) + ' (' + AppCore.escapeHtml(r.BansosNomor) + ')') : 'TIDAK';
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaLengkap) + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code text-xs">' + AppCore.escapeHtml(r.NISN || '-') + ' / ' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code text-xs">' + AppCore.escapeHtml(r.NoWA || '-') + '</td>' +
+            '<td class="py-2.5 px-4 text-xs">' + bnText + '</td>' +
+            '<td class="py-2.5 px-4">' + stBadge + '</td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail</button>' +
+              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">PDF</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-view]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = allRows.find(function (x) { return x.BiodataID === btn.getAttribute('data-view'); });
+            if (r) openDetail(r);
+          });
+        });
+        tb.querySelectorAll('[data-pdf]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = allRows.find(function (x) { return x.BiodataID === btn.getAttribute('data-pdf'); });
+            if (r) PdfEngine.generateStudentBiodataPdf(r, AppCore.getCachedSettings(), null, { preview: true });
+          });
+        });
+      }
+
+      function openDetail(r) {
+        selectedBio = r;
+        document.getElementById('det-title').textContent = r.NamaLengkap + ' (' + r.Kelas + ')';
+        var photoHtml = r.PasFotoFileId || r.PasFotoUrl
+          ? '<img src="' + AppCore.escapeHtml(AppCore.getDriveThumbUrl(r.PasFotoFileId || r.PasFotoUrl)) + '" class="w-20 h-24 object-cover rounded-lg border border-slate-200" alt="Pas Foto">'
+          : '';
+        document.getElementById('det-body').innerHTML = '' +
+          '<div class="flex gap-4 items-start">' + photoHtml +
+            '<div class="space-y-1 flex-1">' +
+              '<div><strong>NISN / NIS / NIK:</strong> ' + AppCore.escapeHtml((r.NISN || '-') + ' / ' + (r.NIS || '-') + ' / ' + (r.NIK || '-')) + '</div>' +
+              '<div><strong>TTL:</strong> ' + AppCore.escapeHtml((r.TempatLahir || '-') + ', ' + (r.TanggalLahir || '-')) + '</div>' +
+              '<div><strong>Alamat:</strong> ' + AppCore.escapeHtml(r.AlamatLengkap || '-') + ' (' + AppCore.escapeHtml(r.KodePos || '-') + ')</div>' +
+              '<div><strong>No. WA:</strong> ' + AppCore.escapeHtml(r.NoWA || '-') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">' +
+            '<div><strong>Orang Tua:</strong> Ayah: ' + AppCore.escapeHtml(r.NamaAyah || '-') + ' (' + AppCore.escapeHtml(r.PekerjaanAyah || '-') + ') | Ibu: ' + AppCore.escapeHtml(r.NamaIbu || '-') + '</div>' +
+            '<div><strong>No. HP Ortu:</strong> ' + AppCore.escapeHtml(r.NoHPOrtu || '-') + ' | <strong>Anak ke:</strong> ' + AppCore.escapeHtml((r.AnakKe || '-') + ' dari ' + (r.JumlahSaudara || '-')) + '</div>' +
+          '</div>' +
+          '<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">' +
+            '<div><strong>Sekolah Asal:</strong> ' + AppCore.escapeHtml(r.SekolahAsal || '-') + ' | <strong>Jurusan:</strong> ' + AppCore.escapeHtml(r.Jurusan || '-') + ' (' + AppCore.escapeHtml(r.TahunMasukSMK || '-') + ')</div>' +
+            '<div><strong>Kesehatan:</strong> Gol. Darah ' + AppCore.escapeHtml(r.GolonganDarah || '-') + ', Penyakit: ' + AppCore.escapeHtml(r.RiwayatPenyakit || '-') + '</div>' +
+            '<div><strong>Bansos:</strong> ' + (r.BansosStatus === 'YA' ? AppCore.escapeHtml(r.BansosJenis + ' - ' + r.BansosNomor) : 'TIDAK') + '</div>' +
+          '</div>';
+        document.getElementById('modal-detail').classList.add('open');
+      }
+
+      document.getElementById('btn-close-detail').addEventListener('click', function () {
+        document.getElementById('modal-detail').classList.remove('open');
+      });
+      document.getElementById('btn-det-pdf').addEventListener('click', function () {
+        if (selectedBio) PdfEngine.generateStudentBiodataPdf(selectedBio, AppCore.getCachedSettings(), null, { preview: true });
+      });
+      document.getElementById('btn-export-pdf').addEventListener('click', function () {
+        var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') + ' | Status: ' + (document.getElementById('fil-status').value || 'Semua');
+        PdfEngine.generateRekapBiodataPdf(filteredRows, info, AppCore.getCachedSettings());
+      });
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Rekap_Biodata_Murid.xlsx', 'Biodata', filteredRows);
+      });
+
+      ['inp-search', 'fil-kelas', 'fil-status', 'fil-bansos'].forEach(function (id) {
+        document.getElementById(id).addEventListener(id === 'inp-search' ? 'input' : 'change', renderTable);
+      });
+      document.getElementById('btn-refresh').addEventListener('click', loadData);
+      loadData();
+    })();
+  </script>
+</body>
+</html>

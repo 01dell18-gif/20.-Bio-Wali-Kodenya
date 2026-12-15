@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Pembelajaran &amp; Kesiswaan — Biodata, Absensi &amp; Bimbingan Murid</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body class="min-h-screen bg-[#F6F8FA] text-slate-900">
+
+  <!-- Navbar Publik (2 Menu Utama: Form Murid & Login Admin) -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-3 no-underline min-w-0">
+        <img id="pub-logo" src="" alt="Logo Sekolah" class="w-10 h-10 rounded-xl object-contain bg-slate-50 border border-slate-200 p-0.5 hidden">
+        <div class="min-w-0">
+          <div id="pub-school-name" class="font-extrabold text-sm sm:text-base text-slate-900 truncate">Portal Kesiswaan &amp; Pembelajaran</div>
+          <div id="pub-school-sub" class="text-[11px] text-slate-500 hidden sm:block">Biodata Murid, Absensi Harian &amp; Bimbingan</div>
+        </div>
+      </a>
+      <nav class="flex items-center gap-2">
+        <a href="form-murid.html" class="flat-btn flat-btn-soft text-xs sm:text-sm py-2 px-3.5 no-underline">Form Murid</a>
+        <a href="login.html" class="flat-btn flat-btn-primary text-xs sm:text-sm py-2 px-3.5 no-underline">Login Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="public-main-wrap">
+    <!-- Hero Section: Asymmetric Split Educational Flat Design -->
+    <section class="edu-hero-surface border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-5 morph-panel">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+            <span id="hero-semester-badge">Portal Resmi Administrasi &amp; Pembelajaran Siswa</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+            Satu Portal Terpadu untuk <span class="text-teal-700">Biodata, Absensi &amp; Bimbingan</span> Murid.
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+            Memudahkan murid melengkapi biodata resmi dengan unduhan PDF otomatis, serta membantu Wali Kelas, Guru BK, dan Instruktur PKL memantau kehadiran beserta bukti dokumentasi secara cepat dan transparan.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="form-murid.html" class="flat-btn flat-btn-primary px-6 py-3 text-sm sm:text-base no-underline">
+              <span>Isi Form Biodata Murid</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a href="login.html" class="flat-btn flat-btn-secondary px-5 py-3 text-sm sm:text-base no-underline">
+              <span>Login Dashboard Admin</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Visual: Live Database Summary & Quick Info Card -->
+        <div class="lg:col-span-5 morph-panel">
+          <div class="flat-card p-5 sm:p-6 bg-white space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Status Portal Langsung</div>
+                <div id="card-school-title" class="text-sm font-bold text-slate-900 mt-0.5">Memuat info sekolah...</div>
+              </div>
+              <span id="card-form-status" class="flat-badge badge-ok">Form Terbuka</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-100">
+                <div class="text-xs font-semibold text-teal-800">Rombel / Kelas</div>
+                <div id="stat-kelas" class="text-2xl font-extrabold text-teal-900 mt-1">-</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-100">
+                <div class="text-xs font-semibold text-sky-800">Murid Terdaftar</div>
+                <div id="stat-murid" class="text-2xl font-extrabold text-sky-900 mt-1">-</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100">
+                <div class="text-xs font-semibold text-amber-800">Biodata Selesai</div>
+                <div id="stat-final" class="text-2xl font-extrabold text-amber-900 mt-1">-</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200">
+                <div class="text-xs font-semibold text-slate-700">Draf Tersimpan</div>
+                <div id="stat-draf" class="text-2xl font-extrabold text-slate-900 mt-1">-</div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div class="text-xs text-slate-600">
+                <strong class="text-slate-900 block">Belum selesai mengisi?</strong>
+                Simpan sebagai Draf dengan Kode 6 digit &amp; lanjutkan kapan saja.
+              </div>
+              <a href="form-murid.html" class="flat-btn flat-btn-soft text-xs py-2 px-3 no-underline shrink-0">Buka Form</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 3 Pilar Layanan Edukasi & Kesiswaan -->
+    <section class="max-w-6xl mx-auto px-4 py-10 space-y-6">
+      <div class="max-w-2xl">
+        <h2 class="text-2xl font-extrabold text-slate-900">Apa yang Bisa Dilakukan di Portal Ini?</h2>
+        <p class="text-sm text-slate-600 mt-1">Dirancang khusus untuk mendukung ketertiban administrasi pembelajaran, kedisiplinan kelas, dan monitoring PKL.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="morph-tile bg-white p-6 space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">1. Biodata Murid &amp; Auto-PDF</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Murid cukup memilih kelas dan nama, mengisi 4 bagian data lengkap (Pribadi, Orang Tua/Wali, Pendidikan, Info Tambahan &amp; KIP/PKH), lalu mengunduh file <strong>.PDF</strong> resmi ber-kop sekolah.
+          </p>
+        </div>
+
+        <div class="morph-tile bg-sky-50/60 p-6 space-y-3 border-sky-200">
+          <div class="w-11 h-11 rounded-xl bg-white border border-sky-200 text-sky-700 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">2. Absensi Harian &amp; Bukti Foto</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Wali Kelas dan Instruktur PKL mencatat kehadiran harian (Hadir, Sakit, Ijin, Alpa) lengkap dengan bukti foto melalui <em>switch</em> tautan Google Drive atau unggah foto langsung.
+          </p>
+        </div>
+
+        <div class="morph-tile bg-amber-50/60 p-6 space-y-3 border-amber-200">
+          <div class="w-11 h-11 rounded-xl bg-white border border-amber-200 text-amber-700 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">3. Kejadian &amp; Bimbingan BK/PKL</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Mencatat kronologi kejadian atau pembinaan murid di sekolah maupun tempat PKL, status penanganan (Sudah/Belum), tindak lanjut, serta rekap laporan PDF.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Panduan Alur Interaktif (Morph Pill Switcher) -->
+    <section class="max-w-6xl mx-auto px-4 pb-10">
+      <div class="flat-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Panduan Singkat Penggunaan</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Pilih peran Anda untuk melihat langkah cepatnya</p>
+          </div>
+          <div id="role-guide-pills" class="morph-pill-group">
+            <div class="morph-pill-indicator"></div>
+            <button type="button" class="morph-pill-btn active" data-val="murid">Untuk Murid</button>
+            <button type="button" class="morph-pill-btn" data-val="guru">Untuk Wali / BK / PKL</button>
+          </div>
+        </div>
+
+        <div id="guide-murid" class="grid grid-cols-1 sm:grid-cols-4 gap-4 morph-panel">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-teal-700 mb-1">LANGKAH 1</div>
+            <div class="font-bold text-sm text-slate-900">Klik "Isi Form Biodata"</div>
+            <p class="text-xs text-slate-600 mt-1">Pilih Kelas dan Nama Anda pada daftar yang tersedia (atau ketik manual jika belum ada).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-teal-700 mb-1">LANGKAH 2</div>
+            <div class="font-bold text-sm text-slate-900">Lengkapi 4 Bagian Form</div>
+            <p class="text-xs text-slate-600 mt-1">Isi Data Pribadi + Pas Foto, Data Orang Tua/Wali, Riwayat Pendidikan, dan Info Tambahan/Bansos.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-teal-700 mb-1">LANGKAH 3</div>
+            <div class="font-bold text-sm text-slate-900">Simpan Draf Bila Perlu</div>
+            <p class="text-xs text-slate-600 mt-1">Jika data belum lengkap, tekan <strong>Simpan Draf</strong> dan catat Kode Draf 6 digit untuk dilanjutkan nanti.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+            <div class="text-xs font-bold text-teal-800 mb-1">LANGKAH 4</div>
+            <div class="font-bold text-sm text-teal-950">Kirim &amp; Unduh .PDF</div>
+            <p class="text-xs text-teal-800 mt-1">Setelah dikirim, file <strong>.PDF</strong> biodata Anda otomatis terunduh sebagai arsip pribadi.</p>
+          </div>
+        </div>
+
+        <div id="guide-guru" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-4 morph-panel">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-teal-700 mb-1">LANGKAH 1</div>
+            <div class="font-bold text-sm text-slate-900">Masuk Dashboard Admin</div>
+            <p class="text-xs text-slate-600 mt-1">Klik tombol <strong>Login Admin</strong> dan masuk sesuai akun Wali Kelas, Guru BK, atau Instruktur PKL.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-teal-700 mb-1">LANGKAH 2</div>
+            <div class="font-bold text-sm text-slate-900">Input Absensi Harian</div>
+            <p class="text-xs text-slate-600 mt-1">Pilih tanggal &amp; kelas (Wali Kelas terisi otomatis), ubah status dengan 1 ketukan, lalu lampirkan bukti foto.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-teal-700 mb-1">LANGKAH 3</div>
+            <div class="font-bold text-sm text-slate-900">Catat Kejadian / Bimbingan</div>
+            <p class="text-xs text-slate-600 mt-1">Dokumentasikan pembinaan murid (di sekolah atau tempat PKL) beserta tindak lanjut dan bukti foto.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+            <div class="text-xs font-bold text-teal-800 mb-1">LANGKAH 4</div>
+            <div class="font-bold text-sm text-teal-950">Filter &amp; Export PDF</div>
+            <p class="text-xs text-slate-700 mt-1">Unduh rekap Biodata, rekap Absensi, dan rekap Kejadian kapan saja dalam format PDF ber-kop surat.</p>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-500" id="footer-school-contact">Siap memulai pengisian biodata?</div>
+          <a href="form-murid.html" class="flat-btn flat-btn-primary text-xs sm:text-sm no-underline">Buka Form Biodata Murid &rarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pub-footer" class="public-main-wrap"></div>
+
+  <!-- Mobile Bottom Nav Publik -->
+  <nav class="mobile-bottom-nav" aria-label="Menu Publik Mobile">
+    <a href="index.html" class="mobile-nav-item active">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </span>
+      <span>Beranda</span>
+    </a>
+    <a href="form-murid.html" class="mobile-nav-item">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </span>
+      <span>Form Murid</span>
+    </a>
+    <a href="login.html" class="mobile-nav-item">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      </span>
+      <span>Login Admin</span>
+    </a>
+  </nav>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (function () {
+      AppCore.initMorphPills(document.getElementById('role-guide-pills'), function (val) {
+        document.getElementById('guide-murid').classList.toggle('hidden', val !== 'murid');
+        document.getElementById('guide-guru').classList.toggle('hidden', val !== 'guru');
+      });
+
+      function renderInfo(res) {
+        if (!res || !res.ok) return;
+        var st = res.settings || {};
+        if (st.namaSekolah) {
+          document.getElementById('pub-school-name').textContent = st.namaSekolah;
+          document.getElementById('card-school-title').textContent = st.namaSekolah;
+        }
+        if (st.semesterAktif && st.tahunAjaranAktif) {
+          document.getElementById('hero-semester-badge').textContent = 'Semester ' + st.semesterAktif + ' · Tahun Ajaran ' + st.tahunAjaranAktif;
+        }
+        if (st.teleponEmail) {
+          document.getElementById('footer-school-contact').textContent = st.alamatSekolah + ' · ' + st.teleponEmail;
+        }
+        var logo = document.getElementById('pub-logo');
+        if (st.logoFileId) {
+          logo.src = AppCore.getDriveThumbUrl(st.logoFileId);
+          logo.classList.remove('hidden');
+        }
+        var badge = document.getElementById('card-form-status');
+        if (String(st.formPublikAktif || 'YA').toUpperCase() === 'YA') {
+          badge.className = 'flat-badge badge-ok';
+          badge.textContent = 'Form Terbuka';
+        } else {
+          badge.className = 'flat-badge badge-warn';
+          badge.textContent = 'Ditutup Sementara';
+        }
+        var students = res.students || [];
+        var kelasCount = (res.kelasList || []).length;
+        var finalCount = students.filter(function (s) { return s.biodataStatus === 'FINAL'; }).length;
+        var drafCount = students.filter(function (s) { return s.biodataStatus === 'DRAF'; }).length;
+        document.getElementById('stat-kelas').textContent = kelasCount;
+        document.getElementById('stat-murid').textContent = students.length;
+        document.getElementById('stat-final').textContent = finalCount;
+        document.getElementById('stat-draf').textContent = drafCount;
+      }
+
+      AppCore.mountPublicFooter('pub-footer');
+      AppCore.swrFetch('pub_bootstrap', function () {
+        return AppCore.apiCall('getPublicBootstrap', {}, { method: 'GET' });
+      }, function (res) {
+        renderInfo(res);
+      }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>

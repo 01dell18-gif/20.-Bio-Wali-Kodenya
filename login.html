@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Admin &amp; Staf — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body class="min-h-screen bg-[#F6F8FA] flex flex-col">
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="font-extrabold text-slate-900 no-underline text-sm sm:text-base">Portal Kesiswaan &amp; Pembelajaran</a>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="flat-btn flat-btn-secondary text-xs sm:text-sm py-2 px-3 no-underline">Beranda</a>
+        <a href="form-murid.html" class="flat-btn flat-btn-secondary text-xs sm:text-sm py-2 px-3 no-underline">Form Murid</a>
+        <a href="login.html" class="flat-btn flat-btn-soft text-xs sm:text-sm py-2 px-3 no-underline">Login</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center p-4 public-main-wrap edu-hero-surface">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center morph-panel">
+      <!-- Left Info Panel -->
+      <div class="lg:col-span-6 space-y-4 p-2 hidden lg:block">
+        <span class="flat-badge badge-info">Akses Terproteksi Per Role</span>
+        <h2 class="text-3xl font-extrabold text-slate-900 leading-tight">
+          Kelola Data Murid, Absensi &amp; Bimbingan dalam Satu Dashboard.
+        </h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Sistem membagi hak akses secara otomatis sesuai tugas Anda di sekolah maupun di tempat PKL.
+        </p>
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+            <div class="text-xs font-bold text-teal-700">Admin Sekolah</div>
+            <div class="text-xs text-slate-600 mt-0.5">Kelola database, user &amp; pengaturan sistem</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+            <div class="text-xs font-bold text-sky-700">Wali Kelas</div>
+            <div class="text-xs text-slate-600 mt-0.5">Absensi harian, bukti foto &amp; rekap kelas</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+            <div class="text-xs font-bold text-amber-700">Guru BK</div>
+            <div class="text-xs text-slate-600 mt-0.5">Penanganan kejadian &amp; tindak lanjut</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+            <div class="text-xs font-bold text-emerald-700">Instruktur PKL</div>
+            <div class="text-xs text-slate-600 mt-0.5">Monitoring absensi &amp; etika DUDI</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Login Card -->
+      <div class="lg:col-span-6 w-full max-w-md mx-auto space-y-3">
+        <div class="flat-card p-6 sm:p-7 space-y-5 bg-white">
+          <div class="flex items-center gap-3">
+            <img id="login-logo" src="" alt="Logo" class="w-12 h-12 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1 hidden">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Login Dashboard Admin</h1>
+              <p class="text-xs text-slate-500">Admin, Wali Kelas, Guru BK &amp; Instruktur PKL</p>
+            </div>
+          </div>
+
+          <div id="login-alert" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium"></div>
+
+          <form id="login-form" class="space-y-4">
+            <div>
+              <label class="flat-label" for="inp-user">Username</label>
+              <input id="inp-user" type="text" required autocomplete="username" class="flat-input" placeholder="Masukkan username">
+            </div>
+            <div>
+              <label class="flat-label" for="inp-pass">Password</label>
+              <input id="inp-pass" type="password" required autocomplete="current-password" class="flat-input" placeholder="••••••••">
+            </div>
+            <button type="submit" id="btn-login" class="w-full flat-btn flat-btn-primary py-2.5 text-sm">Masuk ke Dashboard</button>
+          </form>
+
+          <div class="border-t border-slate-100 pt-3">
+            <button type="button" id="btn-toggle-api" class="text-xs font-semibold text-teal-700 hover:underline">Konfigurasi URL Backend Apps Script (/exec)</button>
+            <div id="api-collapse" class="morph-collapse">
+              <div class="pt-3 space-y-2">
+                <label class="flat-label text-xs" for="inp-exec-url">URL Web App Apps Script (/exec)</label>
+                <input id="inp-exec-url" type="url" class="flat-input text-xs font-mono-code" placeholder="https://script.google.com/macros/s/.../exec">
+                <div class="flex gap-2">
+                  <button type="button" id="btn-save-url" class="flat-btn flat-btn-soft text-xs py-1.5 flex-1">Simpan &amp; Uji Koneksi</button>
+                  <button type="button" id="btn-setup-sheets" class="flat-btn flat-btn-secondary text-xs py-1.5">Init Sheet</button>
+                </div>
+                <p id="api-test-result" class="text-[11px] text-slate-500"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-center text-xs text-slate-500">
+          Login awal Admin default: <code class="font-mono-code bg-white border border-slate-200 px-1.5 py-0.5 rounded">admin</code> / <code class="font-mono-code bg-white border border-slate-200 px-1.5 py-0.5 rounded">Admin@2026</code>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <div id="pub-footer"></div>
+
+  <nav class="mobile-bottom-nav" aria-label="Menu Publik Mobile">
+    <a href="index.html" class="mobile-nav-item">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </span>
+      <span>Beranda</span>
+    </a>
+    <a href="form-murid.html" class="mobile-nav-item">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </span>
+      <span>Form Murid</span>
+    </a>
+    <a href="login.html" class="mobile-nav-item active">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      </span>
+      <span>Login Admin</span>
+    </a>
+  </nav>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (function () {
+      AppCore.mountPublicFooter('pub-footer');
+      if (AppCore.getAuthToken() && AppCore.getAuthUser()) {
+        window.location.href = 'dashboard.html';
+        return;
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var alertEl = document.getElementById('login-alert');
+      if (params.get('expired') === '1') {
+        alertEl.textContent = 'Sesi login Anda telah berakhir. Silakan masuk kembali.';
+        alertEl.classList.remove('hidden');
+      }
+
+      var cfg = window.APP_CONFIG || {};
+      var logo = document.getElementById('login-logo');
+      if (cfg.DEFAULT_LOGO_ID) {
+        logo.src = AppCore.getDriveThumbUrl(cfg.DEFAULT_LOGO_ID);
+        logo.classList.remove('hidden');
+      }
+
+      document.getElementById('inp-exec-url').value = AppCore.getActiveWebAppUrl();
+
+      document.getElementById('btn-toggle-api').addEventListener('click', function () {
+        document.getElementById('api-collapse').classList.toggle('open');
+      });
+
+      document.getElementById('btn-save-url').addEventListener('click', async function () {
+        var url = document.getElementById('inp-exec-url').value.trim();
+        var resEl = document.getElementById('api-test-result');
+        if (url && !AppCore.setWebAppUrlOverride(url)) {
+          resEl.textContent = 'Format URL harus berakhiran /exec dari script.google.com.';
+          return;
+        }
+        if (!url) AppCore.setWebAppUrlOverride('');
+        resEl.textContent = 'Menguji koneksi ke backend...';
+        try {
+          var h = await AppCore.apiCall('health', {}, { method: 'GET' });
+          if (h && h.ok) {
+            resEl.textContent = 'Terhubung! Versi data: ' + h.version;
+            AppCore.showToast('Koneksi backend berhasil.', 'success');
+          } else {
+            resEl.textContent = 'Respon error: ' + (h && h.error);
+          }
+        } catch (err) {
+          resEl.textContent = 'Gagal terhubung: ' + err.message;
+        }
+      });
+
+      document.getElementById('btn-setup-sheets').addEventListener('click', async function () {
+        var resEl = document.getElementById('api-test-result');
+        resEl.textContent = 'Menginisialisasi struktur sheet...';
+        try {
+          var r = await AppCore.apiCall('setupSheets', {});
+          resEl.textContent = r.ok ? (r.message + ' (' + r.totalSheets + ' sheet)') : r.error;
+        } catch (err) {
+          resEl.textContent = 'Gagal setup: ' + err.message;
+        }
+      });
+
+      document.getElementById('login-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        alertEl.classList.add('hidden');
+        var btn = document.getElementById('btn-login');
+        btn.disabled = true;
+        btn.textContent = 'Memverifikasi...';
+        try {
+          var res = await AppCore.apiCall('login', {
+            username: document.getElementById('inp-user').value.trim(),
+            password: document.getElementById('inp-pass').value
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Login gagal.');
+          AppCore.setAuthSession(res.token, res.user, res.settings);
+          var next = params.get('next');
+          window.location.href = (next && /^[a-z0-9-]+\.html$/i.test(next)) ? next : 'dashboard.html';
+        } catch (err) {
+          alertEl.textContent = err.message;
+          alertEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Masuk ke Dashboard';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

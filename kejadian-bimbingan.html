@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kejadian &amp; Bimbingan — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-5 morph-panel">
+    <form id="incident-form" class="flat-card p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 id="form-heading" class="text-base font-bold text-slate-900">Catat Kejadian / Bimbingan Murid</h2>
+          <p class="text-xs text-slate-500">Untuk Wali Kelas, Guru BK, maupun Instruktur PKL di lapangan</p>
+        </div>
+        <button type="button" id="btn-reset-form" class="flat-btn flat-btn-secondary text-xs hidden">Batal Edit</button>
+      </div>
+
+      <input type="hidden" id="f-KejadianID">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="flat-label" for="f-Tanggal">Tanggal *</label>
+          <input id="f-Tanggal" type="date" required class="flat-input">
+        </div>
+        <div>
+          <label class="flat-label" for="f-Kelas">Kelas *</label>
+          <select id="f-Kelas" required class="flat-select">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="f-Semester">Semester *</label>
+          <select id="f-Semester" required class="flat-select">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="f-TahunAjaran">Tahun Ajaran *</label>
+          <input id="f-TahunAjaran" type="text" required class="flat-input font-mono-code">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="flat-label mb-0" for="f-Murid">Murid Terlibat *</label>
+            <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 cursor-pointer">
+              <input id="chk-multi-murid" type="checkbox" class="rounded border-slate-300">
+              <span>Pilih &gt;1 Murid</span>
+            </label>
+          </div>
+          <select id="f-Murid" required class="flat-select">
+            <option value="">-- Pilih Kelas dahulu --</option>
+          </select>
+          <div id="multi-murid-box" class="hidden mt-2 max-h-40 overflow-y-auto border border-slate-200 rounded-lg p-2 bg-slate-50 space-y-1 text-xs"></div>
+        </div>
+        <div>
+          <label class="flat-label" for="f-KonteksLokasi">Lokasi / Konteks</label>
+          <select id="f-KonteksLokasi" class="flat-select">
+            <option value="Sekolah">Lingkungan Sekolah</option>
+            <option value="Tempat PKL / DUDI">Tempat PKL / DUDI</option>
+            <option value="Luar Sekolah">Luar Sekolah</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="f-KategoriMasalah">Kategori Masalah</label>
+          <select id="f-KategoriMasalah" class="flat-select">
+            <option value="Kedisiplinan">Kedisiplinan / Tata Tertib</option>
+            <option value="Kehadiran / Bolos">Kehadiran / Terlambat / Bolos</option>
+            <option value="Akademik">Akademik / Tugas</option>
+            <option value="Kinerja PKL">Kinerja / Etika PKL</option>
+            <option value="Sosial / Perilaku">Sosial / Konseling Pribadi</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="flat-label" for="f-Penanganan">Status Penanganan *</label>
+          <select id="f-Penanganan" class="flat-select font-semibold">
+            <option value="Belum">Belum</option>
+            <option value="Sudah">Sudah</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="f-TingkatUrgensi">Tingkat Urgensi</label>
+          <select id="f-TingkatUrgensi" class="flat-select">
+            <option value="Ringan">Ringan</option>
+            <option value="Sedang" selected>Sedang</option>
+            <option value="Berat">Berat (Perlu Panggilan Ortu / BK)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="flat-label" for="f-UraianMasalah">Uraian Jenis Masalah / Kejadian *</label>
+        <textarea id="f-UraianMasalah" rows="3" required class="flat-textarea" placeholder="Jelaskan kronologi kejadian, jenis pelanggaran, atau permasalahan bimbingan..."></textarea>
+      </div>
+
+      <div>
+        <label class="flat-label" for="f-TindakLanjut">Tindak Lanjut / Bimbingan</label>
+        <textarea id="f-TindakLanjut" rows="2" class="flat-textarea" placeholder="Rencana atau hasil pembinaan, surat peringatan, koordinasi orang tua/DUDI..."></textarea>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+        <div id="evidence-incident"></div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit" id="btn-save-incident" class="flat-btn flat-btn-primary px-6 py-2.5 text-sm">Simpan Kejadian &amp; Bukti</button>
+      </div>
+    </form>
+
+    <!-- Daftar Kejadian Terbaru -->
+    <section class="flat-card p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Catatan Kejadian Terbaru</h2>
+        <a href="rekap-kejadian.html" class="text-xs font-semibold text-teal-700 no-underline hover:underline">Buka Rekap Lengkap &amp; PDF &rarr;</a>
+      </div>
+      <div id="recent-list" class="space-y-2.5">
+        <div class="text-xs text-slate-400 text-center py-4">Memuat data kejadian...</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Kejadian & Bimbingan Murid',
+        subtitle: 'Pencatatan masalah murid, tindak lanjut, dan bukti foto'
+      });
+
+      var settings = AppCore.getCachedSettings();
+      document.getElementById('f-Tanggal').value = AppCore.todayYmd();
+      document.getElementById('f-Semester').value = settings.SEMESTER_AKTIF || 'Genap';
+      document.getElementById('f-TahunAjaran').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
+
+      if (user.role === 'Instruktur PKL') {
+        document.getElementById('f-KonteksLokasi').value = 'Tempat PKL / DUDI';
+        document.getElementById('f-KategoriMasalah').value = 'Kinerja PKL';
+      }
+      var evidenceMgr = AppCore.createEvidenceManager('evidence-incident', 'Kejadian');
+      var allStudents = [];
+      var recentRows = [];
+
+      async function initData() {
+        try {
+          var [stRes, incRes] = await Promise.all([
+            AppCore.apiCall('getStudents', {}),
+            AppCore.apiCall('getIncidents', {})
+          ]);
+          if (stRes && stRes.ok) {
+            allStudents = stRes.rows || [];
+            var map = {};
+            allStudents.forEach(function (s) { if (s.Kelas) map[s.Kelas] = true; });
+            var selK = document.getElementById('f-Kelas');
+            var html = '<option value="">-- Pilih Kelas --</option>';
+            Object.keys(map).sort().forEach(function (k) {
+              html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+            });
+            selK.innerHTML = html;
+            if (user.waliKelas) {
+              selK.value = user.waliKelas;
+              populateMuridByKelas(user.waliKelas);
+            }
+          }
+          if (incRes && incRes.ok) {
+            recentRows = incRes.rows || [];
+            renderRecent();
+          }
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      function populateMuridByKelas(kelas, selectedId) {
+        var selM = document.getElementById('f-Murid');
+        var multiBox = document.getElementById('multi-murid-box');
+        if (!kelas) {
+          selM.innerHTML = '<option value="">-- Pilih Kelas dahulu --</option>';
+          multiBox.innerHTML = '';
+          return;
+        }
+        var list = allStudents.filter(function (s) { return s.Kelas === kelas; });
+        var html = '<option value="">-- Pilih Murid --</option><option value="UMUM">Umum / Seluruh Kelas</option>';
+        list.forEach(function (s) {
+          html += '<option value="' + AppCore.escapeHtml(s.MuridID) + '" data-nisn="' + AppCore.escapeHtml(s.NISN || '') + '" data-nama="' + AppCore.escapeHtml(s.Nama) + '">' + AppCore.escapeHtml(s.Nama) + '</option>';
+        });
+        selM.innerHTML = html;
+        if (selectedId) selM.value = selectedId;
+        multiBox.innerHTML = list.map(function (s) {
+          return '<label class="flex items-center gap-2 cursor-pointer py-0.5">' +
+            '<input type="checkbox" class="chk-m-item rounded border-slate-300" value="' + AppCore.escapeHtml(s.MuridID) + '" data-nama="' + AppCore.escapeHtml(s.Nama) + '">' +
+            '<span>' + AppCore.escapeHtml(s.Nama) + '</span></label>';
+        }).join('');
+      }
+
+      document.getElementById('chk-multi-murid').addEventListener('change', function () {
+        var isMulti = this.checked;
+        document.getElementById('f-Murid').classList.toggle('hidden', isMulti);
+        document.getElementById('f-Murid').required = !isMulti;
+        document.getElementById('multi-murid-box').classList.toggle('hidden', !isMulti);
+      });
+
+      document.getElementById('f-Kelas').addEventListener('change', function () {
+        populateMuridByKelas(this.value);
+      });
+
+      function renderRecent() {
+        var box = document.getElementById('recent-list');
+        var list = recentRows.slice(0, 10);
+        if (!list.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">Belum ada catatan kejadian.</div>';
+          return;
+        }
+        box.innerHTML = list.map(function (r) {
+          var badge = r.Penanganan === 'Sudah' ? '<span class="flat-badge badge-ok">Sudah</span>' : '<span class="flat-badge badge-warn">Belum</span>';
+          var urg = r.TingkatUrgensi === 'Berat' ? '<span class="flat-badge badge-danger">Berat</span>' : '';
+          return '<div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-start justify-between gap-3">' +
+            '<div class="space-y-1 min-w-0 flex-1">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="text-xs font-bold text-slate-900">' + AppCore.escapeHtml(r.NamaMurid) + '</span>' +
+                '<span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span>' +
+                badge + urg +
+                '<span class="text-[11px] text-slate-500">' + AppCore.escapeHtml(AppCore.formatDateId(r.Tanggal)) + ' · ' + AppCore.escapeHtml(r.KonteksLokasi) + '</span>' +
+              '</div>' +
+              '<p class="text-xs text-slate-700">' + AppCore.escapeHtml(r.UraianMasalah) + '</p>' +
+              (r.TindakLanjut ? '<p class="text-[11px] text-teal-800"><strong>Tindak lanjut:</strong> ' + AppCore.escapeHtml(r.TindakLanjut) + '</p>' : '') +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              (r.Penanganan !== 'Sudah' ? '<button type="button" data-done="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Tandai Sudah</button>' : '') +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        box.querySelectorAll('[data-done]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var res = await AppCore.apiCall('updateIncidentStatus', { kejadianId: btn.getAttribute('data-done'), penanganan: 'Sudah' });
+            if (res && res.ok) { AppCore.showToast('Status diubah ke Sudah.', 'success'); initData(); }
+          });
+        });
+        box.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var row = recentRows.find(function (x) { return x.KejadianID === btn.getAttribute('data-edit'); });
+            if (!row) return;
+            document.getElementById('f-KejadianID').value = row.KejadianID;
+            document.getElementById('f-Tanggal').value = String(row.Tanggal).slice(0, 10);
+            document.getElementById('f-Kelas').value = row.Kelas;
+            populateMuridByKelas(row.Kelas, row.MuridID || 'UMUM');
+            document.getElementById('f-Semester').value = row.Semester;
+            document.getElementById('f-TahunAjaran').value = row.TahunAjaran;
+            document.getElementById('f-KonteksLokasi').value = row.KonteksLokasi || 'Sekolah';
+            document.getElementById('f-KategoriMasalah').value = row.KategoriMasalah || 'Kedisiplinan';
+            document.getElementById('f-Penanganan').value = row.Penanganan || 'Belum';
+            document.getElementById('f-TingkatUrgensi').value = row.TingkatUrgensi || 'Sedang';
+            document.getElementById('f-UraianMasalah').value = row.UraianMasalah || '';
+            document.getElementById('f-TindakLanjut').value = row.TindakLanjut || '';
+            try {
+              evidenceMgr.setValue(row.BuktiMode || 'URL', JSON.parse(row.BuktiJson || '[]'));
+            } catch (e) { evidenceMgr.reset(); }
+            document.getElementById('form-heading').textContent = 'Edit Kejadian / Bimbingan (' + row.KejadianID + ')';
+            document.getElementById('btn-reset-form').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+      }
+
+      function resetForm() {
+        document.getElementById('incident-form').reset();
+        document.getElementById('f-KejadianID').value = '';
+        document.getElementById('f-Tanggal').value = AppCore.todayYmd();
+        document.getElementById('f-Semester').value = settings.SEMESTER_AKTIF || 'Genap';
+        document.getElementById('f-TahunAjaran').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
+        document.getElementById('form-heading').textContent = 'Catat Kejadian / Bimbingan Murid';
+        document.getElementById('btn-reset-form').classList.add('hidden');
+        evidenceMgr.reset();
+      }
+      document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+
+      document.getElementById('incident-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var isMulti = document.getElementById('chk-multi-murid').checked;
+        var selM = document.getElementById('f-Murid');
+        var muridId = '';
+        var namaMurid = '-';
+        var nisn = '';
+        if (isMulti) {
+          var checked = Array.prototype.slice.call(document.querySelectorAll('.chk-m-item:checked'));
+          if (!checked.length) { AppCore.showToast('Pilih minimal 1 murid.', 'warn'); return; }
+          muridId = checked.map(function (c) { return c.value; }).join(',');
+          namaMurid = checked.map(function (c) { return c.getAttribute('data-nama'); }).join(', ');
+        } else {
+          var opt = selM.options[selM.selectedIndex];
+          muridId = selM.value;
+          namaMurid = muridId === 'UMUM' ? 'Umum / Kelas' : (opt ? (opt.getAttribute('data-nama') || '-') : '-');
+          nisn = opt ? (opt.getAttribute('data-nisn') || '') : '';
+        }
+        var ev = evidenceMgr.getValue();
+
+        var btn = document.getElementById('btn-save-incident');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          var res = await AppCore.apiCall('saveIncident', {
+            incident: {
+              KejadianID: document.getElementById('f-KejadianID').value,
+              Tanggal: document.getElementById('f-Tanggal').value,
+              Kelas: document.getElementById('f-Kelas').value,
+              Semester: document.getElementById('f-Semester').value,
+              TahunAjaran: document.getElementById('f-TahunAjaran').value.trim(),
+              MuridID: muridId,
+              NISN: nisn,
+              NamaMurid: namaMurid,
+              KonteksLokasi: document.getElementById('f-KonteksLokasi').value,
+              KategoriMasalah: document.getElementById('f-KategoriMasalah').value,
+              TingkatUrgensi: document.getElementById('f-TingkatUrgensi').value,
+              UraianMasalah: document.getElementById('f-UraianMasalah').value.trim(),
+              Penanganan: document.getElementById('f-Penanganan').value,
+              TindakLanjut: document.getElementById('f-TindakLanjut').value.trim(),
+              BuktiMode: ev.mode,
+              buktiList: ev.list
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
+          AppCore.showToast('Catatan kejadian/bimbingan berhasil disimpan.', 'success');
+          resetForm();
+          initData();
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Kejadian & Bukti';
+        }
+      });
+
+      initData();
+    })();
+  </script>
+</body>
+</html>

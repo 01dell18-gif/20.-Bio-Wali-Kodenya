@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Guru — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Nama Guru / NIP / Wali Kelas...">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
+        <label id="wrap-import" class="flat-btn flat-btn-soft text-xs cursor-pointer hidden">
+          Import Excel
+          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+        </label>
+        <button type="button" id="btn-add-teacher" class="flat-btn flat-btn-primary text-xs hidden">+ Tambah Guru</button>
+      </div>
+    </section>
+
+    <section class="flat-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-800">Daftar Data Guru &amp; Wali Kelas (<span id="lbl-count">0</span>)</span>
+        <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4">No</th>
+              <th class="py-2.5 px-4">Nama Guru</th>
+              <th class="py-2.5 px-4">NIP</th>
+              <th class="py-2.5 px-4">Wali Kelas</th>
+              <th class="py-2.5 px-4">Jabatan</th>
+              <th class="py-2.5 px-4">No. WA</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data guru...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Guru -->
+  <div id="modal-teacher" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Tambah Data Guru</h3>
+        <button type="button" id="btn-close-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="teacher-form" class="space-y-3">
+        <input type="hidden" id="f-GuruID">
+        <div>
+          <label class="flat-label" for="f-NamaGuru">Nama Guru (beserta gelar) *</label>
+          <input id="f-NamaGuru" type="text" required class="flat-input" placeholder="Contoh: Budi Santoso, S.Pd.">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label" for="f-NIP">NIP</label>
+            <input id="f-NIP" type="text" class="flat-input font-mono-code" placeholder="NIP / NIY">
+          </div>
+          <div>
+            <label class="flat-label" for="f-WaliKelas">Wali Kelas (Pilih atau Ketik Kelas)</label>
+            <input id="f-WaliKelas" type="text" list="list-kelas-murid" class="flat-input" placeholder="Ketik / pilih kelas dari Data Murid">
+            <datalist id="list-kelas-murid"></datalist>
+          </div>
+          <div>
+            <label class="flat-label" for="f-Jabatan">Jabatan</label>
+            <select id="f-Jabatan" class="flat-select">
+              <option value="Wali Kelas">Wali Kelas</option>
+              <option value="Guru BK">Guru BK</option>
+              <option value="Instruktur PKL">Instruktur PKL / Pembimbing</option>
+              <option value="Guru Mapel">Guru Mapel</option>
+            </select>
+          </div>
+          <div>
+            <label class="flat-label" for="f-NoWA">No. WhatsApp</label>
+            <input id="f-NoWA" type="tel" class="flat-input font-mono-code" placeholder="08xxxxxxxxxx">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="btn-cancel-modal" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+          <button type="submit" id="btn-save-teacher" class="flat-btn flat-btn-primary text-xs">Simpan Guru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Database Data Guru',
+        subtitle: 'Kelola Nama Guru, NIP, dan penugasan Wali Kelas'
+      });
+
+      var isAdmin = user.role === 'Admin';
+      if (isAdmin) {
+        document.getElementById('btn-add-teacher').classList.remove('hidden');
+        document.getElementById('wrap-import').classList.remove('hidden');
+      }
+
+      var allRows = [];
+      var filteredRows = [];
+
+      async function loadKelasOptions() {
+        try {
+          var stRes = await AppCore.apiCall('getStudents', {});
+          if (stRes && stRes.ok) {
+            var map = {};
+            (stRes.rows || []).forEach(function (s) { if (s.Kelas) map[s.Kelas] = true; });
+            document.getElementById('list-kelas-murid').innerHTML = Object.keys(map).sort().map(function (k) {
+              return '<option value="' + AppCore.escapeHtml(k) + '">';
+            }).join('');
+          }
+        } catch (e) {}
+      }
+
+      async function loadTeachers() {
+        try {
+          await AppCore.swrFetch('teachers_list', function () {
+            return AppCore.apiCall('getTeachers', {});
+          }, function (res) {
+            if (res && res.ok) {
+              allRows = res.rows || [];
+              renderTable();
+            }
+          });
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
+      }
+
+      function renderTable() {
+        var q = document.getElementById('inp-search').value.trim().toLowerCase();
+        filteredRows = allRows.filter(function (r) {
+          // Non-Admin (seperti Wali Kelas / Guru BK) otomatis menampilkan data guru sesuai akun/kelasnya jika tidak mencari
+          if (!isAdmin && !q) {
+            var matchNama = user.namaLengkap && String(r.NamaGuru || '').toLowerCase().indexOf(user.namaLengkap.toLowerCase()) !== -1;
+            var matchKelas = user.waliKelas && r.WaliKelas === user.waliKelas;
+            var matchNip = user.nip && r.NIP && r.NIP === user.nip;
+            if (matchNama || matchKelas || matchNip) return true;
+            // Jika ada data yang cocok dengan akun ini, tampilkan khusus itu; jika belum ada di Data Guru, tampilkan semua
+            var hasAnyOwn = allRows.some(function (x) {
+              return (user.waliKelas && x.WaliKelas === user.waliKelas) ||
+                (user.namaLengkap && String(x.NamaGuru || '').toLowerCase().indexOf(user.namaLengkap.toLowerCase()) !== -1);
+            });
+            if (hasAnyOwn) return false;
+          }
+          if (!q) return true;
+          return (String(r.NamaGuru || '') + ' ' + String(r.NIP || '') + ' ' + String(r.WaliKelas || '')).toLowerCase().indexOf(q) !== -1;
+        });
+        document.getElementById('lbl-count').textContent = filteredRows.length;
+        var tb = document.getElementById('table-body');
+        if (!filteredRows.length) {
+          tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data guru.</td></tr>';
+          return;
+        }
+        tb.innerHTML = filteredRows.map(function (r, i) {
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 text-slate-500">' + (i + 1) + '</td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaGuru) + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NIP || '-') + '</td>' +
+            '<td class="py-2.5 px-4">' + (r.WaliKelas ? '<span class="flat-badge badge-info">' + AppCore.escapeHtml(r.WaliKelas) + '</span>' : '-') + '</td>' +
+            '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.Jabatan || '-') + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NoWA || '-') + '</td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
+              (isAdmin ? '<button type="button" data-edit="' + AppCore.escapeHtml(r.GuruID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.GuruID) + '" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>' : '<span class="text-xs text-slate-400">Read-only</span>') +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        if (isAdmin) {
+          tb.querySelectorAll('[data-edit]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var row = allRows.find(function (x) { return x.GuruID === btn.getAttribute('data-edit'); });
+              if (row) openModal(row);
+            });
+          });
+          tb.querySelectorAll('[data-del]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              if (!confirm('Hapus data guru ini?')) return;
+              var res = await AppCore.apiCall('deleteTeacher', { guruId: btn.getAttribute('data-del') });
+              if (res && res.ok) { AppCore.showToast('Guru dihapus.', 'success'); loadTeachers(); }
+              else AppCore.showToast((res && res.error) || 'Gagal hapus', 'error');
+            });
+          });
+        }
+      }
+
+      function openModal(row) {
+        document.getElementById('modal-title').textContent = row ? 'Edit Data Guru' : 'Tambah Data Guru';
+        document.getElementById('f-GuruID').value = row ? row.GuruID : '';
+        document.getElementById('f-NamaGuru').value = row ? (row.NamaGuru || '') : '';
+        document.getElementById('f-NIP').value = row ? (row.NIP || '') : '';
+        document.getElementById('f-WaliKelas').value = row ? (row.WaliKelas || '') : '';
+        document.getElementById('f-Jabatan').value = row ? (row.Jabatan || 'Wali Kelas') : 'Wali Kelas';
+        document.getElementById('f-NoWA').value = row ? (row.NoWA || '') : '';
+        document.getElementById('modal-teacher').classList.add('open');
+      }
+      function closeModal() { document.getElementById('modal-teacher').classList.remove('open'); }
+
+      document.getElementById('btn-add-teacher').addEventListener('click', function () { openModal(null); });
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+      document.getElementById('inp-search').addEventListener('input', renderTable);
+      document.getElementById('btn-refresh').addEventListener('click', loadTeachers);
+
+      document.getElementById('teacher-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btn-save-teacher');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('upsertTeacher', {
+            teacher: {
+              GuruID: document.getElementById('f-GuruID').value,
+              NamaGuru: document.getElementById('f-NamaGuru').value.trim(),
+              NIP: document.getElementById('f-NIP').value.trim(),
+              WaliKelas: document.getElementById('f-WaliKelas').value.trim(),
+              Jabatan: document.getElementById('f-Jabatan').value,
+              NoWA: document.getElementById('f-NoWA').value.trim()
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
+          AppCore.showToast('Data guru disimpan.', 'success');
+          closeModal();
+          loadKelasOptions();
+      loadTeachers();
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Data_Guru.xlsx', 'Data_Guru', filteredRows.map(function (r) {
+          return { NamaGuru: r.NamaGuru, NIP: r.NIP, WaliKelas: r.WaliKelas, Jabatan: r.Jabatan, NoWA: r.NoWA };
+        }));
+      });
+
+      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
+            var mapped = json.map(function (row) {
+              return {
+                NamaGuru: row.NamaGuru || row['Nama Guru'] || row.Nama || '',
+                NIP: row.NIP || '',
+                WaliKelas: row.WaliKelas || row['Wali Kelas'] || '',
+                Jabatan: row.Jabatan || 'Wali Kelas',
+                NoWA: row.NoWA || row['No WA'] || ''
+              };
+            }).filter(function (x) { return x.NamaGuru; });
+            var res = await AppCore.apiCall('bulkImportTeachers', { teachers: mapped });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
+            AppCore.showToast('Import selesai: ' + res.inserted + ' guru ditambahkan.', 'success');
+            loadKelasOptions();
+      loadTeachers();
+          } catch (err) { AppCore.showToast(err.message, 'error'); }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(f);
+      });
+
+      loadKelasOptions();
+      loadTeachers();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Murid — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+        <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Nama / NISN / NIS...">
+        <select id="fil-kelas" class="flat-select max-w-[180px] text-sm">
+          <option value="">Semua Kelas</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
+        <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
+          Import Excel
+          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+        </label>
+        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
+        <button type="button" id="btn-add-student" class="flat-btn flat-btn-primary text-xs">+ Tambah Murid</button>
+      </div>
+    </section>
+
+    <section class="flat-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-800">Daftar Data Murid (<span id="lbl-count">0</span>)</span>
+        <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4">No</th>
+              <th class="py-2.5 px-4">NISN</th>
+              <th class="py-2.5 px-4">NIS</th>
+              <th class="py-2.5 px-4">Nama Murid</th>
+              <th class="py-2.5 px-4">Jenis Kelamin</th>
+              <th class="py-2.5 px-4">Kelas</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data murid...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Tambah/Edit Murid -->
+  <div id="modal-student" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Tambah Data Murid</h3>
+        <button type="button" id="btn-close-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="student-form" class="space-y-3">
+        <input type="hidden" id="f-MuridID">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label" for="f-NISN">NISN</label>
+            <input id="f-NISN" type="text" class="flat-input font-mono-code" placeholder="10 digit NISN">
+          </div>
+          <div>
+            <label class="flat-label" for="f-NIS">NIS</label>
+            <input id="f-NIS" type="text" class="flat-input font-mono-code" placeholder="Nomor Induk Siswa">
+          </div>
+        </div>
+        <div>
+          <label class="flat-label" for="f-Nama">Nama Lengkap Murid *</label>
+          <input id="f-Nama" type="text" required class="flat-input" placeholder="Nama sesuai daftar absen">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label" for="f-JK">Jenis Kelamin *</label>
+            <select id="f-JK" class="flat-select">
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="flat-label" for="f-Kelas">Kelas *</label>
+            <input id="f-Kelas" type="text" required class="flat-input" placeholder="Contoh: XI DKV 1">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="btn-cancel-modal" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+          <button type="submit" id="btn-save-student" class="flat-btn flat-btn-primary text-xs">Simpan Murid</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Database Data Murid',
+        subtitle: 'Kelola NISN, NIS, Nama, Jenis Kelamin, dan Kelas murid'
+      });
+
+      var allRows = [];
+      var filteredRows = [];
+
+      async function loadStudents() {
+        try {
+          await AppCore.swrFetch('students_list', function () {
+            return AppCore.apiCall('getStudents', {});
+          }, function (res) {
+            if (res && res.ok) {
+              allRows = res.rows || [];
+              populateKelasFilter();
+              renderTable();
+            }
+          });
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
+      }
+
+      function populateKelasFilter() {
+        var sel = document.getElementById('fil-kelas');
+        var cur = sel.value;
+        var map = {};
+        allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
+        var html = '<option value="">Semua Kelas</option>';
+        Object.keys(map).sort().forEach(function (k) {
+          html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+        });
+        sel.innerHTML = html;
+        if (cur) sel.value = cur;
+        else if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+      }
+
+      function renderTable() {
+        var q = document.getElementById('inp-search').value.trim().toLowerCase();
+        var k = document.getElementById('fil-kelas').value;
+        filteredRows = allRows.filter(function (r) {
+          if (k && r.Kelas !== k) return false;
+          if (q && (String(r.Nama || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIS || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        document.getElementById('lbl-count').textContent = filteredRows.length;
+        var tb = document.getElementById('table-body');
+        if (!filteredRows.length) {
+          tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data murid sesuai filter.</td></tr>';
+          return;
+        }
+        tb.innerHTML = filteredRows.map(function (r, i) {
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 text-slate-500">' + (i + 1) + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NISN || '-') + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.Nama) + '</td>' +
+            '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.JenisKelamin) + '</td>' +
+            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
+              (user.role === 'Admin' ? '<button type="button" data-del="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>' : '') +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-edit');
+            var row = allRows.find(function (x) { return x.MuridID === id; });
+            if (row) openModal(row);
+          });
+        });
+        tb.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var id = btn.getAttribute('data-del');
+            if (!confirm('Hapus data murid ini?')) return;
+            var res = await AppCore.apiCall('deleteStudent', { muridId: id });
+            if (res && res.ok) {
+              AppCore.showToast('Murid dihapus.', 'success');
+              loadStudents();
+            } else AppCore.showToast((res && res.error) || 'Gagal hapus', 'error');
+          });
+        });
+      }
+
+      function openModal(row) {
+        document.getElementById('modal-title').textContent = row ? 'Edit Data Murid' : 'Tambah Data Murid';
+        document.getElementById('f-MuridID').value = row ? row.MuridID : '';
+        document.getElementById('f-NISN').value = row ? (row.NISN || '') : '';
+        document.getElementById('f-NIS').value = row ? (row.NIS || '') : '';
+        document.getElementById('f-Nama').value = row ? (row.Nama || '') : '';
+        document.getElementById('f-JK').value = row ? (row.JenisKelamin || 'Laki-laki') : 'Laki-laki';
+        document.getElementById('f-Kelas').value = row ? (row.Kelas || '') : (user.waliKelas || '');
+        document.getElementById('modal-student').classList.add('open');
+      }
+
+      function closeModal() { document.getElementById('modal-student').classList.remove('open'); }
+      document.getElementById('btn-add-student').addEventListener('click', function () { openModal(null); });
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+      document.getElementById('inp-search').addEventListener('input', renderTable);
+      document.getElementById('fil-kelas').addEventListener('change', renderTable);
+      document.getElementById('btn-refresh').addEventListener('click', loadStudents);
+
+      document.getElementById('f-NISN').addEventListener('blur', function () {
+        this.value = AppCore.padNisn10(this.value);
+      });
+
+      document.getElementById('student-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btn-save-student');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('upsertStudent', {
+            student: {
+              MuridID: document.getElementById('f-MuridID').value,
+              NISN: AppCore.padNisn10(document.getElementById('f-NISN').value),
+              NIS: document.getElementById('f-NIS').value.trim(),
+              Nama: document.getElementById('f-Nama').value.trim(),
+              JenisKelamin: document.getElementById('f-JK').value,
+              Kelas: document.getElementById('f-Kelas').value.trim()
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
+          AppCore.showToast('Data murid disimpan.', 'success');
+          closeModal();
+          loadStudents();
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btn-template').addEventListener('click', function () {
+        AppCore.exportToExcel('Template_Import_Murid.xlsx', 'Murid', [
+          { NISN: '0081234567', NIS: '2025001', Nama: 'Contoh Nama Murid', JenisKelamin: 'Laki-laki', Kelas: 'XI DKV 1' }
+        ]);
+      });
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Data_Murid.xlsx', 'Data_Murid', filteredRows.map(function (r) {
+          return { NISN: r.NISN, NIS: r.NIS, Nama: r.Nama, JenisKelamin: r.JenisKelamin, Kelas: r.Kelas };
+        }));
+      });
+
+      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            var sheet = wb.Sheets[wb.SheetNames[0]];
+            var json = XLSX.utils.sheet_to_json(sheet, { raw: false });
+            var mapped = json.map(function (row) {
+              return {
+                NISN: AppCore.padNisn10(row.NISN || row.nisn || ''),
+                NIS: row.NIS || row.nis || '',
+                Nama: row.Nama || row['Nama Lengkap'] || row.nama || '',
+                JenisKelamin: row.JenisKelamin || row['Jenis Kelamin'] || row.JK || 'Laki-laki',
+                Kelas: row.Kelas || row.kelas || ''
+              };
+            }).filter(function (x) { return x.Nama && x.Kelas; });
+            if (!mapped.length) throw new Error('Kolom Nama dan Kelas tidak ditemukan atau kosong.');
+            var res = await AppCore.apiCall('bulkImportStudents', { students: mapped });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import.');
+            AppCore.showToast('Import selesai: ' + res.inserted + ' baru, ' + res.updated + ' diperbarui.', 'success');
+            loadStudents();
+          } catch (err) {
+            AppCore.showToast(err.message, 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(f);
+      });
+
+      loadStudents();
+    })();
+  </script>
+</body>
+</html>

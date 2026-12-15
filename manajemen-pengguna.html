@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Pengguna — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Akun &amp; Hak Akses (Role)</h2>
+        <p class="text-xs text-slate-500">Admin, Wali Kelas, Guru BK, dan Instruktur PKL</p>
+      </div>
+      <button type="button" id="btn-add-user" class="flat-btn flat-btn-primary text-xs">+ Tambah Pengguna</button>
+    </section>
+
+    <section class="flat-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4">Username</th>
+              <th class="py-2.5 px-4">Nama Lengkap</th>
+              <th class="py-2.5 px-4">Role</th>
+              <th class="py-2.5 px-4">Wali Kelas</th>
+              <th class="py-2.5 px-4">Status</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="6" class="py-6 text-center text-slate-400">Memuat pengguna...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal User -->
+  <div id="modal-user" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Tambah Pengguna</h3>
+        <button type="button" id="btn-close-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="user-form" class="space-y-3">
+        <input type="hidden" id="u-UserID">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label" for="u-Username">Username *</label>
+            <input id="u-Username" type="text" required class="flat-input" placeholder="tanpa spasi">
+          </div>
+          <div>
+            <label class="flat-label" for="u-Role">Role Akses *</label>
+            <select id="u-Role" class="flat-select">
+              <option value="Admin">Admin</option>
+              <option value="Wali Kelas">Wali Kelas</option>
+              <option value="Guru BK">Guru BK</option>
+              <option value="Instruktur PKL">Instruktur PKL</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="flat-label" for="u-NamaLengkap">Nama Lengkap (Pilih dari Data Guru atau Ketik) *</label>
+          <input id="u-NamaLengkap" type="text" list="list-guru-users" required class="flat-input" placeholder="Ketik nama atau pilih dari daftar guru...">
+          <datalist id="list-guru-users"></datalist>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="flat-label" for="u-NIP">NIP</label>
+            <input id="u-NIP" type="text" class="flat-input font-mono-code">
+          </div>
+          <div>
+            <label class="flat-label" for="u-WaliKelas">Kelas Binaan</label>
+            <input id="u-WaliKelas" type="text" class="flat-input" placeholder="Contoh: XI DKV 1">
+          </div>
+          <div>
+            <label class="flat-label" for="u-Status">Status</label>
+            <select id="u-Status" class="flat-select">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NONAKTIF">NONAKTIF</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="flat-label" for="u-Password">Password <span id="lbl-pass-hint" class="text-slate-400 font-normal">(min 6 karakter)</span></label>
+          <input id="u-Password" type="password" class="flat-input" placeholder="Isi untuk membuat/reset password">
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="btn-cancel-modal" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+          <button type="submit" id="btn-save-user" class="flat-btn flat-btn-primary text-xs">Simpan Pengguna</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Manajemen Pengguna',
+        subtitle: 'Kelola akun login Admin, Wali Kelas, Guru BK, dan Instruktur PKL'
+      });
+
+      var rows = [];
+      var teachersList = [];
+
+      async function loadTeachersForLookup() {
+        try {
+          var res = await AppCore.apiCall('getTeachers', {});
+          if (res && res.ok) {
+            teachersList = res.rows || [];
+            document.getElementById('list-guru-users').innerHTML = teachersList.map(function (t) {
+              return '<option value="' + AppCore.escapeHtml(t.NamaGuru) + '">';
+            }).join('');
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('u-NamaLengkap').addEventListener('input', function () {
+        var val = this.value.trim().toLowerCase();
+        var match = teachersList.find(function (t) { return String(t.NamaGuru || '').trim().toLowerCase() === val; });
+        if (match) {
+          if (match.NIP) document.getElementById('u-NIP').value = match.NIP;
+          if (match.WaliKelas) document.getElementById('u-WaliKelas').value = match.WaliKelas;
+          if (match.Jabatan && ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'].indexOf(match.Jabatan) !== -1) {
+            document.getElementById('u-Role').value = match.Jabatan;
+          }
+          if (!document.getElementById('u-Username').disabled && !document.getElementById('u-Username').value) {
+            document.getElementById('u-Username').value = match.NamaGuru.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+          }
+        }
+      });
+
+      async function loadUsers() {
+        try {
+          var res = await AppCore.apiCall('getUsers', {});
+          if (res && res.ok) {
+            rows = res.rows || [];
+            renderTable();
+          }
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      function renderTable() {
+        var tb = document.getElementById('table-body');
+        if (!rows.length) {
+          tb.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pengguna.</td></tr>';
+          return;
+        }
+        tb.innerHTML = rows.map(function (r) {
+          var st = r.Status === 'AKTIF' ? '<span class="flat-badge badge-ok">AKTIF</span>' : '<span class="flat-badge badge-danger">NONAKTIF</span>';
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 font-mono-code font-semibold">' + AppCore.escapeHtml(r.Username) + '</td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaLengkap) + '</td>' +
+            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Role) + '</span></td>' +
+            '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.WaliKelas || '-') + '</td>' +
+            '<td class="py-2.5 px-4">' + st + '</td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = rows.find(function (x) { return x.UserID === btn.getAttribute('data-edit'); });
+            if (r) openModal(r);
+          });
+        });
+        tb.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!confirm('Hapus pengguna ini?')) return;
+            var res = await AppCore.apiCall('deleteUser', { userId: btn.getAttribute('data-del') });
+            if (res && res.ok) { AppCore.showToast('Pengguna dihapus.', 'success'); loadUsers(); }
+            else AppCore.showToast((res && res.error) || 'Gagal hapus', 'error');
+          });
+        });
+      }
+
+      function openModal(r) {
+        document.getElementById('modal-title').textContent = r ? 'Edit Pengguna' : 'Tambah Pengguna Baru';
+        document.getElementById('u-UserID').value = r ? r.UserID : '';
+        document.getElementById('u-Username').value = r ? r.Username : '';
+        document.getElementById('u-Username').disabled = !!r;
+        document.getElementById('u-Role').value = r ? r.Role : 'Wali Kelas';
+        document.getElementById('u-NamaLengkap').value = r ? r.NamaLengkap : '';
+        document.getElementById('u-NIP').value = r ? (r.NIP || '') : '';
+        document.getElementById('u-WaliKelas').value = r ? (r.WaliKelas || '') : '';
+        document.getElementById('u-Status').value = r ? (r.Status || 'AKTIF') : 'AKTIF';
+        document.getElementById('u-Password').value = '';
+        document.getElementById('lbl-pass-hint').textContent = r ? '(kosongkan jika tidak diubah)' : '(wajib min 6 karakter)';
+        document.getElementById('modal-user').classList.add('open');
+      }
+      function closeModal() { document.getElementById('modal-user').classList.remove('open'); }
+
+      document.getElementById('btn-add-user').addEventListener('click', function () { openModal(null); });
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+
+      document.getElementById('user-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btn-save-user');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('upsertUser', {
+            user: {
+              UserID: document.getElementById('u-UserID').value,
+              Username: document.getElementById('u-Username').value.trim(),
+              Role: document.getElementById('u-Role').value,
+              NamaLengkap: document.getElementById('u-NamaLengkap').value.trim(),
+              NIP: document.getElementById('u-NIP').value.trim(),
+              WaliKelas: document.getElementById('u-WaliKelas').value.trim(),
+              Status: document.getElementById('u-Status').value,
+              Password: document.getElementById('u-Password').value
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan pengguna');
+          AppCore.showToast('Data pengguna disimpan.', 'success');
+          closeModal();
+          loadTeachersForLookup();
+      loadUsers();
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+        finally { btn.disabled = false; }
+      });
+
+      loadTeachersForLookup();
+      loadUsers();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rekap Absensi — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <!-- Filter Bar -->
+    <section class="flat-card p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div>
+          <label class="flat-label text-xs" for="fil-start">Dari Tanggal</label>
+          <input id="fil-start" type="date" class="flat-input text-sm">
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="fil-end">Sampai Tanggal</label>
+          <input id="fil-end" type="date" class="flat-input text-sm">
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="fil-kelas">Kelas</label>
+          <select id="fil-kelas" class="flat-select text-sm">
+            <option value="">Semua Kelas</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="fil-semester">Semester</label>
+          <select id="fil-semester" class="flat-select text-sm">
+            <option value="">Semua</option>
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="fil-tahun">Tahun Ajaran</label>
+          <input id="fil-tahun" type="text" class="flat-input text-sm font-mono-code" placeholder="2025/2026">
+        </div>
+        <div class="flex items-end gap-2">
+          <button type="button" id="btn-apply" class="flat-btn flat-btn-primary text-xs flex-1">Terapkan</button>
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-soft text-xs">PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">XLS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Morph Pill -->
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <div id="recap-tabs" class="morph-pill-group">
+        <div class="morph-pill-indicator"></div>
+        <button type="button" class="morph-pill-btn active" data-val="summary">Rekap Per Murid (H/S/I/A)</button>
+        <button type="button" class="morph-pill-btn" data-val="sessions">Riwayat Harian &amp; Bukti Foto</button>
+      </div>
+    </div>
+
+    <!-- Panel 1: Summary Per Murid -->
+    <section id="panel-summary" class="flat-card overflow-hidden morph-panel">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4">No</th>
+              <th class="py-2.5 px-4">Kelas</th>
+              <th class="py-2.5 px-4">NISN</th>
+              <th class="py-2.5 px-4">Nama Murid</th>
+              <th class="py-2.5 px-4 text-center">Hadir</th>
+              <th class="py-2.5 px-4 text-center">Sakit</th>
+              <th class="py-2.5 px-4 text-center">Ijin</th>
+              <th class="py-2.5 px-4 text-center">Alpa</th>
+              <th class="py-2.5 px-4 text-center">% Hadir</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body" class="divide-y divide-slate-100">
+            <tr><td colspan="9" class="py-6 text-center text-slate-400">Memuat rekap absensi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Panel 2: Riwayat Sesi & Bukti -->
+    <section id="panel-sessions" class="hidden space-y-3 morph-panel">
+      <div id="sessions-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script src="assets/pdf-engine.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Rekap Absensi Murid',
+        subtitle: 'Akumulasi Hadir, Sakit, Ijin, Alpa beserta bukti foto dan ekspor PDF'
+      });
+
+      var settings = AppCore.getCachedSettings();
+      document.getElementById('fil-tahun').value = settings.TAHUN_AJARAN_AKTIF || '';
+      var recapData = { studentSummary: [], sessions: [] };
+
+      AppCore.initMorphPills(document.getElementById('recap-tabs'), function (val) {
+        document.getElementById('panel-summary').classList.toggle('hidden', val !== 'summary');
+        document.getElementById('panel-sessions').classList.toggle('hidden', val !== 'sessions');
+      });
+
+      async function initKelas() {
+        try {
+          var b = await AppCore.apiCall('getAdminBootstrap', {});
+          if (b && b.ok) {
+            var sel = document.getElementById('fil-kelas');
+            var html = '<option value="">Semua Kelas</option>';
+            (b.kelasList || []).forEach(function (k) {
+              html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+            });
+            sel.innerHTML = html;
+            if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+          }
+        } catch (e) {}
+      }
+
+      async function loadRecap() {
+        try {
+          var res = await AppCore.apiCall('getAttendanceRecap', {
+            startDate: document.getElementById('fil-start').value,
+            endDate: document.getElementById('fil-end').value,
+            kelas: document.getElementById('fil-kelas').value,
+            semester: document.getElementById('fil-semester').value,
+            tahunAjaran: document.getElementById('fil-tahun').value.trim()
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat rekap');
+          recapData = res;
+          renderSummary();
+          renderSessions();
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      function renderSummary() {
+        var rows = recapData.studentSummary || [];
+        var tb = document.getElementById('summary-body');
+        if (!rows.length) {
+          tb.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada data absensi pada filter ini.</td></tr>';
+          return;
+        }
+        tb.innerHTML = rows.map(function (r, idx) {
+          var pctBadge = r.PersenHadir >= 90 ? 'badge-ok' : (r.PersenHadir >= 75 ? 'badge-warn' : 'badge-danger');
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
+            '<td class="py-2.5 px-4 font-mono-code text-xs">' + AppCore.escapeHtml(r.NISN || '-') + '</td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaMurid) + '</td>' +
+            '<td class="py-2.5 px-4 text-center font-bold text-emerald-700">' + r.Hadir + '</td>' +
+            '<td class="py-2.5 px-4 text-center text-sky-700">' + r.Sakit + '</td>' +
+            '<td class="py-2.5 px-4 text-center text-amber-700">' + r.Ijin + '</td>' +
+            '<td class="py-2.5 px-4 text-center font-bold text-rose-600">' + r.Alpa + '</td>' +
+            '<td class="py-2.5 px-4 text-center"><span class="flat-badge ' + pctBadge + '">' + r.PersenHadir + '%</span></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function renderSessions() {
+        var box = document.getElementById('sessions-list');
+        var list = recapData.sessions || [];
+        if (!list.length) {
+          box.innerHTML = '<div class="flat-card p-6 text-center text-xs text-slate-400 md:col-span-2">Belum ada riwayat sesi absensi.</div>';
+          return;
+        }
+        box.innerHTML = list.map(function (s) {
+          var bukti = [];
+          try { bukti = JSON.parse(s.BuktiJson || '[]'); } catch (e) {}
+          var buktiHtml = bukti.length
+            ? '<div class="flex flex-wrap gap-2 pt-2">' + bukti.map(function (b, i) {
+                var url = b.url || '#';
+                var thumb = b.thumbnailUrl || AppCore.getDriveThumbUrl(url);
+                return '<a href="' + AppCore.escapeHtml(url) + '" target="_blank" rel="noopener" class="block border border-slate-200 rounded-lg overflow-hidden w-20 bg-slate-50 no-underline">' +
+                  '<img src="' + AppCore.escapeHtml(thumb) + '" alt="Bukti" class="w-20 h-14 object-cover" onerror="this.style.display=\'none\'">' +
+                  '<div class="text-[10px] text-center py-0.5 text-teal-700 font-semibold truncate px-1">Bukti ' + (i + 1) + '</div>' +
+                '</a>';
+              }).join('') + '</div>'
+            : '<div class="text-[11px] text-slate-400 pt-1">Tanpa lampiran foto bukti</div>';
+
+          return '<div class="flat-card p-4 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="font-bold text-sm text-slate-900">' + AppCore.escapeHtml(s.Kelas) + ' · ' + AppCore.escapeHtml(AppCore.formatDateId(s.Tanggal)) + '</div>' +
+              '<span class="flat-badge badge-neutral">' + AppCore.escapeHtml(s.BuktiMode || 'URL') + '</span>' +
+            '</div>' +
+            '<div class="text-xs text-slate-600">Wali Kelas: <strong>' + AppCore.escapeHtml(s.WaliKelas || '-') + '</strong> · ' + AppCore.escapeHtml(s.Semester + ' ' + s.TahunAjaran) + '</div>' +
+            '<div class="flex gap-2 text-xs">' +
+              '<span class="flat-badge badge-ok">H: ' + s.TotalHadir + '</span>' +
+              '<span class="flat-badge badge-info">S: ' + s.TotalSakit + '</span>' +
+              '<span class="flat-badge badge-warn">I: ' + s.TotalIjin + '</span>' +
+              '<span class="flat-badge badge-danger">A: ' + s.TotalAlpa + '</span>' +
+            '</div>' +
+            buktiHtml +
+          '</div>';
+        }).join('');
+      }
+
+      document.getElementById('btn-apply').addEventListener('click', loadRecap);
+      document.getElementById('btn-export-pdf').addEventListener('click', function () {
+        var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') +
+          ' | Periode: ' + (document.getElementById('fil-start').value || '-') + ' s/d ' + (document.getElementById('fil-end').value || '-');
+        PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings);
+      });
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Rekap_Absensi.xlsx', 'Rekap_Absensi', recapData.studentSummary || []);
+      });
+
+      await initKelas();
+      await loadRecap();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Absensi Harian — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <!-- Filter / Header Input Wali -->
+    <section class="flat-card p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div>
+          <label class="flat-label" for="inp-tanggal">Tanggal *</label>
+          <input id="inp-tanggal" type="date" class="flat-input">
+        </div>
+        <div>
+          <label class="flat-label" for="sel-kelas">Kelas *</label>
+          <select id="sel-kelas" class="flat-select">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="inp-wali">Wali Kelas / Pembimbing *</label>
+          <input id="inp-wali" type="text" list="list-guru" class="flat-input" placeholder="Otomatis dari Data Guru">
+          <datalist id="list-guru"></datalist>
+        </div>
+        <div>
+          <label class="flat-label" for="sel-konteks">Konteks Kegiatan</label>
+          <select id="sel-konteks" class="flat-select">
+            <option value="KBM Sekolah">KBM Sekolah</option>
+            <option value="PKL / DUDI">PKL / Prakerin (DUDI)</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="sel-semester">Semester *</label>
+          <select id="sel-semester" class="flat-select">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="inp-tahun">Tahun Ajaran *</label>
+          <input id="inp-tahun" type="text" class="flat-input font-mono-code" placeholder="2025/2026">
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div id="session-badge-wrap" class="text-xs text-slate-500">Pilih tanggal &amp; kelas untuk menampilkan daftar murid.</div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-load-session" class="flat-btn flat-btn-primary text-xs">Tampilkan Murid</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daftar Murid Absensi -->
+    <section id="attendance-workspace" class="hidden space-y-4 morph-panel">
+      <div class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="flat-badge badge-ok">Hadir: <span id="cnt-Hadir">0</span></span>
+          <span class="flat-badge badge-info">Sakit: <span id="cnt-Sakit">0</span></span>
+          <span class="flat-badge badge-warn">Ijin: <span id="cnt-Ijin">0</span></span>
+          <span class="flat-badge badge-danger">Alpa: <span id="cnt-Alpa">0</span></span>
+        </div>
+        <button type="button" id="btn-all-hadir" class="flat-btn flat-btn-soft text-xs py-1.5">Set Semua Hadir</button>
+      </div>
+
+      <div class="flat-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="py-2.5 px-4 w-12">No</th>
+                <th class="py-2.5 px-4">Nama Murid</th>
+                <th class="py-2.5 px-4 hidden sm:table-cell">NISN / NIS</th>
+                <th class="py-2.5 px-4 w-44">Status Kehadiran</th>
+                <th class="py-2.5 px-4">Catatan (Opsional)</th>
+              </tr>
+            </thead>
+            <tbody id="absensi-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bukti Foto Toggle Switch (Drive URL >1 / Upload File >1) -->
+      <section class="flat-card p-5">
+        <div id="evidence-absensi"></div>
+      </section>
+
+      <div class="flex justify-end">
+        <button type="button" id="btn-save-absensi" class="flat-btn flat-btn-primary px-6 py-2.5 text-sm">Simpan Absensi &amp; Bukti</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Absensi Harian Murid',
+        subtitle: 'Input kehadiran kelas beserta bukti foto (Tautan URL Drive atau Upload File)'
+      });
+
+      var settings = AppCore.getCachedSettings();
+      document.getElementById('inp-tanggal').value = AppCore.todayYmd();
+      document.getElementById('sel-semester').value = settings.SEMESTER_AKTIF || 'Genap';
+      document.getElementById('inp-tahun').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
+
+      if (user.role === 'Instruktur PKL') {
+        document.getElementById('sel-konteks').value = 'PKL / DUDI';
+      }
+      var evidenceMgr = AppCore.createEvidenceManager('evidence-absensi', 'Absensi');
+      var studentRows = [];
+      var teachersList = [];
+
+      async function initMetadata() {
+        try {
+          var boot = await AppCore.apiCall('getAdminBootstrap', {});
+          if (boot && boot.ok) {
+            teachersList = boot.teachers || [];
+            var selK = document.getElementById('sel-kelas');
+            var html = '<option value="">-- Pilih Kelas --</option>';
+            (boot.kelasList || []).forEach(function (k) {
+              html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+            });
+            selK.innerHTML = html;
+            if (user.waliKelas) selK.value = user.waliKelas;
+
+            var dl = document.getElementById('list-guru');
+            dl.innerHTML = teachersList.map(function (t) {
+              return '<option value="' + AppCore.escapeHtml(t.NamaGuru) + '">';
+            }).join('');
+
+            if (selK.value) {
+              autoFillWali(selK.value);
+              loadSession();
+            }
+          }
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      function autoFillWali(kelas) {
+        var match = teachersList.find(function (t) { return t.WaliKelas === kelas; });
+        document.getElementById('inp-wali').value = match ? match.NamaGuru : (user.waliKelas === kelas ? user.namaLengkap : '');
+      }
+
+      document.getElementById('sel-kelas').addEventListener('change', function () {
+        autoFillWali(this.value);
+        if (this.value) loadSession();
+      });
+
+      async function loadSession() {
+        var tanggal = document.getElementById('inp-tanggal').value;
+        var kelas = document.getElementById('sel-kelas').value;
+        var semester = document.getElementById('sel-semester').value;
+        var tahun = document.getElementById('inp-tahun').value.trim();
+        if (!tanggal || !kelas) {
+          AppCore.showToast('Pilih tanggal dan kelas terlebih dahulu.', 'warn');
+          return;
+        }
+        var btn = document.getElementById('btn-load-session');
+        btn.disabled = true;
+        btn.textContent = 'Memuat...';
+        try {
+          var res = await AppCore.apiCall('getAttendanceSession', {
+            tanggal: tanggal, kelas: kelas, semester: semester, tahunAjaran: tahun
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat murid');
+          studentRows = res.rows || [];
+          if (res.defaultWali) document.getElementById('inp-wali').value = res.defaultWali;
+
+          var badgeWrap = document.getElementById('session-badge-wrap');
+          if (res.isExistingSession) {
+            badgeWrap.innerHTML = '<span class="flat-badge badge-info">Mode Edit: Absensi tanggal ini sudah tersimpan, mengubah akan memperbarui data.</span>';
+          } else {
+            badgeWrap.innerHTML = '<span class="flat-badge badge-ok">Input Baru: Default seluruh murid diset Hadir.</span>';
+          }
+
+          if (res.meta && res.meta.KonteksKegiatan) {
+            document.getElementById('sel-konteks').value = res.meta.KonteksKegiatan;
+          }
+          if (res.meta && res.meta.BuktiJson) {
+            try {
+              var bList = JSON.parse(res.meta.BuktiJson);
+              evidenceMgr.setValue(res.meta.BuktiMode || 'URL', bList);
+            } catch (e) { evidenceMgr.reset(); }
+          } else {
+            evidenceMgr.reset();
+          }
+
+          renderAttendanceTable();
+          document.getElementById('attendance-workspace').classList.remove('hidden');
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Tampilkan Murid';
+        }
+      }
+
+      function renderAttendanceTable() {
+        var tb = document.getElementById('absensi-body');
+        if (!studentRows.length) {
+          tb.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada murid aktif di kelas ini.</td></tr>';
+          updateCounters();
+          return;
+        }
+        tb.innerHTML = studentRows.map(function (r, idx) {
+          return '<tr>' +
+            '<td class="py-2.5 px-4 text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.Nama) + '<div class="sm:hidden text-[11px] text-slate-400 font-mono-code">' + AppCore.escapeHtml(r.NISN || '-') + '</div></td>' +
+            '<td class="py-2.5 px-4 hidden sm:table-cell font-mono-code text-xs text-slate-500">' + AppCore.escapeHtml(r.NISN || '-') + ' / ' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
+            '<td class="py-2.5 px-4">' +
+              '<div class="flex flex-col sm:flex-row sm:items-center gap-1.5">' +
+                '<select data-st-idx="' + idx + '" class="flat-select text-xs font-semibold">' +
+                  ['Hadir', 'Sakit', 'Ijin', 'Alpa'].map(function (opt) {
+                    return '<option value="' + opt + '"' + (r.Status === opt ? ' selected' : '') + '>' + opt + '</option>';
+                  }).join('') +
+                '</select>' +
+                '<div class="flex gap-1">' +
+                  ['Hadir', 'Sakit', 'Ijin', 'Alpa'].map(function (opt) {
+                    var active = r.Status === opt;
+                    var cls = active ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-600 border-slate-200';
+                    return '<button type="button" data-pill-idx="' + idx + '" data-pill-val="' + opt + '" class="px-2 py-1 rounded border text-[11px] font-bold ' + cls + '" title="' + opt + '">' + opt.charAt(0) + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td class="py-2.5 px-4">' +
+              '<input type="text" data-ket-idx="' + idx + '" value="' + AppCore.escapeHtml(r.Keterangan || '') + '" class="flat-input text-xs" placeholder="Keterangan jika izin/sakit...">' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-st-idx]').forEach(function (sel) {
+          sel.addEventListener('change', function () {
+            studentRows[parseInt(sel.getAttribute('data-st-idx'), 10)].Status = sel.value;
+            renderAttendanceTable();
+          });
+        });
+        tb.querySelectorAll('[data-pill-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var i = parseInt(btn.getAttribute('data-pill-idx'), 10);
+            studentRows[i].Status = btn.getAttribute('data-pill-val');
+            renderAttendanceTable();
+          });
+        });
+        tb.querySelectorAll('[data-ket-idx]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            studentRows[parseInt(inp.getAttribute('data-ket-idx'), 10)].Keterangan = inp.value;
+          });
+        });
+        updateCounters();
+      }
+
+      function updateCounters() {
+        var c = { Hadir: 0, Sakit: 0, Ijin: 0, Alpa: 0 };
+        studentRows.forEach(function (r) { if (c[r.Status] !== undefined) c[r.Status]++; });
+        Object.keys(c).forEach(function (k) {
+          document.getElementById('cnt-' + k).textContent = c[k];
+        });
+      }
+
+      document.getElementById('btn-all-hadir').addEventListener('click', function () {
+        studentRows.forEach(function (r) { r.Status = 'Hadir'; });
+        renderAttendanceTable();
+      });
+
+      document.getElementById('btn-load-session').addEventListener('click', loadSession);
+
+      document.getElementById('btn-save-absensi').addEventListener('click', async function () {
+        var ev = evidenceMgr.getValue();
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          var res = await AppCore.apiCall('saveAttendanceSession', {
+            tanggal: document.getElementById('inp-tanggal').value,
+            kelas: document.getElementById('sel-kelas').value,
+            waliKelas: document.getElementById('inp-wali').value.trim(),
+            semester: document.getElementById('sel-semester').value,
+            tahunAjaran: document.getElementById('inp-tahun').value.trim(),
+            konteksKegiatan: document.getElementById('sel-konteks').value,
+            records: studentRows,
+            buktiMode: ev.mode,
+            buktiList: ev.list
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan absensi');
+          AppCore.showToast('Absensi tersimpan (' + res.totalSaved + ' murid).', 'success');
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Absensi & Bukti';
+        }
+      });
+
+      initMetadata();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rekap Kejadian / Bimbingan — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <section class="flat-card p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+        <input id="inp-search" type="search" class="flat-input text-sm" placeholder="Cari Murid / Uraian...">
+        <select id="fil-kelas" class="flat-select text-sm">
+          <option value="">Semua Kelas</option>
+        </select>
+        <select id="fil-lokasi" class="flat-select text-sm">
+          <option value="">Semua Lokasi</option>
+          <option value="Sekolah">Sekolah</option>
+          <option value="Tempat PKL / DUDI">Tempat PKL / DUDI</option>
+          <option value="Luar Sekolah">Luar Sekolah</option>
+        </select>
+        <select id="fil-penanganan" class="flat-select text-sm">
+          <option value="">Semua Penanganan</option>
+          <option value="Belum">Belum Ditangani</option>
+          <option value="Sudah">Sudah Ditangani</option>
+        </select>
+        <input id="fil-start" type="date" class="flat-input text-sm" title="Dari Tanggal">
+        <input id="fil-end" type="date" class="flat-input text-sm" title="Sampai Tanggal">
+        <div class="flex gap-2">
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs flex-1">Export PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">XLS</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="flat-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-800">Rekap Kejadian &amp; Bimbingan (<span id="lbl-count">0</span>)</span>
+        <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4">Tanggal</th>
+              <th class="py-2.5 px-4">Kelas</th>
+              <th class="py-2.5 px-4">Nama Murid</th>
+              <th class="py-2.5 px-4">Lokasi / Kategori</th>
+              <th class="py-2.5 px-4">Uraian Masalah</th>
+              <th class="py-2.5 px-4">Penanganan</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data kejadian...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Detail Kejadian -->
+  <div id="modal-detail" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="det-title" class="text-lg font-bold text-slate-900">Detail Kejadian &amp; Bukti</h3>
+        <button type="button" id="btn-close-detail" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div id="det-body" class="space-y-3 text-xs sm:text-sm"></div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-toggle-status" class="flat-btn flat-btn-primary text-xs">Ubah Status Penanganan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script src="assets/pdf-engine.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Rekap Kejadian & Bimbingan',
+        subtitle: 'Monitoring penanganan masalah murid, bukti foto, dan cetak laporan PDF'
+      });
+
+      var allRows = [];
+      var filteredRows = [];
+      var activeItem = null;
+
+      async function loadData() {
+        try {
+          var res = await AppCore.apiCall('getIncidents', {});
+          if (res && res.ok) {
+            allRows = res.rows || [];
+            var map = {};
+            allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
+            var sel = document.getElementById('fil-kelas');
+            var cur = sel.value;
+            var html = '<option value="">Semua Kelas</option>';
+            Object.keys(map).sort().forEach(function (k) {
+              html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+            });
+            sel.innerHTML = html;
+            if (cur) sel.value = cur;
+            else if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+            renderTable();
+          }
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      function renderTable() {
+        var q = document.getElementById('inp-search').value.trim().toLowerCase();
+        var k = document.getElementById('fil-kelas').value;
+        var lok = document.getElementById('fil-lokasi').value;
+        var p = document.getElementById('fil-penanganan').value;
+        var sd = document.getElementById('fil-start').value;
+        var ed = document.getElementById('fil-end').value;
+
+        filteredRows = allRows.filter(function (r) {
+          if (k && r.Kelas !== k) return false;
+          if (lok && r.KonteksLokasi !== lok) return false;
+          if (p && r.Penanganan !== p) return false;
+          if (sd && r.Tanggal < sd) return false;
+          if (ed && r.Tanggal > ed) return false;
+          if (q && (String(r.NamaMurid || '') + ' ' + String(r.UraianMasalah || '') + ' ' + String(r.TindakLanjut || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        document.getElementById('lbl-count').textContent = filteredRows.length;
+        var tb = document.getElementById('table-body');
+        if (!filteredRows.length) {
+          tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data kejadian sesuai filter.</td></tr>';
+          return;
+        }
+        tb.innerHTML = filteredRows.map(function (r) {
+          var badge = r.Penanganan === 'Sudah' ? '<span class="flat-badge badge-ok">Sudah</span>' : '<span class="flat-badge badge-warn">Belum</span>';
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 whitespace-nowrap">' + AppCore.escapeHtml(AppCore.formatDateId(r.Tanggal)) + '</td>' +
+            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
+            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaMurid) + '</td>' +
+            '<td class="py-2.5 px-4 text-xs">' + AppCore.escapeHtml((r.KonteksLokasi || '-') + ' / ' + (r.KategoriMasalah || '-')) + '</td>' +
+            '<td class="py-2.5 px-4 max-w-xs truncate">' + AppCore.escapeHtml(r.UraianMasalah) + '</td>' +
+            '<td class="py-2.5 px-4">' + badge + '</td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap">' +
+              '<button type="button" data-det="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail &amp; Bukti</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-det]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = allRows.find(function (x) { return x.KejadianID === btn.getAttribute('data-det'); });
+            if (r) openDetail(r);
+          });
+        });
+      }
+
+      function openDetail(r) {
+        activeItem = r;
+        var bukti = [];
+        try { bukti = JSON.parse(r.BuktiJson || '[]'); } catch (e) {}
+        var buktiHtml = bukti.length
+          ? '<div class="flex flex-wrap gap-2 pt-2">' + bukti.map(function (b, i) {
+              var u = b.url || '#';
+              var thumb = b.thumbnailUrl || AppCore.getDriveThumbUrl(u);
+              return '<a href="' + AppCore.escapeHtml(u) + '" target="_blank" rel="noopener" class="block border border-slate-200 rounded-lg overflow-hidden w-24 bg-slate-50 no-underline">' +
+                '<img src="' + AppCore.escapeHtml(thumb) + '" alt="Bukti" class="w-24 h-16 object-cover" onerror="this.style.display=\'none\'">' +
+                '<div class="text-[11px] text-center py-1 text-teal-700 font-semibold">Buka Bukti ' + (i + 1) + '</div>' +
+              '</a>';
+            }).join('') + '</div>'
+          : '<div class="text-xs text-slate-400">Tidak ada foto bukti terlampir.</div>';
+
+        document.getElementById('det-body').innerHTML = '' +
+          '<div class="space-y-1.5">' +
+            '<div><strong>Murid:</strong> ' + AppCore.escapeHtml(r.NamaMurid) + ' (' + AppCore.escapeHtml(r.Kelas) + ')</div>' +
+            '<div><strong>Tanggal / Semester:</strong> ' + AppCore.escapeHtml(AppCore.formatDateId(r.Tanggal) + ' · ' + r.Semester + ' ' + r.TahunAjaran) + '</div>' +
+            '<div><strong>Lokasi / Kategori / Urgensi:</strong> ' + AppCore.escapeHtml(r.KonteksLokasi + ' · ' + r.KategoriMasalah + ' · ' + r.TingkatUrgensi) + '</div>' +
+            '<div class="p-3 rounded-lg bg-slate-50 border border-slate-200"><strong>Uraian Masalah:</strong><br>' + AppCore.escapeHtml(r.UraianMasalah) + '</div>' +
+            '<div class="p-3 rounded-lg bg-teal-50 border border-teal-100"><strong>Tindak Lanjut:</strong><br>' + AppCore.escapeHtml(r.TindakLanjut || '-') + '</div>' +
+            '<div><strong>Penanganan:</strong> ' + AppCore.escapeHtml(r.Penanganan) + (r.PenanganOleh ? ' (oleh ' + AppCore.escapeHtml(r.PenanganOleh) + ')' : '') + '</div>' +
+            '<div><strong>Lampiran Bukti (' + AppCore.escapeHtml(r.BuktiMode || 'URL') + '):</strong>' + buktiHtml + '</div>' +
+          '</div>';
+        document.getElementById('btn-toggle-status').textContent = r.Penanganan === 'Sudah' ? 'Tandai Belum Ditangani' : 'Tandai Sudah Ditangani';
+        document.getElementById('modal-detail').classList.add('open');
+      }
+
+      document.getElementById('btn-close-detail').addEventListener('click', function () {
+        document.getElementById('modal-detail').classList.remove('open');
+      });
+
+      document.getElementById('btn-toggle-status').addEventListener('click', async function () {
+        if (!activeItem) return;
+        var nextStatus = activeItem.Penanganan === 'Sudah' ? 'Belum' : 'Sudah';
+        var res = await AppCore.apiCall('updateIncidentStatus', { kejadianId: activeItem.KejadianID, penanganan: nextStatus });
+        if (res && res.ok) {
+          AppCore.showToast('Status penanganan diperbarui menjadi ' + nextStatus, 'success');
+          document.getElementById('modal-detail').classList.remove('open');
+          loadData();
+        }
+      });
+
+      document.getElementById('btn-export-pdf').addEventListener('click', function () {
+        var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') + ' | Status: ' + (document.getElementById('fil-penanganan').value || 'Semua');
+        PdfEngine.generateRekapKejadianPdf(filteredRows, info, AppCore.getCachedSettings());
+      });
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Rekap_Kejadian_Bimbingan.xlsx', 'Kejadian', filteredRows);
+      });
+
+      ['inp-search', 'fil-kelas', 'fil-lokasi', 'fil-penanganan', 'fil-start', 'fil-end'].forEach(function (id) {
+        document.getElementById(id).addEventListener(id === 'inp-search' ? 'input' : 'change', renderTable);
+      });
+      document.getElementById('btn-refresh').addEventListener('click', loadData);
+      loadData();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Biodata Murid — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body class="min-h-screen bg-[#F6F8FA] text-slate-900">
+
+  <!-- Public Top Navigation (2 Menu: Form Murid & Login) -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 no-underline min-w-0">
+        <img id="pub-logo" src="" alt="Logo Sekolah" class="w-9 h-9 rounded-lg object-contain bg-slate-50 border border-slate-200 p-0.5 hidden">
+        <div class="min-w-0">
+          <div id="pub-school-name" class="font-bold text-sm sm:text-base text-slate-900 truncate">Portal Biodata Murid</div>
+          <div class="text-[11px] text-slate-500 hidden sm:block">Sistem Data Pribadi, Absensi &amp; Bimbingan</div>
+        </div>
+      </a>
+      <nav class="flex items-center gap-2">
+        <a href="index.html" class="flat-btn flat-btn-secondary text-xs sm:text-sm py-2 px-3 no-underline">Beranda</a>
+        <a href="form-murid.html" class="flat-btn flat-btn-soft text-xs sm:text-sm py-2 px-3 no-underline">Form Murid</a>
+        <a href="login.html" class="flat-btn flat-btn-primary text-xs sm:text-sm py-2 px-3 no-underline">Login Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-6 public-main-wrap space-y-5">
+    <!-- Banner Status / Info -->
+    <div id="banner-closed" class="hidden flat-card p-5 border-amber-300 bg-amber-50 text-amber-900">
+      <h2 class="font-bold text-base">Pengisian Form Biodata Publik Sedang Ditutup</h2>
+      <p class="text-sm mt-1">Silakan hubungi Wali Kelas atau Administrator sekolah apabila Anda perlu memperbarui biodata.</p>
+    </div>
+
+    <div id="banner-api-warn" class="hidden flat-card p-4 border-rose-200 bg-rose-50 text-rose-900 text-sm">
+      <strong>Perhatian Koneksi API:</strong> <span id="api-warn-msg"></span>
+      <a href="login.html" class="underline font-semibold ml-1">Atur / Cek di Halaman Login</a>
+    </div>
+
+    <!-- Step 0: Identifikasi Kelas & Nama Murid -->
+    <section class="flat-card p-5 morph-panel">
+      <div class="flex items-start justify-between gap-3 flex-wrap mb-4">
+        <div>
+          <span class="flat-badge badge-info mb-1">Langkah Awal</span>
+          <h1 class="text-xl font-extrabold text-slate-900">Form Biodata Murid</h1>
+          <p class="text-sm text-slate-500">Pilih Kelas dan Nama Murid terlebih dahulu untuk menampilkan formulir isian lengkap atau melanjutkan draf.</p>
+        </div>
+        <div id="draft-code-pill" class="hidden flat-badge badge-warn font-mono-code">Kode Draf: <span id="active-draft-code">-</span></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="flat-label" for="sel-kelas">Kelas <span class="text-red-600">*</span></label>
+          <select id="sel-kelas" class="flat-select">
+            <option value="">-- Memuat daftar kelas... --</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="sel-nama">Nama Murid <span class="text-red-600">*</span></label>
+          <select id="sel-nama" class="flat-select" disabled>
+            <option value="">-- Pilih Kelas dahulu --</option>
+          </select>
+          <div id="manual-nama-wrap" class="hidden mt-2">
+            <input type="text" id="inp-nama-manual" class="flat-input" placeholder="Ketik Nama Lengkap sesuai Akta/Ijazah">
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between flex-wrap gap-2">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+          <input type="checkbox" id="chk-manual-student" class="rounded border-slate-300 text-teal-700">
+          <span>Nama saya belum ada di daftar kelas (input manual)</span>
+        </label>
+        <button type="button" id="btn-open-form" class="flat-btn flat-btn-primary text-sm">Tampilkan Form Biodata</button>
+      </div>
+    </section>
+
+    <!-- Form Container (Tampil setelah Kelas & Nama diisi) -->
+    <section id="biodata-form-section" class="hidden space-y-4 morph-panel">
+      <!-- Progress & Stepper Morph -->
+      <div class="flat-card p-4">
+        <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <div class="text-sm font-bold text-slate-800">
+            Mengisi Biodata: <span id="lbl-student-active" class="text-teal-700">-</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-500">
+            Kelengkapan: <span id="lbl-progress-pct" class="text-teal-700 font-bold">0%</span>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+          <div id="bar-progress" class="h-full bg-teal-700 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="overflow-x-auto pb-1">
+          <div id="step-pills" class="morph-pill-group">
+            <div class="morph-pill-indicator"></div>
+            <button type="button" class="morph-pill-btn active" data-val="0">1. Data Pribadi</button>
+            <button type="button" class="morph-pill-btn" data-val="1">2. Orang Tua / Wali</button>
+            <button type="button" class="morph-pill-btn" data-val="2">3. Pendidikan</button>
+            <button type="button" class="morph-pill-btn" data-val="3">4. Info Tambahan</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="biodata-form" class="space-y-4" novalidate>
+        <!-- BAGIAN 1: DATA PRIBADI MURID -->
+        <div class="form-step flat-card p-5 space-y-4 morph-panel" data-step="0">
+          <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">1. Data Pribadi Murid</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="flat-label" for="f-NamaLengkap">Nama Lengkap (sesuai akta lahir/ijazah) *</label>
+              <input id="f-NamaLengkap" name="NamaLengkap" type="text" required class="flat-input" placeholder="Nama lengkap resmi">
+            </div>
+            <div>
+              <label class="flat-label" for="f-NamaPanggilan">Nama Panggilan *</label>
+              <input id="f-NamaPanggilan" name="NamaPanggilan" type="text" required class="flat-input" placeholder="Nama panggilan sehari-hari">
+            </div>
+            <div>
+              <label class="flat-label" for="f-NISN">NISN *</label>
+              <input id="f-NISN" name="NISN" type="text" inputmode="numeric" required class="flat-input font-mono-code" placeholder="10 digit NISN">
+            </div>
+            <div>
+              <label class="flat-label" for="f-NIS">NIS *</label>
+              <input id="f-NIS" name="NIS" type="text" required class="flat-input font-mono-code" placeholder="Nomor Induk Siswa">
+            </div>
+            <div>
+              <label class="flat-label" for="f-NIK">NIK *</label>
+              <input id="f-NIK" name="NIK" type="text" inputmode="numeric" required class="flat-input font-mono-code" placeholder="16 digit NIK sesuai KK">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="flat-label" for="f-TempatLahir">Tempat Lahir *</label>
+                <input id="f-TempatLahir" name="TempatLahir" type="text" required class="flat-input" placeholder="Kota/Kabupaten">
+              </div>
+              <div>
+                <label class="flat-label" for="f-TanggalLahir">Tanggal Lahir *</label>
+                <input id="f-TanggalLahir" name="TanggalLahir" type="date" required class="flat-input">
+              </div>
+            </div>
+            <div>
+              <label class="flat-label" for="f-JenisKelamin">Jenis Kelamin *</label>
+              <select id="f-JenisKelamin" name="JenisKelamin" required class="flat-select">
+                <option value="">-- Pilih --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div>
+              <label class="flat-label" for="f-Agama">Agama *</label>
+              <select id="f-Agama" name="Agama" required class="flat-select">
+                <option value="">-- Pilih --</option>
+                <option value="Islam">Islam</option>
+                <option value="Kristen Protestan">Kristen Protestan</option>
+                <option value="Katolik">Katolik</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Buddha">Buddha</option>
+                <option value="Konghucu">Konghucu</option>
+              </select>
+            </div>
+            <div>
+              <label class="flat-label" for="f-Kewarganegaraan">Kewarganegaraan *</label>
+              <input id="f-Kewarganegaraan" name="Kewarganegaraan" type="text" required class="flat-input" value="Indonesia">
+            </div>
+            <div>
+              <label class="flat-label" for="f-NoWA">Nomor WhatsApp Aktif *</label>
+              <input id="f-NoWA" name="NoWA" type="tel" required class="flat-input font-mono-code" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="md:col-span-2">
+              <label class="flat-label" for="f-AlamatLengkap">Alamat Lengkap Tempat Tinggal *</label>
+              <textarea id="f-AlamatLengkap" name="AlamatLengkap" rows="2" required class="flat-textarea" placeholder="Jalan, RT/RW, Dusun/Kelurahan, Kecamatan, Kota/Kabupaten"></textarea>
+            </div>
+            <div>
+              <label class="flat-label" for="f-KodePos">Kode Pos *</label>
+              <input id="f-KodePos" name="KodePos" type="text" inputmode="numeric" required class="flat-input font-mono-code" placeholder="5 digit kode pos">
+            </div>
+            <div>
+              <label class="flat-label" for="inp-pas-foto">Pas Foto Murid (3x4, JPG/PNG)</label>
+              <div class="flex items-center gap-3">
+                <img id="preview-pas-foto" src="" alt="Pas Foto" class="w-16 h-20 rounded-lg border border-slate-200 object-cover bg-slate-100 hidden">
+                <div class="flex-1">
+                  <input id="inp-pas-foto" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-50 file:text-teal-800 file:font-semibold hover:file:bg-teal-100">
+                  <p id="lbl-foto-status" class="text-[11px] text-slate-500 mt-1">Otomatis dikompres sebelum dikirim.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end pt-2">
+            <button type="button" class="flat-btn flat-btn-primary btn-next-step" data-next="1">Lanjut ke Orang Tua/Wali &rarr;</button>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: DATA ORANG TUA ATAU WALI -->
+        <div class="form-step flat-card p-5 space-y-4 morph-panel hidden" data-step="1">
+          <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">2. Data Orang Tua atau Wali</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="flat-label" for="f-NamaAyah">Nama Lengkap Ayah *</label>
+              <input id="f-NamaAyah" name="NamaAyah" type="text" required class="flat-input">
+            </div>
+            <div>
+              <label class="flat-label" for="f-PekerjaanAyah">Pekerjaan Ayah *</label>
+              <input id="f-PekerjaanAyah" name="PekerjaanAyah" type="text" required class="flat-input" placeholder="Wiraswasta / Karyawan / dll">
+            </div>
+            <div>
+              <label class="flat-label" for="f-PenghasilanAyah">Perkiraan Penghasilan Ayah (Pilih atau Ketik Manual)</label>
+              <input id="f-PenghasilanAyah" name="PenghasilanAyah" type="text" list="list-penghasilan" class="flat-input" placeholder="Pilih kisaran atau ketik manual">
+            </div>
+
+            <div>
+              <label class="flat-label" for="f-NamaIbu">Nama Lengkap Ibu *</label>
+              <input id="f-NamaIbu" name="NamaIbu" type="text" required class="flat-input">
+            </div>
+            <div>
+              <label class="flat-label" for="f-PekerjaanIbu">Pekerjaan Ibu *</label>
+              <input id="f-PekerjaanIbu" name="PekerjaanIbu" type="text" required class="flat-input" placeholder="Ibu Rumah Tangga / dll">
+            </div>
+            <div>
+              <label class="flat-label" for="f-PenghasilanIbu">Perkiraan Penghasilan Ibu (Pilih atau Ketik Manual)</label>
+              <input id="f-PenghasilanIbu" name="PenghasilanIbu" type="text" list="list-penghasilan" class="flat-input" placeholder="Pilih kisaran atau ketik manual">
+            </div>
+
+            <div>
+              <label class="flat-label" for="f-NamaWali">Nama Lengkap Wali (jika tinggal dg wali)</label>
+              <input id="f-NamaWali" name="NamaWali" type="text" class="flat-input" placeholder="Opsional">
+            </div>
+            <div>
+              <label class="flat-label" for="f-PekerjaanWali">Pekerjaan Wali</label>
+              <input id="f-PekerjaanWali" name="PekerjaanWali" type="text" class="flat-input" placeholder="Opsional">
+            </div>
+            <div>
+              <label class="flat-label" for="f-PenghasilanWali">Perkiraan Penghasilan Wali (Pilih/Ketik)</label>
+              <input id="f-PenghasilanWali" name="PenghasilanWali" type="text" list="list-penghasilan" class="flat-input" placeholder="Opsional, pilih atau ketik manual">
+            </div>
+            <datalist id="list-penghasilan">
+              <option value="Tidak Berpenghasilan">
+              <option value="< Rp 1.000.000">
+              <option value="Rp 1.000.000 - Rp 2.500.000">
+              <option value="Rp 2.500.000 - Rp 5.000.000">
+              <option value="> Rp 5.000.000">
+            </datalist>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div>
+              <label class="flat-label" for="f-NoHPOrtu">No. HP / Telepon Aktif Orang Tua *</label>
+              <input id="f-NoHPOrtu" name="NoHPOrtu" type="tel" required class="flat-input font-mono-code" placeholder="08xxxxxxxxxx">
+            </div>
+            <div>
+              <label class="flat-label" for="f-AnakKe">Anak Keberapa *</label>
+              <input id="f-AnakKe" name="AnakKe" type="number" min="1" required class="flat-input" placeholder="Contoh: 1">
+            </div>
+            <div>
+              <label class="flat-label" for="f-JumlahSaudara">Jumlah Saudara Kandung/Tiri *</label>
+              <input id="f-JumlahSaudara" name="JumlahSaudara" type="number" min="0" required class="flat-input" placeholder="Contoh: 2">
+            </div>
+            <div class="md:col-span-3">
+              <div class="flex items-center justify-between mb-1">
+                <label class="flat-label mb-0" for="f-AlamatOrtu">Alamat Orang Tua (jika berbeda dengan murid)</label>
+                <button type="button" id="btn-copy-alamat" class="text-xs font-semibold text-teal-700 hover:underline">Samakan dengan alamat murid</button>
+              </div>
+              <textarea id="f-AlamatOrtu" name="AlamatOrtu" rows="2" class="flat-textarea" placeholder="Kosongkan atau samakan jika alamat sama"></textarea>
+            </div>
+          </div>
+
+          <div class="flex justify-between pt-2">
+            <button type="button" class="flat-btn flat-btn-secondary btn-prev-step" data-prev="0">&larr; Kembali</button>
+            <button type="button" class="flat-btn flat-btn-primary btn-next-step" data-next="2">Lanjut ke Pendidikan &rarr;</button>
+          </div>
+        </div>
+
+        <!-- BAGIAN 3: RIWAYAT PENDIDIKAN & SEKOLAH -->
+        <div class="form-step flat-card p-5 space-y-4 morph-panel hidden" data-step="2">
+          <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">3. Riwayat Pendidikan &amp; Sekolah</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="flat-label" for="f-SekolahAsal">Sekolah Asal / Pendidikan Sebelumnya *</label>
+              <input id="f-SekolahAsal" name="SekolahAsal" type="text" required class="flat-input" placeholder="Contoh: SMP Negeri 1 ...">
+            </div>
+            <div>
+              <label class="flat-label" for="f-TahunMasukSMK">Tahun Masuk SMK *</label>
+              <input id="f-TahunMasukSMK" name="TahunMasukSMK" type="number" min="2015" max="2035" required class="flat-input font-mono-code" placeholder="Contoh: 2025">
+            </div>
+            <div class="md:col-span-3">
+              <label class="flat-label" for="f-Jurusan">Jurusan / Kompetensi Keahlian (untuk jenjang menengah/kejuruan) *</label>
+              <select id="f-Jurusan" name="Jurusan" required class="flat-select">
+                <option value="">-- Pilih Jurusan / Kompetensi Keahlian --</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-between pt-2">
+            <button type="button" class="flat-btn flat-btn-secondary btn-prev-step" data-prev="1">&larr; Kembali</button>
+            <button type="button" class="flat-btn flat-btn-primary btn-next-step" data-next="3">Lanjut ke Info Tambahan &rarr;</button>
+          </div>
+        </div>
+
+        <!-- BAGIAN 4: INFORMASI TAMBAHAN -->
+        <div class="form-step flat-card p-5 space-y-4 morph-panel hidden" data-step="3">
+          <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">4. Informasi Tambahan</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="flat-label" for="f-GolonganDarah">Golongan Darah</label>
+              <select id="f-GolonganDarah" name="GolonganDarah" class="flat-select">
+                <option value="-">Tidak Tahu / -</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="AB">AB</option>
+                <option value="O">O</option>
+              </select>
+            </div>
+            <div>
+              <label class="flat-label" for="f-RiwayatPenyakit">Riwayat Penyakit</label>
+              <input id="f-RiwayatPenyakit" name="RiwayatPenyakit" type="text" class="flat-input" placeholder="Tulis 'Tidak ada' jika sehat">
+            </div>
+            <div>
+              <label class="flat-label" for="f-KondisiKhusus">Kondisi Kesehatan Khusus</label>
+              <input id="f-KondisiKhusus" name="KondisiKhusus" type="text" class="flat-input" placeholder="Alergi / Asma / Minus / dll">
+            </div>
+            <div>
+              <label class="flat-label" for="f-JarakRumah">Jarak Rumah ke Sekolah *</label>
+              <input id="f-JarakRumah" name="JarakRumah" type="text" required class="flat-input" placeholder="Contoh: 3.5 km">
+            </div>
+            <div class="md:col-span-2">
+              <label class="flat-label" for="f-Transportasi">Alat Transportasi yang Dipakai *</label>
+              <input id="f-Transportasi" name="Transportasi" type="text" required class="flat-input" placeholder="Motor / Jalan Kaki / Angkutan Umum / Diantar">
+            </div>
+            <div>
+              <label class="flat-label" for="f-Hobi">Hobi *</label>
+              <input id="f-Hobi" name="Hobi" type="text" required class="flat-input" placeholder="Contoh: Desain grafis, futsal">
+            </div>
+            <div>
+              <label class="flat-label" for="f-CitaCita">Cita-cita *</label>
+              <input id="f-CitaCita" name="CitaCita" type="text" required class="flat-input" placeholder="Contoh: UI/UX Designer">
+            </div>
+            <div>
+              <label class="flat-label" for="f-Keahlian">Keahlian / Bakat</label>
+              <input id="f-Keahlian" name="Keahlian" type="text" class="flat-input" placeholder="Contoh: CorelDraw, Editing Video">
+            </div>
+            <div>
+              <label class="flat-label" for="f-Kelebihan">Kelebihan Diri</label>
+              <input id="f-Kelebihan" name="Kelebihan" type="text" class="flat-input" placeholder="Disiplin, cepat beradaptasi">
+            </div>
+            <div>
+              <label class="flat-label" for="f-Kekurangan">Kekurangan Diri</label>
+              <input id="f-Kekurangan" name="Kekurangan" type="text" class="flat-input" placeholder="Masih pemalu bicara di depan umum">
+            </div>
+            <div>
+              <label class="flat-label" for="f-Prestasi">Prestasi yang Pernah Diraih</label>
+              <input id="f-Prestasi" name="Prestasi" type="text" class="flat-input" placeholder="Juara lomba / Tidak ada">
+            </div>
+          </div>
+
+          <!-- Bantuan Sosial Morph Collapse -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div>
+              <label class="flat-label mb-2">Memiliki Bantuan Sosial / Kartu Khusus (KIP / KKS / PKH)? *</label>
+              <div class="flex gap-3">
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 bg-white cursor-pointer text-sm font-semibold">
+                  <input type="radio" name="BansosStatus" value="TIDAK" checked>
+                  <span>TIDAK</span>
+                </label>
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 bg-white cursor-pointer text-sm font-semibold">
+                  <input type="radio" name="BansosStatus" value="YA">
+                  <span>YA (Sertakan Nomor)</span>
+                </label>
+              </div>
+            </div>
+            <div id="bansos-collapse" class="morph-collapse">
+              <div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                  <div>
+                    <label class="flat-label" for="f-BansosJenis">Jenis Kartu Bantuan *</label>
+                    <select id="f-BansosJenis" name="BansosJenis" class="flat-select">
+                      <option value="KIP">KIP (Kartu Indonesia Pintar)</option>
+                      <option value="KKS">KKS (Kartu Keluarga Sejahtera)</option>
+                      <option value="PKH">PKH (Program Keluarga Harapan)</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="flat-label" for="f-BansosNomor">Nomor Kartu Bantuan *</label>
+                    <input id="f-BansosNomor" name="BansosNomor" type="text" class="flat-input font-mono-code" placeholder="Masukkan nomor kartu KIP/KKS/PKH">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button type="button" class="flat-btn flat-btn-secondary btn-prev-step" data-prev="2">&larr; Kembali</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-save-draft" class="flat-btn flat-btn-secondary">Simpan Draf (Lanjutkan Nanti)</button>
+              <button type="submit" id="btn-submit-final" class="flat-btn flat-btn-primary">Kirim &amp; Download PDF</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="pub-footer" class="public-main-wrap"></div>
+
+  <!-- Mobile Bottom Nav (Publik: 2 Menu + Simpan Draf saat form aktif) -->
+  <nav class="mobile-bottom-nav" aria-label="Menu Publik Mobile">
+    <a href="index.html" class="mobile-nav-item">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </span>
+      <span>Beranda</span>
+    </a>
+    <a href="form-murid.html" class="mobile-nav-item active">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </span>
+      <span>Form Murid</span>
+    </a>
+    <button type="button" id="mob-btn-draft" class="mobile-nav-item hidden">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      </span>
+      <span>Simpan Draf</span>
+    </button>
+    <a href="login.html" class="mobile-nav-item">
+      <span class="nav-pill-bg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      </span>
+      <span>Login Admin</span>
+    </a>
+  </nav>
+
+  <!-- Modal Verifikasi Draf -->
+  <div id="modal-verify-draft" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Lanjutkan Draf / Data Tersimpan</h3>
+      <p class="text-sm text-slate-600">Untuk melindungi privasi murid, masukkan <strong>Kode Draf (6 huruf/angka)</strong> atau <strong>4 digit terakhir NISN</strong> murid ini.</p>
+      <input type="text" id="inp-verify-code" class="flat-input font-mono-code uppercase" placeholder="Contoh: AB12CD atau 4 digit terakhir NISN">
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btn-verify-cancel" class="flat-btn flat-btn-secondary">Isi Baru Saja</button>
+        <button type="button" id="btn-verify-submit" class="flat-btn flat-btn-primary">Buka Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sukses & Download PDF -->
+  <div id="modal-success" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xl">&#10003;</div>
+      <h3 class="text-lg font-bold text-slate-900" id="modal-success-title">Biodata Berhasil Dikirim!</h3>
+      <p class="text-sm text-slate-600" id="modal-success-desc">File PDF biodata otomatis diunduh. Simpan Kode Draf berikut jika suatu saat ingin membuka/memperbarui data Anda:</p>
+      <div class="p-3 rounded-lg bg-slate-100 border border-slate-200 font-mono-code text-center text-lg font-bold tracking-widest text-teal-800" id="modal-success-code">-</div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" id="btn-redownload-pdf" class="flat-btn flat-btn-soft">Download PDF Lagi</button>
+        <button type="button" id="btn-close-success" class="flat-btn flat-btn-primary">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script src="assets/pdf-engine.js"></script>
+  <script>
+    (function () {
+      var pubData = { kelasList: [], students: [], settings: {} };
+      var activeContext = { muridId: '', kelas: '', nama: '', tokenDraf: '', kodeDraf: '', pasFotoUrl: '', pasFotoFileId: '', localPhotoDataUrl: '', photoDirty: false };
+      var lastSubmittedPayload = null;
+      var currentStep = 0;
+
+      var selKelas = document.getElementById('sel-kelas');
+      var selNama = document.getElementById('sel-nama');
+      var chkManual = document.getElementById('chk-manual-student');
+      var inpManual = document.getElementById('inp-nama-manual');
+      var manualWrap = document.getElementById('manual-nama-wrap');
+      var formSection = document.getElementById('biodata-form-section');
+      var formEl = document.getElementById('biodata-form');
+
+      function getLocalDraftKey(kelas, nama) {
+        return 'sipmurid_bio_draft_' + (kelas + '_' + nama).toLowerCase().replace(/\s+/g, '_');
+      }
+
+      function getLocalDeviceToken() {
+        var k = 'sipmurid_device_draft_token';
+        var v = localStorage.getItem(k);
+        if (!v) {
+          v = 'DEV-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem(k, v);
+        }
+        return v;
+      }
+
+      async function initPublic() {
+        try {
+          await AppCore.swrFetch('pub_bootstrap', function () {
+            return AppCore.apiCall('getPublicBootstrap', {}, { method: 'GET' });
+          }, function (res) {
+            applyBootstrap(res);
+          });
+        } catch (err) {
+          document.getElementById('banner-api-warn').classList.remove('hidden');
+          document.getElementById('api-warn-msg').textContent = err.message;
+          selKelas.innerHTML = '<option value="">-- Gagal memuat kelas --</option>';
+        }
+      }
+
+      function applyBootstrap(res) {
+        if (!res || !res.ok) return;
+        pubData = res;
+        var st = res.settings || {};
+        if (st.namaSekolah) document.getElementById('pub-school-name').textContent = st.namaSekolah;
+        var logo = document.getElementById('pub-logo');
+        if (st.logoFileId) {
+          logo.src = AppCore.getDriveThumbUrl(st.logoFileId);
+          logo.classList.remove('hidden');
+        }
+        if (String(st.formPublikAktif || 'YA').toUpperCase() !== 'YA') {
+          document.getElementById('banner-closed').classList.remove('hidden');
+        }
+        var prevKelas = selKelas.value;
+        var html = '<option value="">-- Pilih Kelas --</option>';
+        (res.kelasList || []).forEach(function (k) {
+          html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+        });
+        selKelas.innerHTML = html;
+        if (prevKelas) selKelas.value = prevKelas;
+
+        var selJur = document.getElementById('f-Jurusan');
+        if (selJur) {
+          var prevJur = selJur.value;
+          var jHtml = '<option value="">-- Pilih Jurusan / Kompetensi Keahlian --</option>';
+          var majors = res.jurusanList || [];
+          majors.forEach(function (m) {
+            var label = m.KodeJurusan ? (m.NamaJurusan + ' (' + m.KodeJurusan + ')') : m.NamaJurusan;
+            jHtml += '<option value="' + AppCore.escapeHtml(label) + '">' + AppCore.escapeHtml(label) + '</option>';
+          });
+          if (!majors.length) {
+            ['Desain Komunikasi Visual (DKV)', 'Teknik Komputer & Jaringan (TKJ)', 'Rekayasa Perangkat Lunak (RPL)', 'Akuntansi & Keuangan Lembaga (AKL)', 'Umum / Lainnya'].forEach(function (d) {
+              jHtml += '<option value="' + AppCore.escapeHtml(d) + '">' + AppCore.escapeHtml(d) + '</option>';
+            });
+          }
+          selJur.innerHTML = jHtml;
+          if (prevJur) selJur.value = prevJur;
+        }
+      }
+
+      selKelas.addEventListener('change', function () {
+        var k = selKelas.value;
+        if (!k) {
+          selNama.innerHTML = '<option value="">-- Pilih Kelas dahulu --</option>';
+          selNama.disabled = true;
+          return;
+        }
+        var list = (pubData.students || []).filter(function (s) { return s.kelas === k; });
+        var html = '<option value="">-- Pilih Nama Murid (' + list.length + ') --</option>';
+        list.forEach(function (s) {
+          var badge = s.biodataStatus === 'FINAL' ? ' (Sudah Isi)' : (s.biodataStatus === 'DRAF' ? ' (Ada Draf)' : '');
+          html += '<option value="' + AppCore.escapeHtml(s.muridId) + '" data-nama="' + AppCore.escapeHtml(s.nama) + '">' + AppCore.escapeHtml(s.nama + badge) + '</option>';
+        });
+        selNama.innerHTML = html;
+        selNama.disabled = false;
+      });
+
+      chkManual.addEventListener('change', function () {
+        manualWrap.classList.toggle('hidden', !chkManual.checked);
+        selNama.classList.toggle('hidden', chkManual.checked);
+      });
+
+      async function openStudentForm(verifyCode) {
+        var kelas = selKelas.value.trim();
+        var nama = '';
+        var muridId = '';
+        if (chkManual.checked) {
+          nama = inpManual.value.trim();
+        } else {
+          var opt = selNama.options[selNama.selectedIndex];
+          muridId = selNama.value;
+          nama = opt ? (opt.getAttribute('data-nama') || '') : '';
+        }
+        if (!kelas || !nama) {
+          AppCore.showToast('Pilih Kelas dan Nama Murid terlebih dahulu.', 'warn');
+          return;
+        }
+
+        activeContext = {
+          muridId: muridId,
+          kelas: kelas,
+          nama: nama,
+          tokenDraf: getLocalDeviceToken(),
+          kodeDraf: '',
+          pasFotoUrl: '',
+          pasFotoFileId: '',
+          localPhotoDataUrl: '',
+          photoDirty: false
+        };
+
+        var btn = document.getElementById('btn-open-form');
+        btn.disabled = true;
+        btn.textContent = 'Memuat...';
+        try {
+          var res = await AppCore.apiCall('loadDraftBiodata', {
+            muridId: muridId,
+            kelas: kelas,
+            nama: nama,
+            tokenDraf: activeContext.tokenDraf,
+            kodeDraf: verifyCode || '',
+            nisnTail: verifyCode || ''
+          }, { method: 'POST' });
+
+          if (res && res.ok && res.found && res.requiresVerification) {
+            openVerifyModal();
+            return;
+          }
+
+          var source = (res && res.biodata) || (res && res.prefill) || { Kelas: kelas, NamaLengkap: nama, MuridID: muridId };
+          // Gabungkan draf lokal yang lebih baru jika ada
+          var localRaw = localStorage.getItem(getLocalDraftKey(kelas, nama));
+          if (localRaw) {
+            try {
+              var localObj = JSON.parse(localRaw);
+              if (localObj && (!res.biodata || (localObj._savedAt || 0) > Date.parse(res.biodata.UpdatedAt || 0))) {
+                source = Object.assign({}, source, localObj);
+                AppCore.showToast('Draf lokal Anda dimuat otomatis.', 'info');
+              }
+            } catch (e) {}
+          }
+
+          populateForm(source);
+          showFormSection();
+        } catch (err) {
+          // Fallback tetap tampilkan form walau offline agar murid tidak terhambat
+          populateForm({ Kelas: kelas, NamaLengkap: nama, MuridID: muridId });
+          showFormSection();
+          AppCore.showToast('Mode offline: data server tidak dapat dicek (' + err.message + ')', 'warn');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Tampilkan Form Biodata';
+        }
+      }
+
+      function openVerifyModal() {
+        document.getElementById('inp-verify-code').value = '';
+        document.getElementById('modal-verify-draft').classList.add('open');
+      }
+
+      document.getElementById('btn-verify-cancel').addEventListener('click', function () {
+        document.getElementById('modal-verify-draft').classList.remove('open');
+        populateForm({ Kelas: activeContext.kelas, NamaLengkap: activeContext.nama, MuridID: activeContext.muridId });
+        showFormSection();
+      });
+
+      document.getElementById('btn-verify-submit').addEventListener('click', function () {
+        var code = document.getElementById('inp-verify-code').value.trim();
+        if (!code) { AppCore.showToast('Masukkan Kode Draf atau 4 digit NISN.', 'warn'); return; }
+        document.getElementById('modal-verify-draft').classList.remove('open');
+        openStudentForm(code);
+      });
+
+      document.getElementById('btn-open-form').addEventListener('click', function () { openStudentForm(''); });
+
+      function showFormSection() {
+        formSection.classList.remove('hidden');
+        document.getElementById('mob-btn-draft').classList.remove('hidden');
+        document.getElementById('lbl-student-active').textContent = activeContext.nama + ' (' + activeContext.kelas + ')';
+        goToStep(0);
+        updateProgress();
+        formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function populateForm(data) {
+        formEl.reset();
+        Object.keys(data || {}).forEach(function (key) {
+          var el = formEl.elements[key];
+          if (!el) return;
+          if (el.type === 'radio' || (el.length && el[0] && el[0].type === 'radio')) {
+            Array.prototype.slice.call(formEl.querySelectorAll('input[name="' + key + '"]')).forEach(function (r) {
+              r.checked = (r.value === data[key]);
+            });
+          } else {
+            el.value = data[key] || '';
+          }
+        });
+        if (!formEl.elements['Kewarganegaraan'].value) formEl.elements['Kewarganegaraan'].value = 'Indonesia';
+        if (formEl.elements['NISN'].value) formEl.elements['NISN'].value = AppCore.padNisn10(formEl.elements['NISN'].value);
+        var jurEl = formEl.elements['Jurusan'];
+        if (data.Jurusan && jurEl && !Array.prototype.some.call(jurEl.options, function (o) { return o.value === data.Jurusan; })) {
+          var opt = document.createElement('option');
+          opt.value = data.Jurusan;
+          opt.textContent = data.Jurusan;
+          jurEl.appendChild(opt);
+          jurEl.value = data.Jurusan;
+        }
+        if (data.KodeDraf) {
+          activeContext.kodeDraf = data.KodeDraf;
+          document.getElementById('active-draft-code').textContent = data.KodeDraf;
+          document.getElementById('draft-code-pill').classList.remove('hidden');
+        }
+        if (data.PasFotoUrl || data.PasFotoFileId) {
+          activeContext.pasFotoUrl = data.PasFotoUrl || '';
+          activeContext.pasFotoFileId = data.PasFotoFileId || '';
+          var prev = document.getElementById('preview-pas-foto');
+          prev.src = AppCore.getDriveThumbUrl(data.PasFotoFileId || data.PasFotoUrl);
+          prev.classList.remove('hidden');
+        }
+        toggleBansosSection();
+      }
+
+      function collectFormData() {
+        var obj = {
+          MuridID: activeContext.muridId,
+          Kelas: activeContext.kelas,
+          TokenDraf: activeContext.tokenDraf,
+          KodeDraf: activeContext.kodeDraf,
+          PasFotoUrl: activeContext.pasFotoUrl,
+          PasFotoFileId: activeContext.pasFotoFileId
+        };
+        var fd = new FormData(formEl);
+        fd.forEach(function (val, key) {
+          obj[key] = String(val || '').trim();
+        });
+        return obj;
+      }
+
+      function updateProgress() {
+        var reqs = Array.prototype.slice.call(formEl.querySelectorAll('[required]'));
+        var filled = reqs.filter(function (el) { return String(el.value || '').trim() !== ''; }).length;
+        var pct = reqs.length ? Math.round((filled / reqs.length) * 100) : 0;
+        document.getElementById('lbl-progress-pct').textContent = pct + '%';
+        document.getElementById('bar-progress').style.width = pct + '%';
+      }
+
+      formEl.addEventListener('input', function () {
+        updateProgress();
+        if (activeContext.kelas && activeContext.nama) {
+          var d = collectFormData();
+          d._savedAt = Date.now();
+          try { localStorage.setItem(getLocalDraftKey(activeContext.kelas, activeContext.nama), JSON.stringify(d)); } catch (e) {}
+        }
+      });
+
+      function goToStep(stepIdx) {
+        currentStep = stepIdx;
+        document.querySelectorAll('.form-step').forEach(function (el) {
+          el.classList.toggle('hidden', parseInt(el.getAttribute('data-step'), 10) !== stepIdx);
+        });
+        var pills = document.querySelectorAll('#step-pills .morph-pill-btn');
+        pills.forEach(function (b) {
+          b.classList.toggle('active', parseInt(b.getAttribute('data-val'), 10) === stepIdx);
+        });
+        var indicator = document.querySelector('#step-pills .morph-pill-indicator');
+        var act = document.querySelector('#step-pills .morph-pill-btn.active');
+        if (indicator && act) {
+          indicator.style.width = act.offsetWidth + 'px';
+          indicator.style.transform = 'translateX(' + (act.offsetLeft - 4) + 'px)';
+        }
+      }
+
+      AppCore.initMorphPills(document.getElementById('step-pills'), function (val) {
+        goToStep(parseInt(val, 10));
+      });
+
+      document.querySelectorAll('.btn-next-step').forEach(function (btn) {
+        btn.addEventListener('click', function () { goToStep(parseInt(btn.getAttribute('data-next'), 10)); window.scrollTo({ top: 120, behavior: 'smooth' }); });
+      });
+      document.querySelectorAll('.btn-prev-step').forEach(function (btn) {
+        btn.addEventListener('click', function () { goToStep(parseInt(btn.getAttribute('data-prev'), 10)); window.scrollTo({ top: 120, behavior: 'smooth' }); });
+      });
+
+      document.getElementById('btn-copy-alamat').addEventListener('click', function () {
+        formEl.elements['AlamatOrtu'].value = formEl.elements['AlamatLengkap'].value;
+        AppCore.showToast('Alamat orang tua disamakan dengan alamat murid.', 'info');
+      });
+
+      function toggleBansosSection() {
+        var val = (formEl.querySelector('input[name="BansosStatus"]:checked') || {}).value || 'TIDAK';
+        var col = document.getElementById('bansos-collapse');
+        col.classList.toggle('open', val === 'YA');
+        document.getElementById('f-BansosNomor').required = (val === 'YA');
+      }
+      formEl.querySelectorAll('input[name="BansosStatus"]').forEach(function (r) {
+        r.addEventListener('change', toggleBansosSection);
+      });
+
+      // Pas Foto compress & preview
+      document.getElementById('inp-pas-foto').addEventListener('change', async function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          var comp = await AppCore.compressImageFile(file, 600, 0.82);
+          activeContext.localPhotoDataUrl = comp.dataUrl;
+          activeContext.photoDirty = true;
+          var prev = document.getElementById('preview-pas-foto');
+          prev.src = comp.dataUrl;
+          prev.classList.remove('hidden');
+          document.getElementById('lbl-foto-status').textContent = 'Foto baru siap diunggah saat Simpan Draf / Kirim.';
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
+      });
+
+      async function uploadPhotoIfPending() {
+        if (!activeContext.localPhotoDataUrl || !activeContext.photoDirty) return;
+        document.getElementById('lbl-foto-status').textContent = 'Mengunggah Pas Foto ke Google Drive...';
+        var res = await AppCore.apiCall('uploadFileToDrive', {
+          base64: activeContext.localPhotoDataUrl,
+          fileName: 'PasFoto_' + activeContext.kelas + '_' + activeContext.nama + '.jpg',
+          mimeType: 'image/jpeg',
+          subFolder: 'PasFoto'
+        });
+        if (res && res.ok) {
+          activeContext.pasFotoUrl = res.url;
+          activeContext.pasFotoFileId = res.fileId;
+          activeContext.photoDirty = false;
+          document.getElementById('lbl-foto-status').textContent = 'Pas Foto tersimpan di Drive.';
+        }
+      }
+
+      async function handleSaveDraft() {
+        var btn = document.getElementById('btn-save-draft');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan Draf...';
+        try {
+          await uploadPhotoIfPending();
+          var data = collectFormData();
+          var res = await AppCore.apiCall('saveDraftBiodata', { data: data });
+          if (res && res.ok) {
+            activeContext.kodeDraf = res.kodeDraf;
+            document.getElementById('active-draft-code').textContent = res.kodeDraf;
+            document.getElementById('draft-code-pill').classList.remove('hidden');
+            AppCore.showToast('Draf tersimpan! Kode Draf Anda: ' + res.kodeDraf, 'success');
+          } else {
+            throw new Error((res && res.error) || 'Gagal menyimpan draf.');
+          }
+        } catch (err) {
+          AppCore.showToast('Tersimpan lokal (Cloud gagal: ' + err.message + ')', 'warn');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Draf (Lanjutkan Nanti)';
+        }
+      }
+
+      document.getElementById('btn-save-draft').addEventListener('click', handleSaveDraft);
+      document.getElementById('mob-btn-draft').addEventListener('click', handleSaveDraft);
+
+      formEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        // Validasi manual lintas-step agar user langsung diarahkan ke step yang belum lengkap
+        var reqs = Array.prototype.slice.call(formEl.querySelectorAll('[required]'));
+        for (var i = 0; i < reqs.length; i++) {
+          if (!String(reqs[i].value || '').trim()) {
+            var stepParent = reqs[i].closest('.form-step');
+            if (stepParent) goToStep(parseInt(stepParent.getAttribute('data-step'), 10));
+            reqs[i].focus();
+            AppCore.showToast('Lengkapi kolom wajib terlebih dahulu.', 'warn');
+            return;
+          }
+        }
+        var nisnVal = String(formEl.elements['NISN'].value || '').replace(/\D/g, '');
+        var nikVal = String(formEl.elements['NIK'].value || '').replace(/\D/g, '');
+        if (nisnVal.length !== 10) {
+          goToStep(0);
+          formEl.elements['NISN'].focus();
+          AppCore.showToast('NISN harus terdiri dari 10 digit angka.', 'warn');
+          return;
+        }
+        if (nikVal.length !== 16) {
+          goToStep(0);
+          formEl.elements['NIK'].focus();
+          AppCore.showToast('NIK harus terdiri dari 16 digit angka sesuai KK.', 'warn');
+          return;
+        }
+
+        var btn = document.getElementById('btn-submit-final');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim & Membuat PDF...';
+        try {
+          await uploadPhotoIfPending();
+          var data = collectFormData();
+          var res = await AppCore.apiCall('submitBiodata', { data: data });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal mengirim biodata.');
+
+          lastSubmittedPayload = res.biodata || data;
+          activeContext.kodeDraf = res.kodeDraf || data.KodeDraf;
+          try { localStorage.removeItem(getLocalDraftKey(activeContext.kelas, activeContext.nama)); } catch (er) {}
+
+          await PdfEngine.generateStudentBiodataPdf(lastSubmittedPayload, pubData.settings, activeContext.localPhotoDataUrl);
+
+          document.getElementById('modal-success-code').textContent = activeContext.kodeDraf || '-';
+          document.getElementById('modal-success').classList.add('open');
+          AppCore.showToast('Biodata terkirim & PDF otomatis diunduh.', 'success');
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Kirim & Download PDF';
+        }
+      });
+
+      document.getElementById('btn-redownload-pdf').addEventListener('click', function () {
+        if (lastSubmittedPayload) {
+          PdfEngine.generateStudentBiodataPdf(lastSubmittedPayload, pubData.settings, activeContext.localPhotoDataUrl);
+        }
+      });
+      document.getElementById('btn-close-success').addEventListener('click', function () {
+        document.getElementById('modal-success').classList.remove('open');
+      });
+
+      document.getElementById('f-NISN').addEventListener('blur', function () {
+        this.value = AppCore.padNisn10(this.value);
+      });
+
+      AppCore.mountPublicFooter('pub-footer');
+      initPublic();
+    })();
+  </script>
+</body>
+</html>

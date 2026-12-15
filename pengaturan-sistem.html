@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan Sistem — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-5 morph-panel">
+    <form id="settings-form" class="flat-card p-5 space-y-4">
+      <div class="border-b border-slate-100 pb-3 flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Pengaturan Sistem (Khusus Role Admin)</h2>
+          <p class="text-xs text-slate-500">Identitas sekolah pada kop PDF, tahun ajaran aktif, aset Drive, dan akses form publik</p>
+        </div>
+        <span class="flat-badge badge-info">Admin Only</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="flat-label" for="s-NAMA_SEKOLAH">Nama Sekolah</label>
+          <input id="s-NAMA_SEKOLAH" name="NAMA_SEKOLAH" type="text" class="flat-input">
+        </div>
+        <div>
+          <label class="flat-label" for="s-TELEPON_EMAIL">Telepon &amp; Email Sekolah</label>
+          <input id="s-TELEPON_EMAIL" name="TELEPON_EMAIL" type="text" class="flat-input">
+        </div>
+        <div class="md:col-span-2">
+          <label class="flat-label" for="s-ALAMAT_SEKOLAH">Alamat Lengkap Sekolah</label>
+          <input id="s-ALAMAT_SEKOLAH" name="ALAMAT_SEKOLAH" type="text" class="flat-input">
+        </div>
+        <div>
+          <label class="flat-label" for="s-SEMESTER_AKTIF">Semester Aktif</label>
+          <select id="s-SEMESTER_AKTIF" name="SEMESTER_AKTIF" class="flat-select">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="s-TAHUN_AJARAN_AKTIF">Tahun Ajaran Aktif</label>
+          <input id="s-TAHUN_AJARAN_AKTIF" name="TAHUN_AJARAN_AKTIF" type="text" class="flat-input font-mono-code">
+        </div>
+        <div>
+          <label class="flat-label" for="s-KEPALA_SEKOLAH">Nama Kepala Sekolah (TTD Rekap)</label>
+          <input id="s-KEPALA_SEKOLAH" name="KEPALA_SEKOLAH" type="text" class="flat-input">
+        </div>
+        <div>
+          <label class="flat-label" for="s-NIP_KEPALA_SEKOLAH">NIP Kepala Sekolah</label>
+          <input id="s-NIP_KEPALA_SEKOLAH" name="NIP_KEPALA_SEKOLAH" type="text" class="flat-input font-mono-code">
+        </div>
+        <div>
+          <label class="flat-label" for="s-LOGO_FILE_ID">File ID / URL Logo Default</label>
+          <input id="s-LOGO_FILE_ID" name="LOGO_FILE_ID" type="text" class="flat-input font-mono-code text-xs">
+        </div>
+        <div>
+          <label class="flat-label" for="s-KOP_FILE_ID">File ID / URL Kop Surat Default</label>
+          <input id="s-KOP_FILE_ID" name="KOP_FILE_ID" type="text" class="flat-input font-mono-code text-xs">
+        </div>
+        <div>
+          <label class="flat-label" for="s-UPLOAD_FOLDER_ID">Folder ID Google Drive Upload</label>
+          <input id="s-UPLOAD_FOLDER_ID" name="UPLOAD_FOLDER_ID" type="text" class="flat-input font-mono-code text-xs">
+        </div>
+        <div>
+          <label class="flat-label" for="s-FORM_PUBLIK_AKTIF">Status Form Murid Publik</label>
+          <select id="s-FORM_PUBLIK_AKTIF" name="FORM_PUBLIK_AKTIF" class="flat-select">
+            <option value="YA">YA (Terbuka untuk Murid)</option>
+            <option value="TIDAK">TIDAK (Ditutup Sementara)</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label" for="s-VERIFIKASI_DRAF_KETAT">Verifikasi Draf Publik (Kode/NISN)</label>
+          <select id="s-VERIFIKASI_DRAF_KETAT" name="VERIFIKASI_DRAF_KETAT" class="flat-select">
+            <option value="YA">YA (Wajib Kode Draf / 4 Digit NISN)</option>
+            <option value="TIDAK">TIDAK (Langsung Muat)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-clear-cache" class="flat-btn flat-btn-secondary text-xs">Bersihkan Cache Server</button>
+        <button type="button" id="btn-setup-sheets" class="flat-btn flat-btn-soft text-xs">Sinkronkan Struktur Sheet</button>
+        <button type="submit" id="btn-save-settings" class="flat-btn flat-btn-primary text-xs px-5">Simpan Pengaturan</button>
+      </div>
+    </form>
+
+    <!-- Koneksi Web App URL -->
+    <section class="flat-card p-5 space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">URL API Backend Apps Script (/exec) pada Perangkat Ini</h3>
+      <div class="flex flex-wrap gap-2">
+        <input id="inp-exec-url" type="url" class="flat-input font-mono-code text-xs flex-1 min-w-[240px]" placeholder="https://script.google.com/macros/s/.../exec">
+        <button type="button" id="btn-save-exec" class="flat-btn flat-btn-secondary text-xs">Simpan Override URL</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Pengaturan Sistem',
+        subtitle: 'Konfigurasi identitas sekolah, aset Drive, dan parameter sistem'
+      });
+
+      document.getElementById('inp-exec-url').value = AppCore.getActiveWebAppUrl();
+      var form = document.getElementById('settings-form');
+
+      async function loadSettings() {
+        try {
+          var res = await AppCore.apiCall('getSettings', {});
+          if (res && res.ok && res.settings) {
+            Object.keys(res.settings).forEach(function (k) {
+              if (form.elements[k]) form.elements[k].value = res.settings[k];
+            });
+            localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+          }
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var updates = {};
+        new FormData(form).forEach(function (v, k) { updates[k] = String(v).trim(); });
+        var btn = document.getElementById('btn-save-settings');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('saveSettings', { settings: updates });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
+          localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+          AppCore.showToast('Pengaturan sistem berhasil disimpan.', 'success');
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+        finally { btn.disabled = false; }
+      });
+
+      document.getElementById('btn-clear-cache').addEventListener('click', async function () {
+        var res = await AppCore.apiCall('clearCache', {});
+        if (res && res.ok) AppCore.showToast(res.message, 'success');
+      });
+
+      document.getElementById('btn-setup-sheets').addEventListener('click', async function () {
+        var res = await AppCore.apiCall('setupSheets', {});
+        if (res && res.ok) AppCore.showToast(res.message + ' (' + res.totalSheets + ' sheet)', 'success');
+      });
+
+      document.getElementById('btn-save-exec').addEventListener('click', function () {
+        var v = document.getElementById('inp-exec-url').value.trim();
+        if (v && !AppCore.setWebAppUrlOverride(v)) {
+          AppCore.showToast('Format URL /exec tidak valid.', 'error');
+          return;
+        }
+        if (!v) AppCore.setWebAppUrlOverride('');
+        AppCore.showToast('Override URL /exec disimpan di browser ini.', 'success');
+      });
+
+      loadSettings();
+    })();
+  </script>
+</body>
+</html>
