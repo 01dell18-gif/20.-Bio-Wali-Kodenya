@@ -25,6 +25,7 @@
           <option value="">Semua Status</option>
           <option value="FINAL">FINAL (Terkirim)</option>
           <option value="DRAF">DRAF</option>
+          <option value="BELUM">BELUM MENGISI</option>
         </select>
         <select id="fil-bansos" class="flat-select text-sm">
           <option value="">Semua Bansos</option>
@@ -32,6 +33,7 @@
           <option value="TIDAK">Non-Bansos (TIDAK)</option>
         </select>
         <div class="flex gap-2">
+          <button type="button" id="btn-copy-form-link" class="flat-btn flat-btn-soft text-xs" title="Salin tautan Form Murid untuk dibagikan ke grup WA kelas">Salin Link Form</button>
           <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs flex-1">Export PDF</button>
           <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Excel</button>
         </div>
@@ -93,6 +95,7 @@
       });
 
       var allRows = [];
+      var allMasterStudents = [];
       var filteredRows = [];
       var selectedBio = null;
 
@@ -101,7 +104,9 @@
           var res = await AppCore.apiCall('getBiodataList', {});
           if (res && res.ok) {
             allRows = res.rows || [];
+            allMasterStudents = res.allStudents || [];
             var map = {};
+            (res.kelasList || []).forEach(function (k) { if (k) map[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
             var sel = document.getElementById('fil-kelas');
             var cur = sel.value;
@@ -123,9 +128,36 @@
         var st = document.getElementById('fil-status').value;
         var bn = document.getElementById('fil-bansos').value;
 
-        filteredRows = allRows.filter(function (r) {
+        var bioByMurid = {};
+        var bioByKey = {};
+        allRows.forEach(function (r) {
+          if (r.MuridID) bioByMurid[r.MuridID] = r;
+          if (r.Kelas && r.NamaLengkap) bioByKey[(r.Kelas + '|' + r.NamaLengkap).toLowerCase()] = r;
+        });
+
+        var sourceRows = allRows;
+        if (st === 'BELUM') {
+          sourceRows = allMasterStudents.filter(function (s) {
+            var b = bioByMurid[s.MuridID] || bioByKey[(s.Kelas + '|' + s.Nama).toLowerCase()];
+            return !b;
+          }).map(function (s) {
+            return {
+              BiodataID: '',
+              MuridID: s.MuridID,
+              Kelas: s.Kelas,
+              NamaLengkap: s.Nama,
+              NISN: s.NISN,
+              NIS: s.NIS,
+              NoWA: '-',
+              BansosStatus: '-',
+              Status: 'BELUM'
+            };
+          });
+        }
+
+        filteredRows = sourceRows.filter(function (r) {
           if (k && r.Kelas !== k) return false;
-          if (st && r.Status !== st) return false;
+          if (st && st !== 'BELUM' && r.Status !== st) return false;
           if (bn && r.BansosStatus !== bn) return false;
           if (q && (String(r.NamaLengkap || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIK || '')).toLowerCase().indexOf(q) === -1) return false;
           return true;
@@ -138,8 +170,14 @@
           return;
         }
         tb.innerHTML = filteredRows.map(function (r, idx) {
-          var stBadge = r.Status === 'FINAL' ? '<span class="flat-badge badge-ok">FINAL</span>' : '<span class="flat-badge badge-warn">DRAF</span>';
-          var bnText = r.BansosStatus === 'YA' ? (AppCore.escapeHtml(r.BansosJenis) + ' (' + AppCore.escapeHtml(r.BansosNomor) + ')') : 'TIDAK';
+          var stBadge = r.Status === 'FINAL'
+            ? '<span class="flat-badge badge-ok">FINAL</span>'
+            : (r.Status === 'DRAF' ? '<span class="flat-badge badge-warn">DRAF</span>' : '<span class="flat-badge badge-danger">BELUM</span>');
+          var bnText = r.BansosStatus === 'YA' ? (AppCore.escapeHtml(r.BansosJenis) + ' (' + AppCore.escapeHtml(r.BansosNomor) + ')') : (r.BansosStatus === 'TIDAK' ? 'TIDAK' : '-');
+          var aksiHtml = r.BiodataID
+            ? '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail</button>' +
+              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">PDF</button>'
+            : '<span class="text-[11px] text-slate-400">Belum diisi murid</span>';
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-4 text-slate-500">' + (idx + 1) + '</td>' +
             '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
@@ -148,10 +186,7 @@
             '<td class="py-2.5 px-4 font-mono-code text-xs">' + AppCore.escapeHtml(r.NoWA || '-') + '</td>' +
             '<td class="py-2.5 px-4 text-xs">' + bnText + '</td>' +
             '<td class="py-2.5 px-4">' + stBadge + '</td>' +
-            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
-              '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail</button>' +
-              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">PDF</button>' +
-            '</td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' + aksiHtml + '</td>' +
           '</tr>';
         }).join('');
 
@@ -201,6 +236,16 @@
       });
       document.getElementById('btn-det-pdf').addEventListener('click', function () {
         if (selectedBio) PdfEngine.generateStudentBiodataPdf(selectedBio, AppCore.getCachedSettings(), null, { preview: true });
+      });
+      document.getElementById('btn-copy-form-link').addEventListener('click', function () {
+        var formUrl = window.location.href.replace(/[^/]*$/, 'form-murid.html');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(formUrl).then(function () {
+            AppCore.showToast('Link Form Murid disalin! Siap dibagikan ke grup WA.', 'success');
+          }).catch(function () { AppCore.showToast('Link: ' + formUrl, 'info'); });
+        } else {
+          AppCore.showToast('Link: ' + formUrl, 'info');
+        }
       });
       document.getElementById('btn-export-pdf').addEventListener('click', function () {
         var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') + ' | Status: ' + (document.getElementById('fil-status').value || 'Semua');

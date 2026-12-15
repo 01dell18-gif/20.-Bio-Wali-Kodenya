@@ -2,16 +2,16 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.2.0',
+  APP_VERSION: 'v2.4.0',
   VERSION_DATE: '15 Des 2026',
   VERSION_NOTES: [
-    'Menu Data Jurusan & dropdown Jurusan di Form Biodata Murid',
-    'Auto-padding NISN 10 digit (angka 0 di depan otomatis)',
-    'Sinkronisasi otomatis perubahan biodata ke Database Data Murid',
-    'Sidebar dropdown akordion (otomatis tutup grup lain) & Footer Info Versi',
-    'Preview PDF di tab baru sebelum cetak/unduh pada seluruh Rekap Admin',
-    'Desain input ramah buta warna (kontras tinggi & aksen border jelas)',
-    'Auto-filter kelas & data guru sesuai role Wali Kelas, serta combo-box guru/kelas'
+    'ComboBox pencarian interaktif pada Wali Kelas, Nama Guru (Tambah Pengguna), dan Penghasilan',
+    'Sinkronisasi daftar kelas otomatis di seluruh filter Rekap & Input Wali',
+    'Filter khusus "Belum Mengisi Biodata" pada Rekap Biodata Murid',
+    'Normalisasi Gender (L/P) & Auto-padding NISN 10 digit di seluruh alur',
+    'Sticky Footer selalu menempel rapi di bawah pada halaman publik & admin',
+    'Pembaruan UI/UX Edukasi modern, spasi lebih kompak, dan input kontras tinggi ramah buta warna',
+    'Preview PDF di tab baru sebelum cetak/unduh pada seluruh Rekap Admin'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

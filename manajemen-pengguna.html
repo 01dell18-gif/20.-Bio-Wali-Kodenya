@@ -66,8 +66,7 @@
         </div>
         <div>
           <label class="flat-label" for="u-NamaLengkap">Nama Lengkap (Pilih dari Data Guru atau Ketik) *</label>
-          <input id="u-NamaLengkap" type="text" list="list-guru-users" required class="flat-input" placeholder="Ketik nama atau pilih dari daftar guru...">
-          <datalist id="list-guru-users"></datalist>
+          <input id="u-NamaLengkap" type="text" required class="flat-input" placeholder="Klik panah atau ketik nama guru...">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -113,31 +112,53 @@
       var rows = [];
       var teachersList = [];
 
+      function applyTeacherToUserForm(match) {
+        if (!match) return;
+        if (match.NIP) document.getElementById('u-NIP').value = match.NIP;
+        if (match.WaliKelas) document.getElementById('u-WaliKelas').value = match.WaliKelas;
+        if (match.Jabatan && ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'].indexOf(match.Jabatan) !== -1) {
+          document.getElementById('u-Role').value = match.Jabatan;
+        }
+        if (!document.getElementById('u-Username').disabled && !document.getElementById('u-Username').value) {
+          document.getElementById('u-Username').value = match.NamaGuru.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
+        }
+      }
+
+      var guruCombo = AppCore.createComboBox(document.getElementById('u-NamaLengkap'), {
+        emptyText: 'Belum ada Data Guru; ketik nama lengkap secara manual.',
+        items: [],
+        onSelect: function (match) { applyTeacherToUserForm(match); }
+      });
+
+      var kelasCombo = AppCore.createComboBox(document.getElementById('u-WaliKelas'), {
+        emptyText: 'Belum ada daftar kelas; ketik nama kelas manual.',
+        items: []
+      });
+
+      function setTeachersData(list, kelasList) {
+        if (list && list.length) {
+          teachersList = list;
+          guruCombo.setItems(list.map(function (t) {
+            var sub = [t.WaliKelas, t.Jabatan].filter(Boolean).join(' · ');
+            return { value: t.NamaGuru, label: t.NamaGuru, sub: sub, raw: t };
+          }));
+        }
+        if (kelasList && kelasList.length) {
+          kelasCombo.setItems(kelasList.map(function (k) { return { value: k, label: k, sub: 'Kelas' }; }));
+        }
+      }
+
       async function loadTeachersForLookup() {
         try {
           var res = await AppCore.apiCall('getTeachers', {});
-          if (res && res.ok) {
-            teachersList = res.rows || [];
-            document.getElementById('list-guru-users').innerHTML = teachersList.map(function (t) {
-              return '<option value="' + AppCore.escapeHtml(t.NamaGuru) + '">';
-            }).join('');
-          }
+          if (res && res.ok) setTeachersData(res.rows || [], res.kelasList || []);
         } catch (e) {}
       }
 
       document.getElementById('u-NamaLengkap').addEventListener('input', function () {
         var val = this.value.trim().toLowerCase();
         var match = teachersList.find(function (t) { return String(t.NamaGuru || '').trim().toLowerCase() === val; });
-        if (match) {
-          if (match.NIP) document.getElementById('u-NIP').value = match.NIP;
-          if (match.WaliKelas) document.getElementById('u-WaliKelas').value = match.WaliKelas;
-          if (match.Jabatan && ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'].indexOf(match.Jabatan) !== -1) {
-            document.getElementById('u-Role').value = match.Jabatan;
-          }
-          if (!document.getElementById('u-Username').disabled && !document.getElementById('u-Username').value) {
-            document.getElementById('u-Username').value = match.NamaGuru.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
-          }
-        }
+        if (match) applyTeacherToUserForm(match);
       });
 
       async function loadUsers() {
@@ -145,6 +166,7 @@
           var res = await AppCore.apiCall('getUsers', {});
           if (res && res.ok) {
             rows = res.rows || [];
+            setTeachersData(res.teachers || [], res.kelasList || []);
             renderTable();
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }

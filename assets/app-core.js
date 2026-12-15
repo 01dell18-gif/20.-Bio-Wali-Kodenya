@@ -175,6 +175,13 @@
   function clearAuthSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE_PREFIX + 'pub_bootstrap') {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch (e) {}
   }
 
   function getCachedSettings() {
@@ -230,6 +237,13 @@
       while (s.length < 10) s = '0' + s;
     }
     return s;
+  }
+
+  function normalizeGender(val) {
+    var s = String(val || '').trim().toUpperCase();
+    if (s === 'L' || s === 'LAKI-LAKI' || s === 'LAKI' || s === 'PRIA') return 'Laki-laki';
+    if (s === 'P' || s === 'PEREMPUAN' || s === 'WANITA') return 'Perempuan';
+    return String(val || '').trim();
   }
 
   function escapeHtml(str) {
@@ -724,14 +738,19 @@
 
   function buildFooterHtml() {
     var cfg = global.APP_CONFIG || {};
-    var ver = cfg.APP_VERSION || 'v2.2.0';
+    var ver = cfg.APP_VERSION || 'v2.4.0';
     var settings = getCachedSettings();
     var sekolah = settings.NAMA_SEKOLAH || 'Portal Kesiswaan';
-    return '<footer class="border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">' +
-      '<span>&copy; ' + new Date().getFullYear() + ' ' + escapeHtml(sekolah) + ' · Sistem Biodata, Absensi &amp; Bimbingan</span>' +
-      '<button type="button" id="btn-open-version-modal" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 font-mono-code font-semibold border border-slate-200 transition cursor-pointer">' +
-        '<span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>' + escapeHtml(ver) +
-      '</button>' +
+    return '<footer class="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">' +
+      '<div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>' +
+          '<span>&copy; ' + new Date().getFullYear() + ' <strong>' + escapeHtml(sekolah) + '</strong> · Portal Biodata, Absensi &amp; Bimbingan</span>' +
+        '</div>' +
+        '<button type="button" id="btn-open-version-modal" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-800 font-mono-code font-bold border border-slate-300 transition cursor-pointer">' +
+          '<span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>' + escapeHtml(ver) +
+        '</button>' +
+      '</div>' +
     '</footer>';
   }
 
@@ -773,9 +792,126 @@
   function mountPublicFooter(targetId) {
     var el = document.getElementById(targetId);
     if (el) {
+      el.className = 'mt-auto w-full';
       el.innerHTML = buildFooterHtml();
       bindVersionModal();
     }
+  }
+
+  /* ==================== CUSTOM SEARCHABLE COMBOBOX ==================== */
+  function createComboBox(inputEl, opts) {
+    if (!inputEl) return null;
+    opts = opts || {};
+    var items = []; // normalized: [{ value, label, sub, raw }]
+    var wrap = inputEl.closest('.combo-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'combo-wrap';
+      inputEl.parentNode.insertBefore(wrap, inputEl);
+      wrap.appendChild(inputEl);
+    }
+    var chev = wrap.querySelector('.combo-chevron-btn');
+    if (!chev) {
+      chev = document.createElement('button');
+      chev.type = 'button';
+      chev.className = 'combo-chevron-btn';
+      chev.setAttribute('aria-label', 'Tampilkan pilihan');
+      chev.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>';
+      wrap.appendChild(chev);
+    }
+    var menu = wrap.querySelector('.combo-dropdown');
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.className = 'combo-dropdown';
+      wrap.appendChild(menu);
+    }
+
+    function normalizeItems(arr) {
+      return (arr || []).map(function (it) {
+        if (typeof it === 'string') return { value: it, label: it, sub: '', raw: it };
+        return {
+          value: String(it.value !== undefined ? it.value : (it.label || '')),
+          label: String(it.label !== undefined ? it.label : (it.value || '')),
+          sub: it.sub ? String(it.sub) : '',
+          raw: it.raw !== undefined ? it.raw : it
+        };
+      });
+    }
+
+    function renderMenu(filterText) {
+      var q = String(filterText || '').trim().toLowerCase();
+      var matched = q ? items.filter(function (it) {
+        return (it.label + ' ' + it.sub + ' ' + it.value).toLowerCase().indexOf(q) !== -1;
+      }) : items;
+
+      if (!matched.length) {
+        menu.innerHTML = '<div class="combo-empty">' + escapeHtml(opts.emptyText || 'Belum ada daftar; Anda tetap bisa ketik manual.') + '</div>';
+        return;
+      }
+      menu.innerHTML = matched.slice(0, 60).map(function (it, idx) {
+        var subHtml = it.sub ? '<span class="combo-option-sub">' + escapeHtml(it.sub) + '</span>' : '';
+        return '<button type="button" data-combo-idx="' + idx + '" class="combo-option">' +
+          '<span class="truncate font-medium">' + escapeHtml(it.label) + '</span>' + subHtml +
+        '</button>';
+      }).join('');
+
+      menu.querySelectorAll('[data-combo-idx]').forEach(function (btn) {
+        btn.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          var item = matched[parseInt(btn.getAttribute('data-combo-idx'), 10)];
+          if (!item) return;
+          inputEl.value = item.value;
+          closeMenu();
+          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+          inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+          if (opts.onSelect) opts.onSelect(item.raw, item);
+        });
+      });
+    }
+
+    function openMenu(showAll) {
+      if (inputEl.disabled) return;
+      renderMenu(showAll ? '' : inputEl.value);
+      wrap.classList.add('open');
+      if (wrap.closest('.morph-modal')) {
+        setTimeout(function () {
+          try { menu.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }, 40);
+      }
+    }
+
+    function closeMenu() {
+      wrap.classList.remove('open');
+    }
+
+    if (!inputEl.dataset.comboBound) {
+      inputEl.dataset.comboBound = '1';
+      inputEl.setAttribute('autocomplete', 'off');
+      inputEl.addEventListener('focus', function () { openMenu(true); });
+      inputEl.addEventListener('click', function () { openMenu(true); });
+      inputEl.addEventListener('input', function () {
+        renderMenu(inputEl.value);
+        wrap.classList.add('open');
+      });
+      chev.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        if (wrap.classList.contains('open')) closeMenu();
+        else { inputEl.focus(); openMenu(true); }
+      });
+      document.addEventListener('mousedown', function (e) {
+        if (!wrap.contains(e.target)) closeMenu();
+      });
+    }
+
+    items = normalizeItems(opts.items || []);
+    return {
+      setItems: function (newItems) {
+        items = normalizeItems(newItems);
+        if (wrap.classList.contains('open')) renderMenu(inputEl.value);
+      },
+      open: function () { openMenu(true); },
+      close: closeMenu
+    };
   }
 
   function exportToExcel(filename, sheetName, rows) {
@@ -807,6 +943,7 @@
     doLogout: doLogout,
     escapeHtml: escapeHtml,
     padNisn10: padNisn10,
+    normalizeGender: normalizeGender,
     todayYmd: todayYmd,
     formatDateId: formatDateId,
     getDriveThumbUrl: getDriveThumbUrl,
@@ -815,6 +952,7 @@
     showToast: showToast,
     renderAdminShell: renderAdminShell,
     mountPublicFooter: mountPublicFooter,
+    createComboBox: createComboBox,
     compressImageFile: compressImageFile,
     createEvidenceManager: createEvidenceManager,
     initMorphPills: initMorphPills,

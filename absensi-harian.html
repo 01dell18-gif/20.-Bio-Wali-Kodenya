@@ -26,8 +26,7 @@
         </div>
         <div>
           <label class="flat-label" for="inp-wali">Wali Kelas / Pembimbing *</label>
-          <input id="inp-wali" type="text" list="list-guru" class="flat-input" placeholder="Otomatis dari Data Guru">
-          <datalist id="list-guru"></datalist>
+          <input id="inp-wali" type="text" class="flat-input" placeholder="Pilih atau ketik nama guru...">
         </div>
         <div>
           <label class="flat-label" for="sel-konteks">Konteks Kegiatan</label>
@@ -119,6 +118,10 @@
       var evidenceMgr = AppCore.createEvidenceManager('evidence-absensi', 'Absensi');
       var studentRows = [];
       var teachersList = [];
+      var waliCombo = AppCore.createComboBox(document.getElementById('inp-wali'), {
+        emptyText: 'Ketik nama Wali Kelas / Pembimbing',
+        items: []
+      });
 
       async function initMetadata() {
         try {
@@ -133,10 +136,9 @@
             selK.innerHTML = html;
             if (user.waliKelas) selK.value = user.waliKelas;
 
-            var dl = document.getElementById('list-guru');
-            dl.innerHTML = teachersList.map(function (t) {
-              return '<option value="' + AppCore.escapeHtml(t.NamaGuru) + '">';
-            }).join('');
+            waliCombo.setItems(teachersList.map(function (t) {
+              return { value: t.NamaGuru, label: t.NamaGuru, sub: t.WaliKelas || t.Jabatan || '' };
+            }));
 
             if (selK.value) {
               autoFillWali(selK.value);

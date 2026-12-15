@@ -103,6 +103,7 @@
           if (res && res.ok) {
             allRows = res.rows || [];
             var map = {};
+            (res.kelasList || []).forEach(function (k) { if (k) map[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
             var sel = document.getElementById('fil-kelas');
             var cur = sel.value;

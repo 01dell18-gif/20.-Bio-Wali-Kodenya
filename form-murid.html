@@ -9,9 +9,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="stylesheet" href="assets/app-theme.css">
 </head>
-<body class="min-h-screen bg-[#F6F8FA] text-slate-900">
+<body class="min-h-[100dvh] flex flex-col bg-[#F6F8FA] text-slate-900">
 
-  <!-- Public Top Navigation (2 Menu: Form Murid & Login) -->
+  <!-- Public Top Navigation -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <a href="index.html" class="flex items-center gap-2.5 no-underline min-w-0">
@@ -29,7 +29,7 @@
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 pt-6 public-main-wrap space-y-5">
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 pt-5 pb-8 space-y-4">
     <!-- Banner Status / Info -->
     <div id="banner-closed" class="hidden flat-card p-5 border-amber-300 bg-amber-50 text-amber-900">
       <h2 class="font-bold text-base">Pengisian Form Biodata Publik Sedang Ditutup</h2>
@@ -207,7 +207,7 @@
             </div>
             <div>
               <label class="flat-label" for="f-PenghasilanAyah">Perkiraan Penghasilan Ayah (Pilih atau Ketik Manual)</label>
-              <input id="f-PenghasilanAyah" name="PenghasilanAyah" type="text" list="list-penghasilan" class="flat-input" placeholder="Pilih kisaran atau ketik manual">
+              <input id="f-PenghasilanAyah" name="PenghasilanAyah" type="text" class="flat-input" placeholder="Klik panah atau ketik manual">
             </div>
 
             <div>
@@ -220,7 +220,7 @@
             </div>
             <div>
               <label class="flat-label" for="f-PenghasilanIbu">Perkiraan Penghasilan Ibu (Pilih atau Ketik Manual)</label>
-              <input id="f-PenghasilanIbu" name="PenghasilanIbu" type="text" list="list-penghasilan" class="flat-input" placeholder="Pilih kisaran atau ketik manual">
+              <input id="f-PenghasilanIbu" name="PenghasilanIbu" type="text" class="flat-input" placeholder="Klik panah atau ketik manual">
             </div>
 
             <div>
@@ -233,15 +233,8 @@
             </div>
             <div>
               <label class="flat-label" for="f-PenghasilanWali">Perkiraan Penghasilan Wali (Pilih/Ketik)</label>
-              <input id="f-PenghasilanWali" name="PenghasilanWali" type="text" list="list-penghasilan" class="flat-input" placeholder="Opsional, pilih atau ketik manual">
+              <input id="f-PenghasilanWali" name="PenghasilanWali" type="text" class="flat-input" placeholder="Opsional, klik panah atau ketik">
             </div>
-            <datalist id="list-penghasilan">
-              <option value="Tidak Berpenghasilan">
-              <option value="< Rp 1.000.000">
-              <option value="Rp 1.000.000 - Rp 2.500.000">
-              <option value="Rp 2.500.000 - Rp 5.000.000">
-              <option value="> Rp 5.000.000">
-            </datalist>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
@@ -682,6 +675,7 @@
         });
         if (!formEl.elements['Kewarganegaraan'].value) formEl.elements['Kewarganegaraan'].value = 'Indonesia';
         if (formEl.elements['NISN'].value) formEl.elements['NISN'].value = AppCore.padNisn10(formEl.elements['NISN'].value);
+        if (data.JenisKelamin) formEl.elements['JenisKelamin'].value = AppCore.normalizeGender(data.JenisKelamin);
         var jurEl = formEl.elements['Jurusan'];
         if (data.Jurusan && jurEl && !Array.prototype.some.call(jurEl.options, function (o) { return o.value === data.Jurusan; })) {
           var opt = document.createElement('option');
@@ -907,6 +901,20 @@
 
       document.getElementById('f-NISN').addEventListener('blur', function () {
         this.value = AppCore.padNisn10(this.value);
+      });
+
+      var salaryOptions = [
+        'Tidak Berpenghasilan',
+        '< Rp 1.000.000',
+        'Rp 1.000.000 - Rp 2.500.000',
+        'Rp 2.500.000 - Rp 5.000.000',
+        '> Rp 5.000.000'
+      ];
+      ['f-PenghasilanAyah', 'f-PenghasilanIbu', 'f-PenghasilanWali'].forEach(function (id) {
+        AppCore.createComboBox(document.getElementById(id), {
+          items: salaryOptions,
+          emptyText: 'Ketik perkiraan penghasilan secara manual'
+        });
       });
 
       AppCore.mountPublicFooter('pub-footer');

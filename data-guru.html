@@ -24,6 +24,11 @@
       </div>
     </section>
 
+    <section id="nonadmin-filter-bar" class="hidden flat-card p-3 bg-sky-50 border-sky-200 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-900">
+      <span>Menampilkan data guru sesuai akun / kelas binaan Anda (<strong id="lbl-own-role">-</strong>).</span>
+      <button type="button" id="btn-toggle-all-guru" class="flat-btn flat-btn-secondary text-xs py-1 px-3">Tampilkan Semua Guru</button>
+    </section>
+
     <section class="flat-card overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
         <span class="text-sm font-bold text-slate-800">Daftar Data Guru &amp; Wali Kelas (<span id="lbl-count">0</span>)</span>
@@ -70,8 +75,7 @@
           </div>
           <div>
             <label class="flat-label" for="f-WaliKelas">Wali Kelas (Pilih atau Ketik Kelas)</label>
-            <input id="f-WaliKelas" type="text" list="list-kelas-murid" class="flat-input" placeholder="Ketik / pilih kelas dari Data Murid">
-            <datalist id="list-kelas-murid"></datalist>
+            <input id="f-WaliKelas" type="text" class="flat-input" placeholder="Klik panah atau ketik kelas...">
           </div>
           <div>
             <label class="flat-label" for="f-Jabatan">Jabatan</label>
@@ -111,20 +115,37 @@
       if (isAdmin) {
         document.getElementById('btn-add-teacher').classList.remove('hidden');
         document.getElementById('wrap-import').classList.remove('hidden');
+      } else {
+        document.getElementById('nonadmin-filter-bar').classList.remove('hidden');
+        document.getElementById('lbl-own-role').textContent = user.waliKelas || user.namaLengkap;
       }
 
       var allRows = [];
       var filteredRows = [];
+      var showAllNonAdmin = false;
+      var kelasCombo = AppCore.createComboBox(document.getElementById('f-WaliKelas'), {
+        emptyText: 'Belum ada kelas di Data Murid; ketik nama kelas baru.',
+        items: []
+      });
+
+      function updateKelasCombo(list) {
+        if (!list || !list.length) return;
+        kelasCombo.setItems(list.map(function (k) {
+          return { value: k, label: k, sub: 'Kelas Murid' };
+        }));
+      }
 
       async function loadKelasOptions() {
         try {
           var stRes = await AppCore.apiCall('getStudents', {});
           if (stRes && stRes.ok) {
+            if (stRes.kelasList && stRes.kelasList.length) {
+              updateKelasCombo(stRes.kelasList);
+              return;
+            }
             var map = {};
             (stRes.rows || []).forEach(function (s) { if (s.Kelas) map[s.Kelas] = true; });
-            document.getElementById('list-kelas-murid').innerHTML = Object.keys(map).sort().map(function (k) {
-              return '<option value="' + AppCore.escapeHtml(k) + '">';
-            }).join('');
+            updateKelasCombo(Object.keys(map).sort());
           }
         } catch (e) {}
       }
@@ -136,6 +157,7 @@
           }, function (res) {
             if (res && res.ok) {
               allRows = res.rows || [];
+              if (res.kelasList && res.kelasList.length) updateKelasCombo(res.kelasList);
               renderTable();
             }
           });
@@ -148,12 +170,11 @@
         var q = document.getElementById('inp-search').value.trim().toLowerCase();
         filteredRows = allRows.filter(function (r) {
           // Non-Admin (seperti Wali Kelas / Guru BK) otomatis menampilkan data guru sesuai akun/kelasnya jika tidak mencari
-          if (!isAdmin && !q) {
+          if (!isAdmin && !q && !showAllNonAdmin) {
             var matchNama = user.namaLengkap && String(r.NamaGuru || '').toLowerCase().indexOf(user.namaLengkap.toLowerCase()) !== -1;
             var matchKelas = user.waliKelas && r.WaliKelas === user.waliKelas;
             var matchNip = user.nip && r.NIP && r.NIP === user.nip;
             if (matchNama || matchKelas || matchNip) return true;
-            // Jika ada data yang cocok dengan akun ini, tampilkan khusus itu; jika belum ada di Data Guru, tampilkan semua
             var hasAnyOwn = allRows.some(function (x) {
               return (user.waliKelas && x.WaliKelas === user.waliKelas) ||
                 (user.namaLengkap && String(x.NamaGuru || '').toLowerCase().indexOf(user.namaLengkap.toLowerCase()) !== -1);
@@ -219,6 +240,11 @@
       document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
       document.getElementById('inp-search').addEventListener('input', renderTable);
       document.getElementById('btn-refresh').addEventListener('click', loadTeachers);
+      document.getElementById('btn-toggle-all-guru').addEventListener('click', function () {
+        showAllNonAdmin = !showAllNonAdmin;
+        this.textContent = showAllNonAdmin ? 'Filter Sesuai Akun Saya' : 'Tampilkan Semua Guru';
+        renderTable();
+      });
 
       document.getElementById('teacher-form').addEventListener('submit', async function (e) {
         e.preventDefault();

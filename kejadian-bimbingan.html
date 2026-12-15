@@ -162,6 +162,7 @@
           if (stRes && stRes.ok) {
             allStudents = stRes.rows || [];
             var map = {};
+            (stRes.kelasList || []).forEach(function (k) { if (k) map[k] = true; });
             allStudents.forEach(function (s) { if (s.Kelas) map[s.Kelas] = true; });
             var selK = document.getElementById('f-Kelas');
             var html = '<option value="">-- Pilih Kelas --</option>';

@@ -306,6 +306,30 @@ function padNisn10_(val) {
   return s;
 }
 
+function normalizeGender_(val) {
+  var s = String(val || '').trim().toUpperCase();
+  if (s === 'L' || s === 'LAKI-LAKI' || s === 'LAKI' || s === 'PRIA') return 'Laki-laki';
+  if (s === 'P' || s === 'PEREMPUAN' || s === 'WANITA') return 'Perempuan';
+  return String(val || '').trim();
+}
+
+function getAllKelasList_() {
+  var students = readSheetCached_(SHEETS.MURID);
+  var teachers = readSheetCached_(SHEETS.GURU);
+  var map = {};
+  students.forEach(function (s) {
+    if (s.Kelas && String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF') {
+      map[String(s.Kelas).trim()] = true;
+    }
+  });
+  teachers.forEach(function (t) {
+    if (t.WaliKelas && String(t.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF') {
+      map[String(t.WaliKelas).trim()] = true;
+    }
+  });
+  return Object.keys(map).sort();
+}
+
 function sanitizeCellForSheet_(val, isTextCol) {
   if (val === null || val === undefined) return '';
   var s = String(val);
@@ -614,8 +638,18 @@ function resolveSession_(token) {
         username: s.Username,
         namaLengkap: s.NamaLengkap,
         role: s.Role,
-        waliKelas: s.WaliKelas || ''
+        waliKelas: s.WaliKelas || '',
+        nip: '',
+        noWA: ''
       };
+      var uRows = readSheetRows_(SHEETS.USERS);
+      for (var j = 0; j < uRows.length; j++) {
+        if (uRows[j].UserID === s.UserID) {
+          user.nip = uRows[j].NIP || '';
+          user.noWA = uRows[j].NoWA || '';
+          break;
+        }
+      }
       cachePutJson_('SESS_' + token, { user: user, expiresAt: expMs }, 3600);
       return user;
     }
@@ -776,7 +810,7 @@ function loadDraftBiodata(payload) {
         NamaLengkap: student.Nama,
         NISN: padNisn10_(student.NISN || ''),
         NIS: student.NIS || '',
-        JenisKelamin: student.JenisKelamin || ''
+        JenisKelamin: normalizeGender_(student.JenisKelamin || '')
       } : null
     };
   }
@@ -849,6 +883,7 @@ function upsertBiodataInternal_(payload, statusTarget) {
     record.Kelas = kelas;
     record.NamaLengkap = nama;
     record.NISN = padNisn10_(record.NISN);
+    record.JenisKelamin = normalizeGender_(record.JenisKelamin);
     record.Status = statusTarget;
     record.TokenDraf = data.TokenDraf || (existing && existing.TokenDraf) || Utilities.getUuid();
     record.KodeDraf = (existing && existing.KodeDraf) || generateRandomCode_(6);
@@ -1085,12 +1120,14 @@ function getStudents(token, params) {
   var rows = readSheetCached_(SHEETS.MURID).map(function (r) {
     var obj = stripRowMeta_(r);
     obj.NISN = padNisn10_(obj.NISN);
+    obj.JenisKelamin = normalizeGender_(obj.JenisKelamin);
     return obj;
   });
+  var kelasList = getAllKelasList_();
   if (params && params.kelas) {
     rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
   }
-  return { ok: true, version: getDataVersion_(), rows: rows };
+  return { ok: true, version: getDataVersion_(), kelasList: kelasList, rows: rows };
 }
 
 function upsertStudent(token, payload) {
@@ -1111,7 +1148,7 @@ function upsertStudent(token, payload) {
       NISN: padNisn10_(d.NISN),
       NIS: String(d.NIS || '').trim(),
       Nama: String(d.Nama || '').trim(),
-      JenisKelamin: String(d.JenisKelamin || 'Laki-laki').trim(),
+      JenisKelamin: normalizeGender_(d.JenisKelamin || 'Laki-laki'),
       Kelas: String(d.Kelas || '').trim(),
       StatusAktif: String(d.StatusAktif || 'AKTIF').trim(),
       UpdatedAt: nowIso_()
@@ -1156,7 +1193,7 @@ function bulkImportStudents(token, payload) {
         NISN: nisn,
         NIS: String(item.NIS || '').trim(),
         Nama: nama,
-        JenisKelamin: String(item.JenisKelamin || 'Laki-laki').trim(),
+        JenisKelamin: normalizeGender_(item.JenisKelamin || 'Laki-laki'),
         Kelas: kelas,
         StatusAktif: String(item.StatusAktif || 'AKTIF').trim(),
         UpdatedAt: now
@@ -1197,7 +1234,12 @@ function deleteStudent(token, payload) {
 
 function getTeachers(token) {
   requireAuth_(token);
-  return { ok: true, version: getDataVersion_(), rows: readSheetCached_(SHEETS.GURU).map(stripRowMeta_) };
+  return {
+    ok: true,
+    version: getDataVersion_(),
+    kelasList: getAllKelasList_(),
+    rows: readSheetCached_(SHEETS.GURU).map(stripRowMeta_)
+  };
 }
 
 function upsertTeacher(token, payload) {
@@ -1530,6 +1572,7 @@ function getAttendanceRecap(token, params) {
 
   return {
     ok: true,
+    kelasList: getAllKelasList_(),
     studentSummary: studentSummary,
     sessions: sessions.sort(function (a, b) { return String(b.Tanggal).localeCompare(String(a.Tanggal)); }),
     details: details
@@ -1550,7 +1593,7 @@ function getIncidents(token, params) {
     if (params.endDate) rows = rows.filter(function (r) { return r.Tanggal <= params.endDate; });
   }
   rows.sort(function (a, b) { return String(b.Tanggal + b.CreatedAt).localeCompare(String(a.Tanggal + a.CreatedAt)); });
-  return { ok: true, rows: rows };
+  return { ok: true, kelasList: getAllKelasList_(), rows: rows };
 }
 
 function saveIncident(token, payload) {
@@ -1645,13 +1688,29 @@ function deleteIncident(token, payload) {
 
 function getBiodataList(token, params) {
   requireAuth_(token);
-  var rows = readSheetCached_(SHEETS.BIODATA).map(stripRowMeta_);
+  var rows = readSheetCached_(SHEETS.BIODATA).map(function (r) {
+    var obj = stripRowMeta_(r);
+    obj.NISN = padNisn10_(obj.NISN);
+    return obj;
+  });
   if (params) {
     if (params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
     if (params.status) rows = rows.filter(function (r) { return r.Status === params.status; });
     if (params.bansos) rows = rows.filter(function (r) { return r.BansosStatus === params.bansos; });
   }
-  return { ok: true, rows: rows };
+  var students = readSheetCached_(SHEETS.MURID).filter(function (s) {
+    return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  }).map(function (s) {
+    return {
+      MuridID: s.MuridID,
+      NISN: padNisn10_(s.NISN),
+      NIS: s.NIS || '',
+      Nama: s.Nama,
+      JenisKelamin: normalizeGender_(s.JenisKelamin),
+      Kelas: s.Kelas
+    };
+  });
+  return { ok: true, kelasList: getAllKelasList_(), allStudents: students, rows: rows };
 }
 
 function getBiodataDetail(token, params) {
@@ -1734,7 +1793,8 @@ function getUsers(token) {
       LastLogin: u.LastLogin
     };
   });
-  return { ok: true, rows: users };
+  var teachers = readSheetCached_(SHEETS.GURU).map(stripRowMeta_);
+  return { ok: true, kelasList: getAllKelasList_(), teachers: teachers, rows: users };
 }
 
 function upsertUser(token, payload) {

@@ -67,8 +67,8 @@
         <input type="hidden" id="f-MuridID">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="flat-label" for="f-NISN">NISN</label>
-            <input id="f-NISN" type="text" class="flat-input font-mono-code" placeholder="10 digit NISN">
+            <label class="flat-label" for="f-NISN">NISN (otomatis 10 digit)</label>
+            <input id="f-NISN" type="text" class="flat-input font-mono-code" placeholder="Contoh: 0092240484">
           </div>
           <div>
             <label class="flat-label" for="f-NIS">NIS</label>
@@ -114,6 +114,10 @@
 
       var allRows = [];
       var filteredRows = [];
+      var kelasCombo = AppCore.createComboBox(document.getElementById('f-Kelas'), {
+        emptyText: 'Ketik nama kelas (misal: XI DKV 2)',
+        items: []
+      });
 
       async function loadStudents() {
         try {
@@ -122,7 +126,7 @@
           }, function (res) {
             if (res && res.ok) {
               allRows = res.rows || [];
-              populateKelasFilter();
+              populateKelasFilter(res.kelasList);
               renderTable();
             }
           });
@@ -131,13 +135,16 @@
         }
       }
 
-      function populateKelasFilter() {
+      function populateKelasFilter(serverKelasList) {
         var sel = document.getElementById('fil-kelas');
         var cur = sel.value;
         var map = {};
+        (serverKelasList || []).forEach(function (k) { if (k) map[k] = true; });
         allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
+        var sorted = Object.keys(map).sort();
+        kelasCombo.setItems(sorted.map(function (k) { return { value: k, label: k, sub: 'Kelas' }; }));
         var html = '<option value="">Semua Kelas</option>';
-        Object.keys(map).sort().forEach(function (k) {
+        sorted.forEach(function (k) {
           html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
         });
         sel.innerHTML = html;
@@ -165,7 +172,7 @@
             '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NISN || '-') + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
             '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.Nama) + '</td>' +
-            '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.JenisKelamin) + '</td>' +
+            '<td class="py-2.5 px-4">' + AppCore.escapeHtml(AppCore.normalizeGender(r.JenisKelamin)) + '</td>' +
             '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
               '<button type="button" data-edit="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
@@ -200,7 +207,7 @@
         document.getElementById('f-NISN').value = row ? (row.NISN || '') : '';
         document.getElementById('f-NIS').value = row ? (row.NIS || '') : '';
         document.getElementById('f-Nama').value = row ? (row.Nama || '') : '';
-        document.getElementById('f-JK').value = row ? (row.JenisKelamin || 'Laki-laki') : 'Laki-laki';
+        document.getElementById('f-JK').value = row ? (AppCore.normalizeGender(row.JenisKelamin) || 'Laki-laki') : 'Laki-laki';
         document.getElementById('f-Kelas').value = row ? (row.Kelas || '') : (user.waliKelas || '');
         document.getElementById('modal-student').classList.add('open');
       }

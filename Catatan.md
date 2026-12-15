@@ -1,0 +1,94 @@
+# Catatan.md — Pedoman Arsitektur, Isi Aplikasi & SOP Sebelum Update
+
+> **WAJIB DIBACA SEBELUM MELAKUKAN UPDATE APAPUN** pada proyek **Portal Biodata Murid, Absensi Harian & Kejadian/Bimbingan (`BioWali`)**.
+
+---
+
+## 1. Informasi Proyek & Infrastruktur
+* **Versi Aktif**: `v2.4.0` (15 Desember 2026)
+* **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
+* **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
+* **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
+* **Google Apps Script Project ID**: `1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4`
+* **Deployment ID GAS**: `AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa`
+* **Web App `/exec` URL**: `https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec`
+* **Google Drive Assets**:
+  * Folder Upload Bukti & Pas Foto: `1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl`
+  * Logo Default: `1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`
+  * Kop Surat Default: `1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-`
+
+---
+
+## 2. Daftar Lengkap File & Fungsinya
+
+### A. Backend (`backend/`)
+* `backend/.clasp.json` — Konfigurasi `clasp` menuju `scriptId` proyek Apps Script.
+* `backend/appsscript.json` — Konfigurasi runtime V8, zona waktu `Asia/Makassar`, akses Web App `ANYONE_ANONYMOUS` (`USER_DEPLOYING`), dan *OAuth scopes* (`spreadsheets`, `drive`, `script.external_request`).
+* `backend/Code.gs` — Seluruh API `doGet` / `doPost` & `rpcCall`:
+  * Keamanan: Token sesi (`Sessions`), *salted SHA-256*, RBAC per role, sanitasi sel anti *formula injection*, pembatasan upload publik hanya gambar ke subfolder `PasFoto`.
+  * Performa: `CacheService` 2-tier (`ROWCACHE_*`, `PUB_BOOT`, `SETTINGS_MAP`, `ASSET_*`) + `DATA_VERSION` invalidation via `bumpDataVersion_()` dan `LockService` (`withScriptLock_`).
+  * Normalisasi: `padNisn10_()` (otomatis `0` di depan hingga 10 digit), `normalizeGender_()` (`L`/`P` → `Laki-laki`/`Perempuan`), `getAllKelasList_()`, dan sinkronisasi perubahan biodata ke `Data_Murid`.
+
+### B. Shared Frontend Assets (`assets/`)
+* `assets/config.js` — `APP_VERSION`, `VERSION_NOTES`, `DEFAULT_WEB_APP_URL`, ID Drive default, struktur grup menu desktop (`ADMIN_MENU_GROUPS`), dan navigasi bawah mobile per role (`MOBILE_NAV_BY_ROLE`).
+* `assets/app-theme.css` — Tema *Minimalist Flat Design + Morph Animation*, pola *dot-grid* edukasi (`.edu-hero-surface`), input ramah buta warna (latar `#F8FAFC`, border kontras tinggi, aksen kiri biru `#0284C7` / amber `#D97706` untuk kolom wajib), `.combo-wrap` / `.combo-dropdown`, `.app-main-wrap` *sticky footer*, dan `.mobile-bottom-nav`.
+* `assets/app-core.js` — Klien API *Dual-Mode* (`Content-Type: text/plain;charset=utf-8`, `redirect: 'follow'`, anti-cache `&_t=`, `AbortController`), SWR *cache* `localStorage`, *Auth Guard*, renderer Sidebar Akordion (otomatis menutup grup lain) + *Sticky Footer* + modal info versi, `createComboBox()`, `createEvidenceManager()` (switch URL Drive vs Upload >1), `compressImageFile()`, `padNisn10()`, `normalizeGender()`, dan `exportToExcel()`.
+* `assets/pdf-engine.js` — Generator PDF vektor (`jsPDF 2.5.1` + `autoTable 3.8.2`) dengan Kop Surat & Logo Drive melalui proxy `getAssetDataUrl` (bebas CORS). Mendukung mode `preview` di tab baru untuk seluruh rekap admin dan mode auto-download `.PDF` untuk pengiriman biodata murid publik.
+
+### C. Halaman Publik (3 File HTML)
+1. `index.html` — Beranda Portal Publik: Informasi sistem, kartu *Status Portal Langsung* (jumlah kelas, murid, biodata final, draf), 3 pilar layanan, panduan interaktif *morph pill* (Murid vs Wali/BK/PKL), serta tombol menuju `form-murid.html` & `login.html`.
+2. `form-murid.html` — Form Biodata Murid Publik: Pilih Kelas & Nama Murid (atau input manual), verifikasi kode draf/4 digit NISN, formulir 4 bagian lengkap + Pas Foto + Perkiraan Penghasilan *ComboBox* (pilih atau ketik manual) + Dropdown Jurusan dari `Data_Jurusan` + Bansos YA/TIDAK beserta nomor, Simpan Draf lokal & *cloud*, Kirim & auto-download `.PDF`.
+3. `login.html` — Halaman Login Admin/Staf + panel konfigurasi & uji URL `/exec`.
+
+### D. Halaman Dashboard Admin & Staf (12 File HTML)
+1. `dashboard.html` — Ringkasan KPI, *Welcome Hero Banner* edukasi, progres biodata per kelas, *Early Warning* Alpa ≥ 2, dan log kejadian terbaru.
+2. `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit, `NIS`, `Nama`, `JenisKelamin`, `Kelas`), *auto-filter* kelas binaan untuk `Wali Kelas`, ComboBox kelas, Import/Export & Template Excel.
+3. `data-guru.html` — Grup **Database**: CRUD Data Guru (`NamaGuru`, `NIP`, `WaliKelas` ComboBox dari `Data_Murid`, `Jabatan`, `NoWA`), otomatis menampilkan data guru sesuai akun/kelas untuk non-Admin (dengan tombol toggle "Tampilkan Semua Guru").
+4. `data-jurusan.html` — Grup **Database**: CRUD Data Jurusan (`KodeJurusan`, `NamaJurusan`, `Keterangan`, `StatusAktif`) yang terhubung langsung ke dropdown Jurusan di `form-murid.html`.
+5. `absensi-harian.html` — Grup **Input Wali**: Input Absensi Harian (Tanggal, Kelas auto-fill Wali Kelas, Konteks KBM Sekolah / PKL DUDI, Semester, Tahun Ajaran, dropdown `Hadir`[default]/`Sakit`/`Ijin`/`Alpa` + tombol 1-ketuk `H/S/I/A`, bukti foto *switch* Tautan URL Drive >1 vs Upload File >1).
+6. `kejadian-bimbingan.html` — Grup **Input Wali**: Pencatatan Kejadian/Bimbingan (Tanggal, Kelas, 1 atau >1 Murid sekaligus, Konteks Lokasi Sekolah/PKL/Luar, Kategori, Urgensi, Uraian Masalah, Penanganan `Belum`/`Sudah`, Tindak Lanjut, bukti foto *switch* URL Drive vs Upload >1).
+7. `rekap-biodata.html` — Grup **Hasil Data**: Filter Kelas/Status (`FINAL`, `DRAF`, `BELUM MENGISI`)/Bansos/Cari + Modal Detail + Preview PDF Individual/Rekap di tab baru + Excel.
+8. `rekap-absensi.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Semester/Tahun Ajaran + Tab Rekap Per Murid (`H/S/I/A/%`) & Riwayat Harian + Galeri Bukti + Preview PDF di tab baru + Excel.
+9. `rekap-kejadian.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Lokasi/Status Penanganan + Modal Detail & Bukti + Ubah Status Penanganan cepat + Preview PDF di tab baru + Excel.
+10. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, ID Logo/Kop/Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
+11. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password.
+12. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
+
+---
+
+## 3. Struktur Database Google Spreadsheet (10 Sheet)
+1. `Pengaturan` — Konfigurasi key-value sekolah & sistem.
+2. `Users` — Akun staf (`UserID`, `Username`, `PasswordHash`, `Salt`, `NamaLengkap`, `Role`, `NIP`, `WaliKelas`, `NoWA`, `Status`, `CreatedAt`, `LastLogin`).
+3. `Data_Murid` — Master murid (`MuridID`, `NISN`, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`, `UpdatedAt`).
+4. `Data_Guru` — Master guru (`GuruID`, `NamaGuru`, `NIP`, `WaliKelas`, `NoWA`, `Jabatan`, `StatusAktif`, `UpdatedAt`).
+5. `Data_Jurusan` — Master jurusan (`JurusanID`, `KodeJurusan`, `NamaJurusan`, `Keterangan`, `StatusAktif`, `UpdatedAt`).
+6. `Biodata_Murid` — Data lengkap 4 bagian formulir + pas foto + status `DRAF`/`FINAL` + `KodeDraf`.
+7. `Absensi_Harian` — Baris absensi per murid per sesi.
+8. `Absensi_Bukti` — Ringkasan sesi absensi (`H/S/I/A`, `KonteksKegiatan`, `BuktiMode`, `BuktiJson`).
+9. `Kejadian_Bimbingan` — Catatan kasus, tindak lanjut, penanganan, dan bukti foto.
+10. `Sessions` — Token login aktif staf.
+
+---
+
+## 4. Pedoman & Aturan Wajib Sebelum Melakukan Update
+1. **Baca `Catatan.md` & `Teknik Pembuatan.md` terlebih dahulu** sebelum mengubah struktur API, kolom sheet, atau layout halaman.
+2. **Jangan pernah mengubah nama kolom header sheet** tanpa menyertakan migrasi non-destruktif di `ensureSheet_()` pada `backend/Code.gs`.
+3. **Komunikasi GitHub Pages ↔ GAS**:
+   * `POST` wajib memakai `Content-Type: text/plain;charset=utf-8` dan `redirect: 'follow'` (hindari CORS preflight `OPTIONS`).
+   * `GET` wajib memakai parameter anti-cache `&_t=Date.now()`.
+4. **Input Dropdown + Ketik**: Gunakan `AppCore.createComboBox(...)` daripada `<datalist>` bawaan browser agar daftar opsi langsung tampil saat diklik di modal maupun di halaman utama.
+5. **NISN & Kode Angka**: Selalu lewatkan `AppCore.padNisn10()` / `padNisn10_()` dan prefix `'` di sheet agar angka `0` di depan tidak hilang.
+6. **Footer & Layout**: Pastikan halaman publik memakai `min-h-[100dvh] flex flex-col` dengan `<main class="flex-1 ...">` dan `<div id="pub-footer"></div>`; halaman admin memakai `AppCore.renderAdminShell()`. Setiap pembaruan versi wajib memperbarui `APP_VERSION` & `VERSION_NOTES` di `assets/config.js` serta bagian Riwayat Versi di `Catatan.md`.
+7. **Export PDF Admin**: Gunakan `outputPdf(..., true)` untuk membuka *preview* di tab baru sebelum cetak/simpan.
+8. **Checklist Deploy Wajib Setelah Update**:
+   * Jalankan validasi sintaks JS/HTML (`vm.Script` + cek link relatif + cek ID DOM).
+   * Jika `backend/Code.gs` berubah: jalankan `npx.cmd --yes @google/clasp push --force` dan `npx.cmd --yes @google/clasp deploy -i AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa -d "<versi>"`.
+   * Selalu `git add -A && git commit && git push origin main` ke `https://github.com/01dell18-gif/20.-BioWali-dipakai.git`.
+
+---
+
+## 5. Riwayat Versi
+* **`v1.0.0`**: Rilis awal arsitektur dual-host 13 halaman HTML + Apps Script + PDF Engine.
+* **`v2.0.0`**: Pemisahan beranda edukasi (`index.html`) dan formulir (`form-murid.html`), validasi & hardening upload Drive, tombol cepat absensi `H/S/I/A`, multi-murid kejadian.
+* **`v2.2.0`**: Penambahan menu `Data Jurusan`, auto-padding NISN 10 digit, sinkronisasi biodata ke `Data_Murid`, preview PDF di tab baru, accordion sidebar, footer versi, input ramah buta warna.
+* **`v2.4.0`**: Penggantian `<datalist>` dengan `AppCore.createComboBox`, sinkronisasi `kelasList` master ke semua filter rekap/input, filter `BELUM MENGISI` pada Rekap Biodata, normalisasi gender `L/P`, perbaikan sticky footer publik & admin, penyempurnaan UI/UX edukasi, serta pembuatan pedoman `Catatan.md`.
