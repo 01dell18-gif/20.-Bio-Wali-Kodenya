@@ -3,19 +3,22 @@
 Aplikasi web dual-host (GitHub Pages / Google Sites / Google Apps Script) berbasis Google Spreadsheet & Google Drive dengan desain **Minimalist Flat Design + Morph Animation** dan navigasi responsif Mobile Bottom Bar sesuai Role Akses.
 
 ## Struktur File (1 File HTML per Menu)
-- `index.html` — Form Biodata Murid Publik (pilih Kelas & Nama, auto-save draf lokal + cloud berkode 6 digit, auto-download `.PDF`)
+- `index.html` — Beranda Portal Edukasi Publik (informasi portal, status langsung, panduan interaktif)
+- `form-murid.html` — Form Biodata Murid Publik (pilih Kelas & Nama belum FINAL/Draf, Toggle Switch Mengisi vs Preview Dokumen A4, Pas Foto, TTD Digital Murid, Simpan Draf kode 6 digit, auto-download `.PDF`)
 - `login.html` — Login Dashboard Admin / Wali Kelas / Guru BK / Instruktur PKL
 - `dashboard.html` — Dashboard Informasi, KPI & Early Warning
-- `data-murid.html` — Grup Database: Data Murid (CRUD + Import/Export Excel)
-- `data-guru.html` — Grup Database: Data Guru (CRUD + Import/Export Excel)
-- `absensi-harian.html` — Grup Input Wali: Absensi Harian (default Hadir, bukti foto switch URL Drive / Upload >1)
-- `kejadian-bimbingan.html` — Grup Input Wali: Kejadian / Bimbingan (penanganan Sudah/Belum, bukti foto switch URL Drive / Upload >1)
-- `rekap-biodata.html` — Grup Hasil Data: Rekap Biodata Murid + Export PDF & Excel
-- `rekap-absensi.html` — Grup Hasil Data: Rekap Absen + Galeri Bukti + Export PDF & Excel
-- `rekap-kejadian.html` — Grup Hasil Data: Rekap Kejadian / Bimbingan + Export PDF & Excel
-- `pengaturan-sistem.html` — Grup Pengaturan: Pengaturan Sistem (Khusus Admin)
+- `data-murid.html` — Grup Database: Data Murid (CRUD NISN 10 digit + Import/Export Excel)
+- `data-guru.html` — Grup Database: Data Guru (CRUD + ComboBox Wali Kelas + Import/Export Excel)
+- `data-jurusan.html` — Grup Database: Data Jurusan / Kompetensi Keahlian
+- `absensi-harian.html` — Grup Input Wali: Absensi Harian (default Hadir + 1-ketuk H/S/I/A, ComboBox Konteks, bukti foto switch URL Drive / Upload >1 + hapus Drive)
+- `kejadian-bimbingan.html` — Grup Input Wali: Kejadian / Bimbingan (ComboBox Lokasi/Kategori, penanganan Belum/Berlanjut/Sudah, bukti foto switch URL Drive / Upload >1 + hapus Drive)
+- `rekap-biodata.html` — Grup Hasil Data: Rekap Biodata Murid + Buka Edit + Preview PDF tab baru & Excel
+- `rekap-absensi.html` — Grup Hasil Data: Rekap Absen + Galeri Bukti + Preview PDF tab baru & Excel
+- `rekap-kejadian.html` — Grup Hasil Data: Rekap Kejadian / Bimbingan + Preview PDF tab baru & Excel
+- `pengaturan-sistem.html` — Grup Pengaturan: Pengaturan Sistem + Preview & Toggle URL/Upload Logo & Kop Surat (Khusus Admin)
 - `profil.html` — Grup Pengaturan: Profil Pengguna
-- `manajemen-pengguna.html` — Grup Pengaturan: Manajemen Pengguna (Khusus Admin)
+- `manajemen-pengguna.html` — Grup Pengaturan: Manajemen Pengguna + ComboBox Data Guru (Khusus Admin)
+- `Catatan.md` — Pedoman arsitektur, daftar isi web, dan SOP sebelum update
 - `backend/Code.gs` & `backend/appsscript.json` — Backend Google Apps Script
 
 ## Langkah Otorisasi Pertama Kali di Google Apps Script

@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.5.0` (16 Desember 2026)
+* **Versi Aktif**: `v2.6.0` (16 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -37,7 +37,7 @@
 
 ### C. Halaman Publik (3 File HTML)
 1. `index.html` — Beranda Portal Publik: Informasi sistem, kartu *Status Portal Langsung* (jumlah kelas, murid, biodata final, draf), 3 pilar layanan, panduan interaktif *morph pill* (Murid vs Wali/BK/PKL), serta tombol menuju `form-murid.html` & `login.html`.
-2. `form-murid.html` — Form Biodata Murid Publik: Pilih Kelas & Nama Murid (atau input manual), verifikasi kode draf/4 digit NISN, formulir 4 bagian lengkap + Pas Foto + Perkiraan Penghasilan *ComboBox* (pilih atau ketik manual) + Dropdown Jurusan dari `Data_Jurusan` + Bansos YA/TIDAK beserta nomor, Simpan Draf lokal & *cloud*, Kirim & auto-download `.PDF`.
+2. `form-murid.html` — Form Biodata Murid Publik: Pilih Kelas & Nama Murid (hanya yang belum `FINAL`/masih `DRAF`), verifikasi kode draf/4 digit NISN, *Toggle Switch* fokus **Mengisi Biodata** vs **Preview Dokumen Biodata (A4)** ber-kop surat resmi, Pas Foto (bisa hapus dari Drive), Perkiraan Penghasilan *ComboBox*, Dropdown Jurusan, Bansos YA/TIDAK, **TTD Digital Murid** (kanvas gambar atau upload gambar, tanpa kolom TTD Orang Tua/Wali), Simpan Draf lokal & *cloud*, Kirim & auto-download `.PDF`.
 3. `login.html` — Halaman Login Admin/Staf + panel konfigurasi & uji URL `/exec`.
 
 ### D. Halaman Dashboard Admin & Staf (12 File HTML)
@@ -50,7 +50,7 @@
 7. `rekap-biodata.html` — Grup **Hasil Data**: Filter Kelas/Status (`FINAL`, `DRAF`, `BELUM MENGISI`)/Bansos/Cari + Modal Detail + Preview PDF Individual/Rekap di tab baru + Excel.
 8. `rekap-absensi.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Semester/Tahun Ajaran + Tab Rekap Per Murid (`H/S/I/A/%`) & Riwayat Harian + Galeri Bukti + Preview PDF di tab baru + Excel.
 9. `rekap-kejadian.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Lokasi/Status Penanganan + Modal Detail & Bukti + Ubah Status Penanganan cepat + Preview PDF di tab baru + Excel.
-10. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, ID Logo/Kop/Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
+10. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo & Kop Surat Default, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
 11. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password.
 12. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
 
@@ -62,7 +62,7 @@
 3. `Data_Murid` — Master murid (`MuridID`, `NISN`, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`, `UpdatedAt`).
 4. `Data_Guru` — Master guru (`GuruID`, `NamaGuru`, `NIP`, `WaliKelas`, `NoWA`, `Jabatan`, `StatusAktif`, `UpdatedAt`).
 5. `Data_Jurusan` — Master jurusan (`JurusanID`, `KodeJurusan`, `NamaJurusan`, `Keterangan`, `StatusAktif`, `UpdatedAt`).
-6. `Biodata_Murid` — Data lengkap 4 bagian formulir + pas foto + status `DRAF`/`FINAL` + `KodeDraf`.
+6. `Biodata_Murid` — Data lengkap 4 bagian formulir + pas foto + `TtdDataUrl` (TTD digital murid) + status `DRAF`/`FINAL` + `KodeDraf`.
 7. `Absensi_Harian` — Baris absensi per murid per sesi.
 8. `Absensi_Bukti` — Ringkasan sesi absensi (`H/S/I/A`, `KonteksKegiatan`, `BuktiMode`, `BuktiJson`).
 9. `Kejadian_Bimbingan` — Catatan kasus, tindak lanjut, penanganan, dan bukti foto.
@@ -93,3 +93,4 @@
 * **`v2.2.0`**: Penambahan menu `Data Jurusan`, auto-padding NISN 10 digit, sinkronisasi biodata ke `Data_Murid`, preview PDF di tab baru, accordion sidebar, footer versi, input ramah buta warna.
 * **`v2.4.0`**: Penggantian `<datalist>` dengan `AppCore.createComboBox`, sinkronisasi `kelasList` master ke semua filter rekap/input, filter `BELUM MENGISI` pada Rekap Biodata, normalisasi gender `L/P`, perbaikan sticky footer publik & admin, penyempurnaan UI/UX edukasi, serta pembuatan pedoman `Catatan.md`.
 * **`v2.5.0`**: Hapus bukti foto otomatis menghapus file di Google Drive (`deleteFileFromDrive`) + reset formulir setelah simpan absensi/kejadian; ComboBox ketik+dropdown untuk Konteks Kegiatan Absensi, Lokasi & Kategori Kejadian; status penanganan 3 opsi (`Belum`, `Berlanjut`, `Sudah`); penyembunyian murid berstatus `FINAL` di `form-murid.html` (Draf tetap bisa dilanjutkan); tombol `Buka Edit` (`reopenBiodata`) di `rekap-biodata.html` untuk Admin/Wali/BK; serta Live Preview Dokumen Biodata (A4) real-time di samping `form-murid.html`.
+* **`v2.6.0`**: Penyempurnaan penghapusan file Drive rekursif hingga 5 level subfolder + tombol hapus/ganti Pas Foto (`deletePublicPasFoto`); pemasangan Kop Surat resmi pada semua PDF & Preview A4; *Pengaturan Sistem* dilengkapi preview gambar Logo & Kop Surat + *toggle switch* Tautan URL vs Upload File; *Form Biodata* dilengkapi *toggle switch* **Mengisi Biodata** vs **Preview Dokumen Biodata (A4)**, penghapusan TTD Orang Tua/Wali, serta penambahan **TTD Digital Murid** (gambar di kanvas atau upload gambar) yang tersimpan di `TtdDataUrl` dan tercetak ke PDF.

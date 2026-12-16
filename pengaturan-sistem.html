@@ -52,13 +52,54 @@
           <label class="flat-label" for="s-NIP_KEPALA_SEKOLAH">NIP Kepala Sekolah</label>
           <input id="s-NIP_KEPALA_SEKOLAH" name="NIP_KEPALA_SEKOLAH" type="text" class="flat-input font-mono-code">
         </div>
-        <div>
-          <label class="flat-label" for="s-LOGO_FILE_ID">File ID / URL Logo Default</label>
-          <input id="s-LOGO_FILE_ID" name="LOGO_FILE_ID" type="text" class="flat-input font-mono-code text-xs">
+        <!-- Logo Default dengan Preview & Toggle Switch URL/Upload -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flat-label mb-0" for="s-LOGO_FILE_ID">Logo Default Sekolah</label>
+            <span class="text-[11px] text-slate-500">Tampil di header &amp; PDF</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <img id="prev-logo-img" src="" alt="Preview Logo" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-300 p-1 shrink-0 hidden">
+            <div id="prev-logo-empty" class="w-14 h-14 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 shrink-0">No Logo</div>
+            <div class="flex-1 min-w-0">
+              <div class="morph-switch-track" id="sw-logo-track" data-mode="URL">
+                <div class="morph-switch-thumb"></div>
+                <button type="button" data-asset-mode="logo:URL" class="morph-switch-option active text-xs py-1.5">Tautan / ID Drive</button>
+                <button type="button" data-asset-mode="logo:UPLOAD" class="morph-switch-option text-xs py-1.5">Upload File</button>
+              </div>
+            </div>
+          </div>
+          <div id="logo-url-wrap">
+            <input id="s-LOGO_FILE_ID" name="LOGO_FILE_ID" type="text" class="flat-input font-mono-code text-xs" placeholder="File ID atau URL Google Drive Logo">
+          </div>
+          <div id="logo-upload-wrap" class="hidden">
+            <input id="inp-upload-logo" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-700 file:text-white file:font-semibold hover:file:bg-teal-800 cursor-pointer">
+            <p id="lbl-upload-logo" class="text-[11px] text-slate-500 mt-1">Pilih gambar logo untuk diunggah ke Google Drive.</p>
+          </div>
         </div>
-        <div>
-          <label class="flat-label" for="s-KOP_FILE_ID">File ID / URL Kop Surat Default</label>
-          <input id="s-KOP_FILE_ID" name="KOP_FILE_ID" type="text" class="flat-input font-mono-code text-xs">
+
+        <!-- Kop Surat Default dengan Preview & Toggle Switch URL/Upload -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flat-label mb-0" for="s-KOP_FILE_ID">Kop Surat Default (PDF &amp; Dokumen)</label>
+            <span class="text-[11px] text-slate-500">Header cetak A4</span>
+          </div>
+          <div class="w-full h-16 rounded-xl bg-white border border-slate-300 overflow-hidden flex items-center justify-center p-1">
+            <img id="prev-kop-img" src="" alt="Preview Kop Surat" class="max-h-full max-w-full object-contain hidden">
+            <span id="prev-kop-empty" class="text-[11px] text-slate-400">Memuat preview kop surat...</span>
+          </div>
+          <div class="morph-switch-track" id="sw-kop-track" data-mode="URL">
+            <div class="morph-switch-thumb"></div>
+            <button type="button" data-asset-mode="kop:URL" class="morph-switch-option active text-xs py-1.5">Tautan / ID Drive</button>
+            <button type="button" data-asset-mode="kop:UPLOAD" class="morph-switch-option text-xs py-1.5">Upload File</button>
+          </div>
+          <div id="kop-url-wrap">
+            <input id="s-KOP_FILE_ID" name="KOP_FILE_ID" type="text" class="flat-input font-mono-code text-xs" placeholder="File ID atau URL Google Drive Kop Surat">
+          </div>
+          <div id="kop-upload-wrap" class="hidden">
+            <input id="inp-upload-kop" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-700 file:text-white file:font-semibold hover:file:bg-teal-800 cursor-pointer">
+            <p id="lbl-upload-kop" class="text-[11px] text-slate-500 mt-1">Pilih gambar kop surat (rasio lebar) untuk diunggah ke Drive.</p>
+          </div>
         </div>
         <div>
           <label class="flat-label" for="s-UPLOAD_FOLDER_ID">Folder ID Google Drive Upload</label>
@@ -112,6 +153,91 @@
       document.getElementById('inp-exec-url').value = AppCore.getActiveWebAppUrl();
       var form = document.getElementById('settings-form');
 
+      function refreshAssetPreview(kind, val) {
+        var img = document.getElementById('prev-' + kind + '-img');
+        var emp = document.getElementById('prev-' + kind + '-empty');
+        var v = String(val || '').trim();
+        if (!v) {
+          img.classList.add('hidden');
+          emp.classList.remove('hidden');
+          return;
+        }
+        img.onerror = function () {
+          // Fallback ke proxy getAssetDataUrl bila thumbnail langsung gagal
+          AppCore.apiCall('getAssetDataUrl', { fileId: v }, { method: 'GET' }).then(function (r) {
+            if (r && r.ok && r.dataUrl) {
+              img.onerror = null;
+              img.src = r.dataUrl;
+              img.classList.remove('hidden');
+              emp.classList.add('hidden');
+            } else {
+              img.classList.add('hidden');
+              emp.classList.remove('hidden');
+            }
+          }).catch(function () {
+            img.classList.add('hidden');
+            emp.classList.remove('hidden');
+          });
+        };
+        img.onload = function () {
+          img.classList.remove('hidden');
+          emp.classList.add('hidden');
+        };
+        img.src = AppCore.getDriveThumbUrl(v);
+      }
+
+      document.querySelectorAll('[data-asset-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-asset-mode').split(':');
+          var kind = parts[0];
+          var mode = parts[1];
+          var track = document.getElementById('sw-' + kind + '-track');
+          track.setAttribute('data-mode', mode);
+          track.querySelectorAll('.morph-switch-option').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          document.getElementById(kind + '-url-wrap').classList.toggle('hidden', mode !== 'URL');
+          document.getElementById(kind + '-upload-wrap').classList.toggle('hidden', mode !== 'UPLOAD');
+        });
+      });
+
+      document.getElementById('s-LOGO_FILE_ID').addEventListener('input', function () { refreshAssetPreview('logo', this.value); });
+      document.getElementById('s-KOP_FILE_ID').addEventListener('input', function () { refreshAssetPreview('kop', this.value); });
+
+      function bindAssetUpload(kind, inputId, fieldId, labelId, maxW) {
+        document.getElementById(inputId).addEventListener('change', async function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var lbl = document.getElementById(labelId);
+          lbl.textContent = 'Mengompres & mengunggah ke Google Drive...';
+          try {
+            var oldId = document.getElementById(fieldId).value.trim();
+            var comp = await AppCore.compressImageFile(file, maxW, 0.85);
+            var up = await AppCore.apiCall('uploadFileToDrive', {
+              base64: comp.dataUrl,
+              fileName: kind + '_' + Date.now() + '.jpg',
+              mimeType: comp.mimeType,
+              subFolder: 'AsetSekolah'
+            });
+            if (!up || !up.ok) throw new Error((up && up.error) || 'Gagal mengunggah.');
+            document.getElementById(fieldId).value = up.fileId;
+            refreshAssetPreview(kind, up.fileId);
+            lbl.textContent = 'Terunggah! Klik Simpan Pengaturan untuk menerapkan.';
+            if (oldId && oldId !== up.fileId) {
+              AppCore.apiCall('deleteFileFromDrive', { fileId: oldId }).catch(function () {});
+            }
+            AppCore.showToast('File ' + kind + ' diunggah. Klik Simpan Pengaturan.', 'success');
+          } catch (err) {
+            lbl.textContent = err.message;
+            AppCore.showToast(err.message, 'error');
+          }
+          e.target.value = '';
+        });
+      }
+
+      bindAssetUpload('logo', 'inp-upload-logo', 's-LOGO_FILE_ID', 'lbl-upload-logo', 600);
+      bindAssetUpload('kop', 'inp-upload-kop', 's-KOP_FILE_ID', 'lbl-upload-kop', 1400);
+
       async function loadSettings() {
         try {
           var res = await AppCore.apiCall('getSettings', {});
@@ -119,6 +245,8 @@
             Object.keys(res.settings).forEach(function (k) {
               if (form.elements[k]) form.elements[k].value = res.settings[k];
             });
+            refreshAssetPreview('logo', res.settings.LOGO_FILE_ID || '');
+            refreshAssetPreview('kop', res.settings.KOP_FILE_ID || '');
             localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }

@@ -229,17 +229,20 @@
       ['Bantuan Sosial (KIP/KKS/PKH)', bansosText]
     ]);
 
-    if (y > 245) {
+    if (y > 240) {
       doc.addPage();
       y = 20;
     }
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.text('Mengetahui Orang Tua/Wali,', 25, y + 6);
     doc.text('Murid Yang Bersangkutan,', 135, y + 6);
-    doc.text('( ........................................ )', 22, y + 26);
+    if (bio.TtdDataUrl && String(bio.TtdDataUrl).indexOf('data:image/') === 0) {
+      try {
+        doc.addImage(bio.TtdDataUrl, detectImageFormat(bio.TtdDataUrl), 135, y + 8, 38, 15, undefined, 'FAST');
+      } catch (e) {}
+    }
     doc.setFont('helvetica', 'bold');
-    doc.text(toPdfSafeText(bio.NamaLengkap), 135, y + 26);
+    doc.text(toPdfSafeText(bio.NamaLengkap), 135, y + 27);
 
     addFooterPageNumbers(doc);
     var fname = 'Biodata_' + toPdfSafeText(bio.Kelas).replace(/\s+/g, '_') + '_' + toPdfSafeText(bio.NamaLengkap).replace(/\s+/g, '_') + '.pdf';

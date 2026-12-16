@@ -29,7 +29,7 @@
     </div>
   </header>
 
-  <main class="flex-1 w-full max-w-7xl mx-auto px-4 pt-5 pb-8 space-y-4">
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 pt-5 pb-8 space-y-4">
     <!-- Banner Status / Info -->
     <div id="banner-closed" class="hidden flat-card p-5 border-amber-300 bg-amber-50 text-amber-900">
       <h2 class="font-bold text-base">Pengisian Form Biodata Publik Sedang Ditutup</h2>
@@ -80,40 +80,46 @@
       </div>
     </section>
 
-    <!-- Form Container + Live Preview Dokumen Biodata (Tampil setelah Kelas & Nama diisi) -->
+    <!-- Form Container + Toggle Switch Mengisi Biodata / Preview Dokumen (A4) -->
     <section id="biodata-form-section" class="hidden space-y-4 morph-panel">
-      <div class="flex items-center justify-between xl:hidden">
-        <span class="text-xs font-semibold text-slate-500">Pratinjau dokumen otomatis mengikuti isian Anda</span>
-        <button type="button" id="btn-toggle-doc-preview" class="flat-btn flat-btn-soft text-xs py-1.5 px-3">Lihat Preview Dokumen</button>
-      </div>
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div class="xl:col-span-7 space-y-4">
-      <!-- Progress & Stepper Morph -->
-      <div class="flat-card p-4">
-        <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-          <div class="text-sm font-bold text-slate-800">
-            Mengisi Biodata: <span id="lbl-student-active" class="text-teal-700">-</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-500">
-            Kelengkapan: <span id="lbl-progress-pct" class="text-teal-700 font-bold">0%</span>
-          </div>
+      <div class="flat-card p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm font-bold text-slate-800">
+          Murid: <span id="lbl-student-active" class="text-teal-700">-</span>
         </div>
-        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
-          <div id="bar-progress" class="h-full bg-teal-700 transition-all duration-300" style="width: 0%"></div>
-        </div>
-
-        <div class="overflow-x-auto pb-1">
-          <div id="step-pills" class="morph-pill-group">
-            <div class="morph-pill-indicator"></div>
-            <button type="button" class="morph-pill-btn active" data-val="0">1. Data Pribadi</button>
-            <button type="button" class="morph-pill-btn" data-val="1">2. Orang Tua / Wali</button>
-            <button type="button" class="morph-pill-btn" data-val="2">3. Pendidikan</button>
-            <button type="button" class="morph-pill-btn" data-val="3">4. Info Tambahan</button>
+        <div class="w-full sm:w-96">
+          <div class="morph-switch-track" id="sw-bio-view" data-mode="URL">
+            <div class="morph-switch-thumb"></div>
+            <button type="button" data-bio-view="FORM" class="morph-switch-option active text-xs py-1.5">Mengisi Biodata</button>
+            <button type="button" data-bio-view="PREVIEW" class="morph-switch-option text-xs py-1.5">Preview Dokumen Biodata (A4)</button>
           </div>
         </div>
       </div>
 
-      <form id="biodata-form" class="space-y-4" novalidate>
+      <div id="bio-form-pane" class="space-y-4 morph-panel">
+        <!-- Progress & Stepper Morph -->
+        <div class="flat-card p-4">
+          <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <div class="text-xs font-semibold text-slate-500">Langkah Pengisian Formulir</div>
+            <div class="text-xs font-semibold text-slate-500">
+              Kelengkapan: <span id="lbl-progress-pct" class="text-teal-700 font-bold">0%</span>
+            </div>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+            <div id="bar-progress" class="h-full bg-teal-700 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div class="overflow-x-auto pb-1">
+            <div id="step-pills" class="morph-pill-group">
+              <div class="morph-pill-indicator"></div>
+              <button type="button" class="morph-pill-btn active" data-val="0">1. Data Pribadi</button>
+              <button type="button" class="morph-pill-btn" data-val="1">2. Orang Tua / Wali</button>
+              <button type="button" class="morph-pill-btn" data-val="2">3. Pendidikan</button>
+              <button type="button" class="morph-pill-btn" data-val="3">4. Info Tambahan</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="biodata-form" class="space-y-4" novalidate>
         <!-- BAGIAN 1: DATA PRIBADI MURID -->
         <div class="form-step flat-card p-5 space-y-4 morph-panel" data-step="0">
           <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">1. Data Pribadi Murid</h2>
@@ -187,7 +193,10 @@
             <div>
               <label class="flat-label" for="inp-pas-foto">Pas Foto Murid (3x4, JPG/PNG)</label>
               <div class="flex items-center gap-3">
-                <img id="preview-pas-foto" src="" alt="Pas Foto" class="w-16 h-20 rounded-lg border border-slate-200 object-cover bg-slate-100 hidden">
+                <div class="relative shrink-0">
+                  <img id="preview-pas-foto" src="" alt="Pas Foto" class="w-16 h-20 rounded-lg border border-slate-200 object-cover bg-slate-100 hidden">
+                  <button type="button" id="btn-del-pas-foto" class="hidden absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-white border border-red-300 text-red-600 flex items-center justify-center text-xs font-bold shadow-sm hover:bg-red-50" title="Hapus Pas Foto (hapus juga di Drive)">&times;</button>
+                </div>
                 <div class="flex-1">
                   <input id="inp-pas-foto" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-50 file:text-teal-800 file:font-semibold hover:file:bg-teal-100">
                   <p id="lbl-foto-status" class="text-[11px] text-slate-500 mt-1">Otomatis dikompres sebelum dikirim.</p>
@@ -389,6 +398,45 @@
             </div>
           </div>
 
+          <!-- Tanda Tangan Digital Murid -->
+          <div class="p-4 rounded-xl bg-teal-50/40 border border-teal-200 space-y-3">
+            <div>
+              <div class="text-sm font-bold text-slate-900">Tanda Tangan Digital Murid Yang Bersangkutan</div>
+              <p class="text-xs text-slate-500">Gambar langsung atau unggah gambar TTD (PNG/JPG/WEBP) untuk ditampilkan pada dokumen biodata A4 &amp; PDF.</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 gap-1">
+              <button type="button" data-ttd-mode="DRAW" class="px-3 py-1.5 rounded-md text-xs font-bold bg-teal-700 text-white transition">Gambar</button>
+              <button type="button" data-ttd-mode="UPLOAD" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-white transition">Upload Gambar</button>
+            </div>
+
+            <div id="ttd-draw-wrap" class="space-y-2">
+              <div class="bg-white border-2 border-dashed border-sky-300 rounded-xl overflow-hidden touch-none">
+                <canvas id="ttd-canvas" width="560" height="170" class="w-full h-36 sm:h-44 block cursor-crosshair"></canvas>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-500">Coret tanda tangan di kotak putih lalu klik <strong>Terapkan TTD</strong>.</span>
+                <div class="flex gap-2">
+                  <button type="button" id="btn-ttd-clear" class="flat-btn flat-btn-secondary text-xs py-1.5">Bersihkan</button>
+                  <button type="button" id="btn-ttd-apply" class="flat-btn flat-btn-primary text-xs py-1.5">Terapkan TTD</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="ttd-upload-wrap" class="hidden space-y-2">
+              <input id="ttd-file-input" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-700 file:text-white file:font-semibold hover:file:bg-teal-800 cursor-pointer">
+              <p class="text-[11px] text-slate-500">Gunakan gambar tanda tangan dengan latar putih atau transparan.</p>
+            </div>
+
+            <div class="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tanda Tangan Aktif</div>
+                <div id="ttd-active-empty" class="text-xs italic text-slate-500 mt-0.5">Belum ada tanda tangan (kolom TTD cetak tampil kosong).</div>
+                <img id="ttd-active-img" src="" alt="TTD Murid" class="hidden h-14 object-contain mt-1">
+              </div>
+              <button type="button" id="btn-ttd-remove" class="hidden flat-btn flat-btn-danger text-xs py-1 px-2.5 shrink-0">Hapus TTD</button>
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button type="button" class="flat-btn flat-btn-secondary btn-prev-step" data-prev="2">&larr; Kembali</button>
             <div class="flex flex-wrap gap-2">
@@ -398,22 +446,21 @@
           </div>
         </div>
       </form>
-        </div>
+      </div>
 
-        <!-- Panel Kanan: Live Preview Dokumen Biodata -->
-        <aside id="doc-preview-panel" class="hidden xl:block xl:col-span-5 xl:sticky xl:top-20 space-y-2">
-          <div class="flat-card p-3 bg-slate-100/80 border-slate-300">
-            <div class="flex items-center justify-between px-1 pb-2">
-              <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-teal-600"></span>
-                <span class="text-xs font-bold text-slate-800">Preview Dokumen Biodata (A4)</span>
-              </div>
-              <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Live Sync</span>
+      <!-- Panel Preview Dokumen Biodata (A4) -->
+      <div id="doc-preview-panel" class="hidden morph-panel space-y-3">
+        <div class="flat-card p-4 bg-slate-100/80 border-slate-300">
+          <div class="flex items-center justify-between pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+              <span class="text-xs sm:text-sm font-bold text-slate-800">Preview Dokumen Biodata (A4)</span>
             </div>
-            <div id="doc-preview-mount" class="bg-white border border-slate-300 rounded-lg p-4 sm:p-5 text-[11px] leading-snug text-slate-900 max-h-[76dvh] overflow-y-auto shadow-sm">
-            </div>
+            <button type="button" id="btn-back-to-form" class="flat-btn flat-btn-soft text-xs py-1 px-3">&larr; Kembali Mengisi</button>
           </div>
-        </aside>
+          <div id="doc-preview-mount" class="bg-white border border-slate-300 rounded-lg p-5 sm:p-8 max-w-3xl mx-auto text-xs leading-snug text-slate-900 shadow-sm">
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -481,7 +528,7 @@
   <script>
     (function () {
       var pubData = { kelasList: [], students: [], settings: {} };
-      var activeContext = { muridId: '', kelas: '', nama: '', tokenDraf: '', kodeDraf: '', pasFotoUrl: '', pasFotoFileId: '', localPhotoDataUrl: '', photoDirty: false };
+      var activeContext = { muridId: '', kelas: '', nama: '', tokenDraf: '', kodeDraf: '', pasFotoUrl: '', pasFotoFileId: '', localPhotoDataUrl: '', photoDirty: false, ttdDataUrl: '' };
       var lastSubmittedPayload = null;
       var currentStep = 0;
 
@@ -621,7 +668,8 @@
           pasFotoUrl: '',
           pasFotoFileId: '',
           localPhotoDataUrl: '',
-          photoDirty: false
+          photoDirty: false,
+          ttdDataUrl: ''
         };
 
         var btn = document.getElementById('btn-open-form');
@@ -688,29 +736,45 @@
 
       document.getElementById('btn-open-form').addEventListener('click', function () { openStudentForm(''); });
 
+      function switchBioView(mode) {
+        var track = document.getElementById('sw-bio-view');
+        track.setAttribute('data-mode', mode === 'PREVIEW' ? 'UPLOAD' : 'URL');
+        track.querySelectorAll('[data-bio-view]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-bio-view') === mode);
+        });
+        document.getElementById('bio-form-pane').classList.toggle('hidden', mode !== 'FORM');
+        document.getElementById('doc-preview-panel').classList.toggle('hidden', mode !== 'PREVIEW');
+        if (mode === 'PREVIEW') renderDocPreview();
+      }
+
+      document.querySelectorAll('[data-bio-view]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchBioView(btn.getAttribute('data-bio-view'));
+        });
+      });
+      document.getElementById('btn-back-to-form').addEventListener('click', function () {
+        switchBioView('FORM');
+      });
+
       function showFormSection() {
         formSection.classList.remove('hidden');
         document.getElementById('mob-btn-draft').classList.remove('hidden');
         document.getElementById('lbl-student-active').textContent = activeContext.nama + ' (' + activeContext.kelas + ')';
+        switchBioView('FORM');
         goToStep(0);
         updateProgress();
         renderDocPreview();
         formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      document.getElementById('btn-toggle-doc-preview').addEventListener('click', function () {
-        var panel = document.getElementById('doc-preview-panel');
-        var isHidden = panel.classList.contains('hidden');
-        panel.classList.toggle('hidden', !isHidden);
-        this.textContent = isHidden ? 'Sembunyikan Preview Dokumen' : 'Lihat Preview Dokumen';
-        if (isHidden) renderDocPreview();
-      });
-
       function renderDocPreview() {
         var mount = document.getElementById('doc-preview-mount');
         if (!mount) return;
         var d = collectFormData();
         var st = pubData.settings || {};
+        var cfg = window.APP_CONFIG || {};
+        var kopId = st.kopFileId || st.KOP_FILE_ID || cfg.DEFAULT_KOP_ID;
+        var kopSrc = kopId ? AppCore.getDriveThumbUrl(kopId) : '';
         var sekolah = st.namaSekolah || 'SMK Negeri Teknologi & Vokasi';
         var alamat = st.alamatSekolah || 'Alamat Sekolah';
         var kontak = st.teleponEmail || '';
@@ -724,15 +788,22 @@
           ? ('YA (' + (d.BansosJenis || '-') + ' - No: ' + (d.BansosNomor || '-') + ')')
           : 'TIDAK';
 
+        var headerHtml = kopSrc
+          ? '<div class="border-b-2 border-teal-700 pb-2 mb-3 text-center"><img src="' + AppCore.escapeHtml(kopSrc) + '" alt="Kop Surat" class="w-full max-h-24 object-contain mx-auto" onerror="this.parentElement.innerHTML=\'<div class=font-bold>' + AppCore.escapeHtml(sekolah) + '</div>\'"></div>'
+          : '<div class="flex items-center gap-2.5 border-b-2 border-teal-700 pb-2 mb-3">' +
+              (logoSrc ? '<img src="' + AppCore.escapeHtml(logoSrc) + '" class="w-10 h-10 object-contain shrink-0" alt="Logo" onerror="this.style.display=\'none\'">' : '') +
+              '<div class="text-center flex-1">' +
+                '<div class="font-extrabold text-xs uppercase text-slate-900">' + AppCore.escapeHtml(sekolah) + '</div>' +
+                '<div class="text-[10px] text-slate-600">' + AppCore.escapeHtml(alamat) + '</div>' +
+                (kontak ? '<div class="text-[9px] text-slate-500">' + AppCore.escapeHtml(kontak) + '</div>' : '') +
+              '</div></div>';
+
+        var ttdHtml = d.TtdDataUrl
+          ? '<img src="' + AppCore.escapeHtml(d.TtdDataUrl) + '" alt="TTD Murid" class="h-14 object-contain mx-auto my-1">'
+          : '<div class="h-12"></div>';
+
         mount.innerHTML = '' +
-          '<div class="flex items-center gap-2.5 border-b-2 border-teal-700 pb-2 mb-3">' +
-            (logoSrc ? '<img src="' + AppCore.escapeHtml(logoSrc) + '" class="w-10 h-10 object-contain shrink-0" alt="Logo" onerror="this.style.display=\'none\'">' : '') +
-            '<div class="text-center flex-1">' +
-              '<div class="font-extrabold text-xs uppercase text-slate-900">' + AppCore.escapeHtml(sekolah) + '</div>' +
-              '<div class="text-[10px] text-slate-600">' + AppCore.escapeHtml(alamat) + '</div>' +
-              (kontak ? '<div class="text-[9px] text-slate-500">' + AppCore.escapeHtml(kontak) + '</div>' : '') +
-            '</div>' +
-          '</div>' +
+          headerHtml +
           '<div class="text-center mb-3">' +
             '<div class="font-extrabold text-xs tracking-wide underline">FORMULIR BIODATA MURID</div>' +
             '<div class="text-[10px] text-slate-600">Kelas: <strong>' + val(d.Kelas) + '</strong> | Kode Draf: <span class="font-mono-code">' + val(d.KodeDraf || 'BARU') + '</span></div>' +
@@ -793,9 +864,8 @@
               '</table>' +
             '</div>' +
           '</div>' +
-          '<div class="grid grid-cols-2 gap-4 pt-4 mt-3 border-t border-slate-200 text-center text-[10px]">' +
-            '<div><div>Mengetahui Orang Tua/Wali,</div><div class="h-9"></div><div class="font-semibold">( ................................ )</div></div>' +
-            '<div><div>Murid Yang Bersangkutan,</div><div class="h-9"></div><div class="font-bold underline">' + val(d.NamaLengkap) + '</div></div>' +
+          '<div class="flex justify-end pt-4 mt-3 border-t border-slate-200 text-center text-[10px]">' +
+            '<div class="w-48"><div>Murid Yang Bersangkutan,</div>' + ttdHtml + '<div class="font-bold underline">' + val(d.NamaLengkap) + '</div></div>' +
           '</div>';
       }
 
@@ -834,7 +904,12 @@
           var prev = document.getElementById('preview-pas-foto');
           prev.src = AppCore.getDriveThumbUrl(data.PasFotoFileId || data.PasFotoUrl);
           prev.classList.remove('hidden');
+          document.getElementById('btn-del-pas-foto').classList.remove('hidden');
+        } else {
+          document.getElementById('preview-pas-foto').classList.add('hidden');
+          document.getElementById('btn-del-pas-foto').classList.add('hidden');
         }
+        setActiveTtd(data.TtdDataUrl || '');
         toggleBansosSection();
       }
 
@@ -845,7 +920,8 @@
           TokenDraf: activeContext.tokenDraf,
           KodeDraf: activeContext.kodeDraf,
           PasFotoUrl: activeContext.pasFotoUrl,
-          PasFotoFileId: activeContext.pasFotoFileId
+          PasFotoFileId: activeContext.pasFotoFileId,
+          TtdDataUrl: activeContext.ttdDataUrl
         };
         var fd = new FormData(formEl);
         fd.forEach(function (val, key) {
@@ -930,6 +1006,7 @@
           var prev = document.getElementById('preview-pas-foto');
           prev.src = comp.dataUrl;
           prev.classList.remove('hidden');
+          document.getElementById('btn-del-pas-foto').classList.remove('hidden');
           document.getElementById('lbl-foto-status').textContent = 'Foto baru siap diunggah saat Simpan Draf / Kirim.';
           renderDocPreview();
         } catch (err) {
@@ -937,9 +1014,30 @@
         }
       });
 
+      document.getElementById('btn-del-pas-foto').addEventListener('click', async function () {
+        var oldId = activeContext.pasFotoFileId || activeContext.pasFotoUrl;
+        if (oldId) {
+          try {
+            var dRes = await AppCore.apiCall('deletePublicPasFoto', { fileId: oldId });
+            if (dRes && dRes.ok) AppCore.showToast('Pas foto dihapus dari Google Drive.', 'success');
+          } catch (e) {}
+        }
+        activeContext.pasFotoUrl = '';
+        activeContext.pasFotoFileId = '';
+        activeContext.localPhotoDataUrl = '';
+        activeContext.photoDirty = false;
+        document.getElementById('inp-pas-foto').value = '';
+        document.getElementById('preview-pas-foto').src = '';
+        document.getElementById('preview-pas-foto').classList.add('hidden');
+        document.getElementById('btn-del-pas-foto').classList.add('hidden');
+        document.getElementById('lbl-foto-status').textContent = 'Otomatis dikompres sebelum dikirim.';
+        renderDocPreview();
+      });
+
       async function uploadPhotoIfPending() {
         if (!activeContext.localPhotoDataUrl || !activeContext.photoDirty) return;
         document.getElementById('lbl-foto-status').textContent = 'Mengunggah Pas Foto ke Google Drive...';
+        var oldFileId = activeContext.pasFotoFileId;
         var res = await AppCore.apiCall('uploadFileToDrive', {
           base64: activeContext.localPhotoDataUrl,
           fileName: 'PasFoto_' + activeContext.kelas + '_' + activeContext.nama + '.jpg',
@@ -951,8 +1049,123 @@
           activeContext.pasFotoFileId = res.fileId;
           activeContext.photoDirty = false;
           document.getElementById('lbl-foto-status').textContent = 'Pas Foto tersimpan di Drive.';
+          if (oldFileId && oldFileId !== res.fileId) {
+            AppCore.apiCall('deletePublicPasFoto', { fileId: oldFileId }).catch(function () {});
+          }
         }
       }
+
+      /* ==================== TANDA TANGAN DIGITAL MURID ==================== */
+      var ttdCanvas = document.getElementById('ttd-canvas');
+      var ttdCtx = ttdCanvas.getContext('2d');
+      var ttdDrawing = false;
+      var ttdHasStroke = false;
+
+      function setActiveTtd(dataUrl) {
+        activeContext.ttdDataUrl = dataUrl || '';
+        var img = document.getElementById('ttd-active-img');
+        var emp = document.getElementById('ttd-active-empty');
+        var rem = document.getElementById('btn-ttd-remove');
+        if (dataUrl) {
+          img.src = dataUrl;
+          img.classList.remove('hidden');
+          emp.classList.add('hidden');
+          rem.classList.remove('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+          emp.classList.remove('hidden');
+          rem.classList.add('hidden');
+        }
+        renderDocPreview();
+      }
+
+      function getCanvasPoint(e) {
+        var rect = ttdCanvas.getBoundingClientRect();
+        var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (ttdCanvas.width / rect.width),
+          y: (clientY - rect.top) * (ttdCanvas.height / rect.height)
+        };
+      }
+
+      function startDraw(e) {
+        e.preventDefault();
+        ttdDrawing = true;
+        ttdHasStroke = true;
+        var p = getCanvasPoint(e);
+        ttdCtx.strokeStyle = '#0F172A';
+        ttdCtx.lineWidth = 3;
+        ttdCtx.lineCap = 'round';
+        ttdCtx.lineJoin = 'round';
+        ttdCtx.beginPath();
+        ttdCtx.moveTo(p.x, p.y);
+      }
+
+      function moveDraw(e) {
+        if (!ttdDrawing) return;
+        e.preventDefault();
+        var p = getCanvasPoint(e);
+        ttdCtx.lineTo(p.x, p.y);
+        ttdCtx.stroke();
+      }
+
+      function endDraw() { ttdDrawing = false; }
+
+      ttdCanvas.addEventListener('mousedown', startDraw);
+      ttdCanvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      ttdCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      ttdCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+      ttdCanvas.addEventListener('touchend', endDraw);
+
+      document.getElementById('btn-ttd-clear').addEventListener('click', function () {
+        ttdCtx.clearRect(0, 0, ttdCanvas.width, ttdCanvas.height);
+        ttdHasStroke = false;
+      });
+
+      document.getElementById('btn-ttd-apply').addEventListener('click', function () {
+        if (!ttdHasStroke) { AppCore.showToast('Silakan coret tanda tangan terlebih dahulu.', 'warn'); return; }
+        var off = document.createElement('canvas');
+        off.width = 480;
+        off.height = 180;
+        var octx = off.getContext('2d');
+        octx.fillStyle = '#FFFFFF';
+        octx.fillRect(0, 0, off.width, off.height);
+        octx.drawImage(ttdCanvas, 0, 0, off.width, off.height);
+        setActiveTtd(off.toDataURL('image/png'));
+        AppCore.showToast('Tanda tangan digital diterapkan.', 'success');
+      });
+
+      document.querySelectorAll('[data-ttd-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-ttd-mode');
+          document.querySelectorAll('[data-ttd-mode]').forEach(function (b) {
+            var act = b === btn;
+            b.className = act ? 'px-3 py-1.5 rounded-md text-xs font-bold bg-teal-700 text-white transition' : 'px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-white transition';
+          });
+          document.getElementById('ttd-draw-wrap').classList.toggle('hidden', mode !== 'DRAW');
+          document.getElementById('ttd-upload-wrap').classList.toggle('hidden', mode !== 'UPLOAD');
+        });
+      });
+
+      document.getElementById('ttd-file-input').addEventListener('change', async function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          var comp = await AppCore.compressImageFile(f, 480, 0.85);
+          setActiveTtd(comp.dataUrl);
+          AppCore.showToast('Gambar tanda tangan diterapkan.', 'success');
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-ttd-remove').addEventListener('click', function () {
+        setActiveTtd('');
+        ttdCtx.clearRect(0, 0, ttdCanvas.width, ttdCanvas.height);
+        ttdHasStroke = false;
+      });
 
       async function handleSaveDraft() {
         var btn = document.getElementById('btn-save-draft');

@@ -2,15 +2,14 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.5.0',
+  APP_VERSION: 'v2.6.0',
   VERSION_DATE: '16 Des 2026',
   VERSION_NOTES: [
-    'Hapus bukti foto di Absensi & Kejadian otomatis memindahkan file Google Drive ke Sampah + reset form setelah simpan',
-    'ComboBox fleksibel (pilih atau ketik manual) untuk Konteks Kegiatan Absensi, Lokasi & Kategori Kejadian',
-    'Penambahan status penanganan "Berlanjut" (Belum, Berlanjut, Sudah) pada Kejadian/Bimbingan & Rekap',
-    'Nama murid yang sudah mengirim biodata (FINAL) otomatis tersembunyi di Form Murid (Draf tetap bisa dilanjutkan)',
-    'Fitur "Buka Edit" pada Rekap Biodata agar Admin/Wali/BK dapat mengizinkan murid memperbaiki biodata',
-    'Live Preview Dokumen Biodata real-time di samping Form Murid'
+    'Penghapusan Pas Foto & file bukti hingga 5 level subfolder di Google Drive saat dihapus/diganti',
+    'Kop Surat resmi terpasang pada seluruh PDF & Preview Dokumen Biodata',
+    'Pengaturan Sistem: Preview gambar Logo & Kop Surat + Toggle Switch Tautan URL Drive vs Upload File',
+    'Form Biodata: Toggle Switch fokus Mengisi Biodata vs Preview Dokumen Biodata (A4)',
+    'TTD Digital Murid (Gambar langsung di kanvas atau Upload gambar TTD) menggantikan TTD Orang Tua/Wali'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

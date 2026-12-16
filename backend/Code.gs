@@ -43,6 +43,7 @@ var HEADERS = {
     'GolonganDarah', 'RiwayatPenyakit', 'KondisiKhusus', 'JarakRumah', 'Transportasi',
     'Hobi', 'CitaCita', 'Keahlian', 'Kelebihan', 'Kekurangan', 'Prestasi',
     'BansosStatus', 'BansosJenis', 'BansosNomor',
+    'TtdDataUrl',
     'Status', 'TokenDraf', 'KodeDraf', 'CreatedAt', 'UpdatedAt', 'SubmittedAt'
   ],
   Absensi_Harian: ['AbsensiID', 'SesiKey', 'Tanggal', 'Kelas', 'WaliKelas', 'Semester', 'TahunAjaran', 'MuridID', 'NISN', 'NIS', 'NamaMurid', 'Status', 'Keterangan', 'DiinputOleh', 'UpdatedAt'],
@@ -154,6 +155,8 @@ function handleApiRaw_(action, payload) {
         return uploadFileToDrive(payload);
       case 'deleteFileFromDrive':
         return deleteFileFromDrive(payload);
+      case 'deletePublicPasFoto':
+        return deletePublicPasFoto(payload);
       case 'login':
         return loginUser(payload);
       case 'logout':
@@ -991,15 +994,27 @@ function uploadFileToDrive(payload) {
   };
 }
 
-function isFileInsideUploadFolder_(file, rootFolderId) {
+function isFileInsideUploadFolder_(file, rootFolderId, depth) {
+  depth = depth || 0;
+  if (depth > 5) return false;
   try {
     var parents = file.getParents();
     while (parents.hasNext()) {
       var p = parents.next();
       if (p.getId() === rootFolderId) return true;
-      var grand = p.getParents();
-      while (grand.hasNext()) {
-        if (grand.next().getId() === rootFolderId) return true;
+      if (isFileInsideUploadFolder_(p, rootFolderId, depth + 1)) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function isFileDirectlyInNamedSubfolder_(file, rootFolderId, folderName) {
+  try {
+    var parents = file.getParents();
+    while (parents.hasNext()) {
+      var p = parents.next();
+      if (p.getName() === folderName && isFileInsideUploadFolder_(p, rootFolderId, 0)) {
+        return true;
       }
     }
   } catch (e) {}
@@ -1015,13 +1030,30 @@ function deleteFileFromDrive(payload) {
   var rootFolderId = settings.UPLOAD_FOLDER_ID || CONFIG.UPLOAD_FOLDER_ID;
   try {
     var file = DriveApp.getFileById(fileId);
-    if (!isFileInsideUploadFolder_(file, rootFolderId)) {
+    if (!isFileInsideUploadFolder_(file, rootFolderId, 0)) {
       return { ok: false, error: 'File berada di luar folder bukti sekolah dan tidak boleh dihapus.' };
     }
     file.setTrashed(true);
-    return { ok: true, fileId: fileId };
+    return { ok: true, trashed: true, fileId: fileId };
   } catch (err) {
     return { ok: false, error: 'Gagal menghapus file di Drive: ' + err.message };
+  }
+}
+
+function deletePublicPasFoto(payload) {
+  var fileId = extractDriveFileId_(payload.fileId || payload.url || '');
+  if (!fileId) return { ok: false, error: 'File ID PasFoto tidak valid.' };
+  var settings = getSettingsMap_();
+  var rootFolderId = settings.UPLOAD_FOLDER_ID || CONFIG.UPLOAD_FOLDER_ID;
+  try {
+    var file = DriveApp.getFileById(fileId);
+    if (!isFileDirectlyInNamedSubfolder_(file, rootFolderId, 'PasFoto')) {
+      return { ok: false, error: 'Hanya file di dalam folder PasFoto yang dapat dihapus dari form publik.' };
+    }
+    file.setTrashed(true);
+    return { ok: true, trashed: true, fileId: fileId };
+  } catch (err) {
+    return { ok: false, error: 'Gagal menghapus PasFoto di Drive: ' + err.message };
   }
 }
 
