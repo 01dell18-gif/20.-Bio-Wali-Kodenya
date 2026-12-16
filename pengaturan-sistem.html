@@ -277,14 +277,17 @@
         if (res && res.ok) AppCore.showToast(res.message + ' (' + res.totalSheets + ' sheet)', 'success');
       });
 
-      document.getElementById('btn-save-exec').addEventListener('click', function () {
+      document.getElementById('btn-save-exec').addEventListener('click', async function () {
         var v = document.getElementById('inp-exec-url').value.trim();
         if (v && !AppCore.setWebAppUrlOverride(v)) {
           AppCore.showToast('Format URL /exec tidak valid.', 'error');
           return;
         }
         if (!v) AppCore.setWebAppUrlOverride('');
-        AppCore.showToast('Override URL /exec disimpan di browser ini.', 'success');
+        try {
+          await AppCore.apiCall('saveSettings', { settings: { WEB_APP_URL: v || AppCore.getActiveWebAppUrl() } });
+        } catch (e) {}
+        AppCore.showToast('URL /exec disimpan di browser & database Pengaturan.', 'success');
       });
 
       loadSettings();

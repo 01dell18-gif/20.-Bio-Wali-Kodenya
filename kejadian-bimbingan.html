@@ -169,7 +169,11 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             selK.innerHTML = html;
-            if (user.waliKelas) {
+            if (user.role === 'Wali Kelas' && user.waliKelas) {
+              selK.value = user.waliKelas;
+              selK.disabled = true;
+              populateMuridByKelas(user.waliKelas);
+            } else if (user.waliKelas) {
               selK.value = user.waliKelas;
               populateMuridByKelas(user.waliKelas);
             }
@@ -177,6 +181,11 @@
           if (incRes && incRes.ok) {
             recentRows = incRes.rows || [];
             renderRecent();
+            var editId = new URLSearchParams(window.location.search).get('edit');
+            if (editId) {
+              var foundEdit = recentRows.find(function (x) { return x.KejadianID === editId; });
+              if (foundEdit) openIncidentForEdit(foundEdit);
+            }
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }
       }
@@ -237,9 +246,10 @@
               '<p class="text-xs text-slate-700">' + AppCore.escapeHtml(r.UraianMasalah) + '</p>' +
               (r.TindakLanjut ? '<p class="text-[11px] text-teal-800"><strong>Tindak lanjut:</strong> ' + AppCore.escapeHtml(r.TindakLanjut) + '</p>' : '') +
             '</div>' +
-            '<div class="flex items-center gap-1.5">' +
-              (r.Penanganan !== 'Sudah' ? '<button type="button" data-done="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Tandai Sudah</button>' : '') +
-              '<button type="button" data-edit="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
+            '<div class="flex items-center gap-1">' +
+              (r.Penanganan !== 'Sudah' ? '<button type="button" data-done="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-soft p-1.5" title="Tandai Sudah Ditangani" aria-label="Tandai Sudah">' + AppCore.iconSvg('check', 'w-4 h-4') + '</button>' : '') +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Kejadian" aria-label="Edit Kejadian">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Kejadian" aria-label="Hapus Kejadian">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -250,28 +260,39 @@
             if (res && res.ok) { AppCore.showToast('Status diubah ke Sudah.', 'success'); initData(); }
           });
         });
+        box.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!confirm('Hapus catatan kejadian ini (termasuk file bukti di Drive)?')) return;
+            var res = await AppCore.apiCall('deleteIncident', { kejadianId: btn.getAttribute('data-del') });
+            if (res && res.ok) { AppCore.showToast('Catatan kejadian dihapus.', 'success'); initData(); }
+            else AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');
+          });
+        });
+        function openIncidentForEdit(row) {
+          if (!row) return;
+          document.getElementById('f-KejadianID').value = row.KejadianID;
+          document.getElementById('f-Tanggal').value = String(row.Tanggal).slice(0, 10);
+          document.getElementById('f-Kelas').value = row.Kelas;
+          populateMuridByKelas(row.Kelas, row.MuridID || 'UMUM');
+          document.getElementById('f-Semester').value = row.Semester;
+          document.getElementById('f-TahunAjaran').value = row.TahunAjaran;
+          document.getElementById('f-KonteksLokasi').value = row.KonteksLokasi || 'Sekolah';
+          document.getElementById('f-KategoriMasalah').value = row.KategoriMasalah || 'Kedisiplinan';
+          document.getElementById('f-Penanganan').value = row.Penanganan || 'Belum';
+          document.getElementById('f-TingkatUrgensi').value = row.TingkatUrgensi || 'Sedang';
+          document.getElementById('f-UraianMasalah').value = row.UraianMasalah || '';
+          document.getElementById('f-TindakLanjut').value = row.TindakLanjut || '';
+          try {
+            evidenceMgr.setValue(row.BuktiMode || 'URL', JSON.parse(row.BuktiJson || '[]'));
+          } catch (e) { evidenceMgr.reset(); }
+          document.getElementById('form-heading').textContent = 'Edit Kejadian / Bimbingan (' + row.KejadianID + ')';
+          document.getElementById('btn-reset-form').classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         box.querySelectorAll('[data-edit]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var row = recentRows.find(function (x) { return x.KejadianID === btn.getAttribute('data-edit'); });
-            if (!row) return;
-            document.getElementById('f-KejadianID').value = row.KejadianID;
-            document.getElementById('f-Tanggal').value = String(row.Tanggal).slice(0, 10);
-            document.getElementById('f-Kelas').value = row.Kelas;
-            populateMuridByKelas(row.Kelas, row.MuridID || 'UMUM');
-            document.getElementById('f-Semester').value = row.Semester;
-            document.getElementById('f-TahunAjaran').value = row.TahunAjaran;
-            document.getElementById('f-KonteksLokasi').value = row.KonteksLokasi || 'Sekolah';
-            document.getElementById('f-KategoriMasalah').value = row.KategoriMasalah || 'Kedisiplinan';
-            document.getElementById('f-Penanganan').value = row.Penanganan || 'Belum';
-            document.getElementById('f-TingkatUrgensi').value = row.TingkatUrgensi || 'Sedang';
-            document.getElementById('f-UraianMasalah').value = row.UraianMasalah || '';
-            document.getElementById('f-TindakLanjut').value = row.TindakLanjut || '';
-            try {
-              evidenceMgr.setValue(row.BuktiMode || 'URL', JSON.parse(row.BuktiJson || '[]'));
-            } catch (e) { evidenceMgr.reset(); }
-            document.getElementById('form-heading').textContent = 'Edit Kejadian / Bimbingan (' + row.KejadianID + ')';
-            document.getElementById('btn-reset-form').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            openIncidentForEdit(row);
           });
         });
       }

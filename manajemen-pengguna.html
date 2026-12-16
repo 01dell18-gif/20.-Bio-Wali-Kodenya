@@ -187,8 +187,8 @@
             '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.WaliKelas || '-') + '</td>' +
             '<td class="py-2.5 px-4">' + st + '</td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
-              '<button type="button" data-edit="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
-              '<button type="button" data-del="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Pengguna" aria-label="Edit Pengguna">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Pengguna" aria-label="Hapus Pengguna">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
             '</td>' +
           '</tr>';
         }).join('');

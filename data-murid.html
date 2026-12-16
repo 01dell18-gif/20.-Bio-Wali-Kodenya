@@ -148,8 +148,14 @@
           html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
         });
         sel.innerHTML = html;
-        if (cur) sel.value = cur;
-        else if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+        if (user.role === 'Wali Kelas' && user.waliKelas) {
+          sel.value = user.waliKelas;
+          sel.disabled = true;
+          document.getElementById('f-Kelas').value = user.waliKelas;
+          document.getElementById('f-Kelas').disabled = true;
+        } else if (cur) {
+          sel.value = cur;
+        }
       }
 
       function renderTable() {
@@ -175,8 +181,8 @@
             '<td class="py-2.5 px-4">' + AppCore.escapeHtml(AppCore.normalizeGender(r.JenisKelamin)) + '</td>' +
             '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
-              '<button type="button" data-edit="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
-              (user.role === 'Admin' ? '<button type="button" data-del="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>' : '') +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Murid" aria-label="Edit Murid">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              (user.role === 'Admin' ? '<button type="button" data-del="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Murid" aria-label="Hapus Murid">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' : '') +
             '</td>' +
           '</tr>';
         }).join('');

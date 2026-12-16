@@ -122,7 +122,10 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             sel.innerHTML = html;
-            if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+            if (user.role === 'Wali Kelas' && user.waliKelas) {
+              sel.value = user.waliKelas;
+              sel.disabled = true;
+            }
           }
         } catch (e) {}
       }
@@ -190,9 +193,13 @@
           return '<div class="flat-card p-4 space-y-2">' +
             '<div class="flex items-center justify-between gap-2">' +
               '<div class="font-bold text-sm text-slate-900">' + AppCore.escapeHtml(s.Kelas) + ' · ' + AppCore.escapeHtml(AppCore.formatDateId(s.Tanggal)) + '</div>' +
-              '<span class="flat-badge badge-neutral">' + AppCore.escapeHtml(s.BuktiMode || 'URL') + '</span>' +
+              '<div class="flex items-center gap-1">' +
+                '<span class="flat-badge badge-neutral">' + AppCore.escapeHtml(s.BuktiMode || 'URL') + '</span>' +
+                '<a href="absensi-harian.html?tanggal=' + encodeURIComponent(String(s.Tanggal).slice(0, 10)) + '&kelas=' + encodeURIComponent(s.Kelas) + '" class="flat-btn flat-btn-secondary p-1.5 no-underline" title="Edit Sesi Absensi" aria-label="Edit Sesi">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</a>' +
+                '<button type="button" data-del-sesi="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Sesi Absensi" aria-label="Hapus Sesi">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
+              '</div>' +
             '</div>' +
-            '<div class="text-xs text-slate-600">Wali Kelas: <strong>' + AppCore.escapeHtml(s.WaliKelas || '-') + '</strong> · ' + AppCore.escapeHtml(s.Semester + ' ' + s.TahunAjaran) + '</div>' +
+            '<div class="text-xs text-slate-600">Wali Kelas: <strong>' + AppCore.escapeHtml(s.WaliKelas || '-') + '</strong> · ' + AppCore.escapeHtml(s.Semester + ' ' + s.TahunAjaran) + (s.KonteksKegiatan ? ' · ' + AppCore.escapeHtml(s.KonteksKegiatan) : '') + '</div>' +
             '<div class="flex gap-2 text-xs">' +
               '<span class="flat-badge badge-ok">H: ' + s.TotalHadir + '</span>' +
               '<span class="flat-badge badge-info">S: ' + s.TotalSakit + '</span>' +
@@ -202,6 +209,15 @@
             buktiHtml +
           '</div>';
         }).join('');
+
+        box.querySelectorAll('[data-del-sesi]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!confirm('Hapus seluruh catatan absensi sesi ini (termasuk file bukti di Drive)?')) return;
+            var res = await AppCore.apiCall('deleteAttendanceSession', { sesiKey: btn.getAttribute('data-del-sesi') });
+            if (res && res.ok) { AppCore.showToast('Sesi absensi dihapus.', 'success'); loadRecap(); }
+            else AppCore.showToast((res && res.error) || 'Gagal menghapus sesi', 'error');
+          });
+        });
       }
 
       document.getElementById('btn-apply').addEventListener('click', loadRecap);

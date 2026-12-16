@@ -127,8 +127,8 @@
             '<td class="py-2.5 px-4 text-slate-600">' + AppCore.escapeHtml(r.Keterangan || '-') + '</td>' +
             '<td class="py-2.5 px-4">' + st + '</td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
-              (isAdmin ? '<button type="button" data-edit="' + AppCore.escapeHtml(r.JurusanID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Edit</button>' +
-              '<button type="button" data-del="' + AppCore.escapeHtml(r.JurusanID) + '" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>' : '<span class="text-xs text-slate-400">Read-only</span>') +
+              (isAdmin ? '<button type="button" data-edit="' + AppCore.escapeHtml(r.JurusanID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Jurusan" aria-label="Edit Jurusan">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.JurusanID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Jurusan" aria-label="Hapus Jurusan">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' : '<span class="text-xs text-slate-400">Read-only</span>') +
             '</td>' +
           '</tr>';
         }).join('');

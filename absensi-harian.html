@@ -135,7 +135,19 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             selK.innerHTML = html;
-            if (user.waliKelas) selK.value = user.waliKelas;
+            var urlP = new URLSearchParams(window.location.search);
+            var qTanggal = urlP.get('tanggal');
+            var qKelas = urlP.get('kelas');
+            if (qTanggal) document.getElementById('inp-tanggal').value = qTanggal;
+
+            if (user.role === 'Wali Kelas' && user.waliKelas) {
+              selK.value = user.waliKelas;
+              selK.disabled = true;
+            } else if (qKelas) {
+              selK.value = qKelas;
+            } else if (user.waliKelas) {
+              selK.value = user.waliKelas;
+            }
 
             waliCombo.setItems(teachersList.map(function (t) {
               return { value: t.NamaGuru, label: t.NamaGuru, sub: t.WaliKelas || t.Jabatan || '' };

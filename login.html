@@ -75,26 +75,7 @@
             </div>
             <button type="submit" id="btn-login" class="w-full flat-btn flat-btn-primary py-2.5 text-sm">Masuk ke Dashboard</button>
           </form>
-
-          <div class="border-t border-slate-100 pt-3">
-            <button type="button" id="btn-toggle-api" class="text-xs font-semibold text-teal-700 hover:underline">Konfigurasi URL Backend Apps Script (/exec)</button>
-            <div id="api-collapse" class="morph-collapse">
-              <div class="pt-3 space-y-2">
-                <label class="flat-label text-xs" for="inp-exec-url">URL Web App Apps Script (/exec)</label>
-                <input id="inp-exec-url" type="url" class="flat-input text-xs font-mono-code" placeholder="https://script.google.com/macros/s/.../exec">
-                <div class="flex gap-2">
-                  <button type="button" id="btn-save-url" class="flat-btn flat-btn-soft text-xs py-1.5 flex-1">Simpan &amp; Uji Koneksi</button>
-                  <button type="button" id="btn-setup-sheets" class="flat-btn flat-btn-secondary text-xs py-1.5">Init Sheet</button>
-                </div>
-                <p id="api-test-result" class="text-[11px] text-slate-500"></p>
-              </div>
-            </div>
-          </div>
         </div>
-
-        <p class="text-center text-xs text-slate-500">
-          Login awal Admin default: <code class="font-mono-code bg-white border border-slate-200 px-1.5 py-0.5 rounded">admin</code> / <code class="font-mono-code bg-white border border-slate-200 px-1.5 py-0.5 rounded">Admin@2026</code>
-        </p>
       </div>
     </div>
   </main>
@@ -145,45 +126,6 @@
         logo.src = AppCore.getDriveThumbUrl(cfg.DEFAULT_LOGO_ID);
         logo.classList.remove('hidden');
       }
-
-      document.getElementById('inp-exec-url').value = AppCore.getActiveWebAppUrl();
-
-      document.getElementById('btn-toggle-api').addEventListener('click', function () {
-        document.getElementById('api-collapse').classList.toggle('open');
-      });
-
-      document.getElementById('btn-save-url').addEventListener('click', async function () {
-        var url = document.getElementById('inp-exec-url').value.trim();
-        var resEl = document.getElementById('api-test-result');
-        if (url && !AppCore.setWebAppUrlOverride(url)) {
-          resEl.textContent = 'Format URL harus berakhiran /exec dari script.google.com.';
-          return;
-        }
-        if (!url) AppCore.setWebAppUrlOverride('');
-        resEl.textContent = 'Menguji koneksi ke backend...';
-        try {
-          var h = await AppCore.apiCall('health', {}, { method: 'GET' });
-          if (h && h.ok) {
-            resEl.textContent = 'Terhubung! Versi data: ' + h.version;
-            AppCore.showToast('Koneksi backend berhasil.', 'success');
-          } else {
-            resEl.textContent = 'Respon error: ' + (h && h.error);
-          }
-        } catch (err) {
-          resEl.textContent = 'Gagal terhubung: ' + err.message;
-        }
-      });
-
-      document.getElementById('btn-setup-sheets').addEventListener('click', async function () {
-        var resEl = document.getElementById('api-test-result');
-        resEl.textContent = 'Menginisialisasi struktur sheet...';
-        try {
-          var r = await AppCore.apiCall('setupSheets', {});
-          resEl.textContent = r.ok ? (r.message + ' (' + r.totalSheets + ' sheet)') : r.error;
-        } catch (err) {
-          resEl.textContent = 'Gagal setup: ' + err.message;
-        }
-      });
 
       document.getElementById('login-form').addEventListener('submit', async function (e) {
         e.preventDefault();

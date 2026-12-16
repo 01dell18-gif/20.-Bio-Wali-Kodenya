@@ -32,10 +32,10 @@
           <option value="YA">Penerima KIP/KKS/PKH (YA)</option>
           <option value="TIDAK">Non-Bansos (TIDAK)</option>
         </select>
-        <div class="flex gap-2">
-          <button type="button" id="btn-copy-form-link" class="flat-btn flat-btn-soft text-xs" title="Salin tautan Form Murid untuk dibagikan ke grup WA kelas">Salin Link Form</button>
-          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs flex-1">Export PDF</button>
-          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Excel</button>
+        <div class="flex flex-wrap gap-1.5 justify-end">
+          <button type="button" id="btn-copy-form-link" class="flat-btn flat-btn-soft p-2" title="Salin Link Form Murid untuk WA" aria-label="Salin Link Form"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs px-3" title="Export Rekap PDF">PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs px-3" title="Export Excel">XLS</button>
         </div>
       </div>
     </section>
@@ -82,6 +82,44 @@
     </div>
   </div>
 
+  <!-- Modal Edit Biodata (Admin / Wali / BK) -->
+  <div id="modal-edit-bio" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">Edit Cepat Biodata Murid</h3>
+        <button type="button" id="btn-close-edit-bio" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="edit-bio-form" class="space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="eb-BiodataID">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="flat-label" for="eb-NamaLengkap">Nama Lengkap *</label><input id="eb-NamaLengkap" type="text" required class="flat-input"></div>
+          <div><label class="flat-label" for="eb-NamaPanggilan">Nama Panggilan</label><input id="eb-NamaPanggilan" type="text" class="flat-input"></div>
+          <div><label class="flat-label" for="eb-NISN">NISN (10 digit)</label><input id="eb-NISN" type="text" class="flat-input font-mono-code"></div>
+          <div><label class="flat-label" for="eb-NIS">NIS</label><input id="eb-NIS" type="text" class="flat-input font-mono-code"></div>
+          <div><label class="flat-label" for="eb-NIK">NIK</label><input id="eb-NIK" type="text" class="flat-input font-mono-code"></div>
+          <div><label class="flat-label" for="eb-NoWA">No. WhatsApp</label><input id="eb-NoWA" type="text" class="flat-input font-mono-code"></div>
+          <div><label class="flat-label" for="eb-JenisKelamin">Jenis Kelamin</label>
+            <select id="eb-JenisKelamin" class="flat-select"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
+          </div>
+          <div><label class="flat-label" for="eb-Status">Status Biodata</label>
+            <select id="eb-Status" class="flat-select"><option value="FINAL">FINAL</option><option value="DRAF">DRAF</option></select>
+          </div>
+        </div>
+        <div><label class="flat-label" for="eb-AlamatLengkap">Alamat Lengkap</label><textarea id="eb-AlamatLengkap" rows="2" class="flat-textarea"></textarea></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="flat-label" for="eb-NamaAyah">Nama Ayah</label><input id="eb-NamaAyah" type="text" class="flat-input"></div>
+          <div><label class="flat-label" for="eb-NamaIbu">Nama Ibu</label><input id="eb-NamaIbu" type="text" class="flat-input"></div>
+          <div><label class="flat-label" for="eb-NoHPOrtu">No. HP Ortu</label><input id="eb-NoHPOrtu" type="text" class="flat-input font-mono-code"></div>
+          <div><label class="flat-label" for="eb-Jurusan">Jurusan</label><input id="eb-Jurusan" type="text" class="flat-input"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="btn-cancel-edit-bio" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+          <button type="submit" id="btn-save-edit-bio" class="flat-btn flat-btn-primary text-xs">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="assets/config.js"></script>
   <script src="assets/app-core.js"></script>
   <script src="assets/pdf-engine.js"></script>
@@ -117,8 +155,12 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             sel.innerHTML = html;
-            if (cur) sel.value = cur;
-            else if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+            if (user.role === 'Wali Kelas' && user.waliKelas) {
+              sel.value = user.waliKelas;
+              sel.disabled = true;
+            } else if (cur) {
+              sel.value = cur;
+            }
             renderTable();
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }
@@ -177,9 +219,11 @@
             : (r.Status === 'DRAF' ? '<span class="flat-badge badge-warn">DRAF</span>' : '<span class="flat-badge badge-danger">BELUM</span>');
           var bnText = r.BansosStatus === 'YA' ? (AppCore.escapeHtml(r.BansosJenis) + ' (' + AppCore.escapeHtml(r.BansosNomor) + ')') : (r.BansosStatus === 'TIDAK' ? 'TIDAK' : '-');
           var aksiHtml = r.BiodataID
-            ? '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail</button>' +
-              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">PDF</button>' +
-              (canReopen && r.Status === 'FINAL' ? '<button type="button" data-reopen="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5 border-amber-400 text-amber-800 hover:bg-amber-50">Buka Edit</button>' : '')
+            ? '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft p-1.5" title="Detail Biodata" aria-label="Detail">' + AppCore.iconSvg('eye', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Preview PDF" aria-label="PDF">' + AppCore.iconSvg('pdf', 'w-4 h-4') + '</button>' +
+              (canReopen ? '<button type="button" data-edit="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Biodata" aria-label="Edit">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' : '') +
+              (canReopen && r.Status === 'FINAL' ? '<button type="button" data-reopen="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary p-1.5 border-amber-400 text-amber-800 hover:bg-amber-50" title="Buka Edit di Form Murid" aria-label="Buka Edit">' + AppCore.iconSvg('unlock', 'w-4 h-4') + '</button>' : '') +
+              (canReopen ? '<button type="button" data-del="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Biodata" aria-label="Hapus">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' : '')
             : '<span class="text-[11px] text-slate-400">Belum diisi murid</span>';
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-4 text-slate-500">' + (idx + 1) + '</td>' +
@@ -210,7 +254,73 @@
             handleReopen(btn.getAttribute('data-reopen'));
           });
         });
+        tb.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = allRows.find(function (x) { return x.BiodataID === btn.getAttribute('data-edit'); });
+            if (r) openEditBioModal(r);
+          });
+        });
+        tb.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!confirm('Hapus data biodata murid ini (termasuk pas foto di Drive)?')) return;
+            var res = await AppCore.apiCall('deleteBiodata', { biodataId: btn.getAttribute('data-del') });
+            if (res && res.ok) { AppCore.showToast('Biodata dihapus.', 'success'); loadData(); }
+            else AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');
+          });
+        });
       }
+
+      function openEditBioModal(r) {
+        document.getElementById('eb-BiodataID').value = r.BiodataID || '';
+        document.getElementById('eb-NamaLengkap').value = r.NamaLengkap || '';
+        document.getElementById('eb-NamaPanggilan').value = r.NamaPanggilan || '';
+        document.getElementById('eb-NISN').value = AppCore.padNisn10(r.NISN || '');
+        document.getElementById('eb-NIS').value = r.NIS || '';
+        document.getElementById('eb-NIK').value = r.NIK || '';
+        document.getElementById('eb-NoWA').value = r.NoWA || '';
+        document.getElementById('eb-JenisKelamin').value = AppCore.normalizeGender(r.JenisKelamin) || 'Laki-laki';
+        document.getElementById('eb-Status').value = r.Status || 'FINAL';
+        document.getElementById('eb-AlamatLengkap').value = r.AlamatLengkap || '';
+        document.getElementById('eb-NamaAyah').value = r.NamaAyah || '';
+        document.getElementById('eb-NamaIbu').value = r.NamaIbu || '';
+        document.getElementById('eb-NoHPOrtu').value = r.NoHPOrtu || '';
+        document.getElementById('eb-Jurusan').value = r.Jurusan || '';
+        document.getElementById('modal-edit-bio').classList.add('open');
+      }
+      function closeEditBioModal() { document.getElementById('modal-edit-bio').classList.remove('open'); }
+      document.getElementById('btn-close-edit-bio').addEventListener('click', closeEditBioModal);
+      document.getElementById('btn-cancel-edit-bio').addEventListener('click', closeEditBioModal);
+
+      document.getElementById('edit-bio-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btn-save-edit-bio');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('updateBiodataAdmin', {
+            biodata: {
+              BiodataID: document.getElementById('eb-BiodataID').value,
+              NamaLengkap: document.getElementById('eb-NamaLengkap').value.trim(),
+              NamaPanggilan: document.getElementById('eb-NamaPanggilan').value.trim(),
+              NISN: AppCore.padNisn10(document.getElementById('eb-NISN').value),
+              NIS: document.getElementById('eb-NIS').value.trim(),
+              NIK: document.getElementById('eb-NIK').value.trim(),
+              NoWA: document.getElementById('eb-NoWA').value.trim(),
+              JenisKelamin: document.getElementById('eb-JenisKelamin').value,
+              Status: document.getElementById('eb-Status').value,
+              AlamatLengkap: document.getElementById('eb-AlamatLengkap').value.trim(),
+              NamaAyah: document.getElementById('eb-NamaAyah').value.trim(),
+              NamaIbu: document.getElementById('eb-NamaIbu').value.trim(),
+              NoHPOrtu: document.getElementById('eb-NoHPOrtu').value.trim(),
+              Jurusan: document.getElementById('eb-Jurusan').value.trim()
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memperbarui biodata');
+          AppCore.showToast('Biodata diperbarui & disinkronkan ke Data Murid.', 'success');
+          closeEditBioModal();
+          loadData();
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+        finally { btn.disabled = false; }
+      });
 
       async function handleReopen(biodataId) {
         if (!biodataId) return;

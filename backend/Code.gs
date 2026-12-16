@@ -191,6 +191,8 @@ function handleApiRaw_(action, payload) {
         return getAttendanceSession(payload.token, payload);
       case 'saveAttendanceSession':
         return saveAttendanceSession(payload.token, payload);
+      case 'deleteAttendanceSession':
+        return deleteAttendanceSession(payload.token, payload);
       case 'getAttendanceRecap':
         return getAttendanceRecap(payload.token, payload);
       case 'getIncidents':
@@ -207,6 +209,8 @@ function handleApiRaw_(action, payload) {
         return getBiodataDetail(payload.token, payload);
       case 'reopenBiodata':
         return reopenBiodata(payload.token, payload);
+      case 'updateBiodataAdmin':
+        return updateBiodataAdmin(payload.token, payload);
       case 'deleteBiodata':
         return deleteBiodata(payload.token, payload);
       case 'getSettings':
@@ -335,6 +339,38 @@ function getAllKelasList_() {
     }
   });
   return Object.keys(map).sort();
+}
+
+function getLockedKelas_(user) {
+  if (user && user.role === 'Wali Kelas' && user.waliKelas) {
+    return String(user.waliKelas).trim();
+  }
+  return '';
+}
+
+function assertKelasAllowed_(user, targetKelas) {
+  var locked = getLockedKelas_(user);
+  if (locked && targetKelas && String(targetKelas).trim() !== locked) {
+    throw new Error('FORBIDDEN: Anda hanya memiliki akses untuk kelas ' + locked + '.');
+  }
+}
+
+function trashDriveFilesFromBuktiJson_(buktiJson) {
+  if (!buktiJson) return;
+  try {
+    var arr = typeof buktiJson === 'string' ? JSON.parse(buktiJson) : buktiJson;
+    if (!Array.isArray(arr)) return;
+    var settings = getSettingsMap_();
+    var rootFolderId = settings.UPLOAD_FOLDER_ID || CONFIG.UPLOAD_FOLDER_ID;
+    arr.forEach(function (item) {
+      var fid = extractDriveFileId_((item && (item.fileId || item.url)) || '');
+      if (!fid) return;
+      try {
+        var f = DriveApp.getFileById(fid);
+        if (isFileInsideUploadFolder_(f, rootFolderId, 0)) f.setTrashed(true);
+      } catch (e) {}
+    });
+  } catch (e) {}
 }
 
 function sanitizeCellForSheet_(val, isTextCol) {
@@ -1101,6 +1137,7 @@ function getAssetDataUrl(fileIdOrUrl) {
 
 function getAdminBootstrap(token) {
   var user = requireAuth_(token);
+  var lockedKelas = getLockedKelas_(user);
   var settings = getSettingsMap_();
   var students = readSheetCached_(SHEETS.MURID);
   var teachers = readSheetCached_(SHEETS.GURU);
@@ -1109,9 +1146,21 @@ function getAdminBootstrap(token) {
   var absRows = readSheetRows_(SHEETS.ABSENSI);
   var incidents = readSheetCached_(SHEETS.KEJADIAN);
 
+  if (lockedKelas) {
+    students = students.filter(function (s) { return s.Kelas === lockedKelas; });
+    biodata = biodata.filter(function (b) { return b.Kelas === lockedKelas; });
+    absBukti = absBukti.filter(function (a) { return a.Kelas === lockedKelas; });
+    absRows = absRows.filter(function (r) { return r.Kelas === lockedKelas; });
+    incidents = incidents.filter(function (i) { return i.Kelas === lockedKelas; });
+  }
+
   var classMap = {};
-  students.forEach(function (s) { if (s.Kelas) classMap[s.Kelas] = true; });
-  teachers.forEach(function (t) { if (t.WaliKelas) classMap[t.WaliKelas] = true; });
+  if (lockedKelas) {
+    classMap[lockedKelas] = true;
+  } else {
+    students.forEach(function (s) { if (s.Kelas) classMap[s.Kelas] = true; });
+    teachers.forEach(function (t) { if (t.WaliKelas) classMap[t.WaliKelas] = true; });
+  }
   var kelasList = Object.keys(classMap).sort();
 
   var bioFinal = 0;
@@ -1186,16 +1235,18 @@ function getAdminBootstrap(token) {
 /* ==================== CRUD DATA MURID & GURU ==================== */
 
 function getStudents(token, params) {
-  requireAuth_(token);
+  var user = requireAuth_(token);
+  var lockedKelas = getLockedKelas_(user);
   var rows = readSheetCached_(SHEETS.MURID).map(function (r) {
     var obj = stripRowMeta_(r);
     obj.NISN = padNisn10_(obj.NISN);
     obj.JenisKelamin = normalizeGender_(obj.JenisKelamin);
     return obj;
   });
-  var kelasList = getAllKelasList_();
-  if (params && params.kelas) {
-    rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
+  var kelasList = lockedKelas ? [lockedKelas] : getAllKelasList_();
+  var targetKelas = lockedKelas || (params && params.kelas);
+  if (targetKelas) {
+    rows = rows.filter(function (r) { return r.Kelas === targetKelas; });
   }
   return { ok: true, version: getDataVersion_(), kelasList: kelasList, rows: rows };
 }
@@ -1445,9 +1496,9 @@ function makeSessionKey_(tanggal, kelas, semester, tahunAjaran) {
 }
 
 function getAttendanceSession(token, params) {
-  requireAuth_(token);
+  var user = requireAuth_(token);
   var tanggal = String(params.tanggal || todayYmd_()).trim();
-  var kelas = String(params.kelas || '').trim();
+  var kelas = getLockedKelas_(user) || String(params.kelas || '').trim();
   var settings = getSettingsMap_();
   var semester = String(params.semester || settings.SEMESTER_AKTIF || 'Genap').trim();
   var tahun = String(params.tahunAjaran || settings.TAHUN_AJARAN_AKTIF || '2025/2026').trim();
@@ -1503,6 +1554,7 @@ function saveAttendanceSession(token, payload) {
   var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
   var tanggal = String(payload.tanggal || '').trim();
   var kelas = String(payload.kelas || '').trim();
+  assertKelasAllowed_(user, kelas);
   var waliKelas = String(payload.waliKelas || '').trim();
   var semester = String(payload.semester || '').trim();
   var tahun = String(payload.tahunAjaran || '').trim();
@@ -1590,9 +1642,38 @@ function saveAttendanceSession(token, payload) {
   });
 }
 
+function deleteAttendanceSession(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var sesiKey = String(payload.sesiKey || '').trim();
+  if (!sesiKey) return { ok: false, error: 'SesiKey wajib diisi.' };
+  return withScriptLock_(function () {
+    var ss = getSpreadsheet_();
+    var shAbs = ensureSheet_(ss, SHEETS.ABSENSI);
+    var shBukti = ensureSheet_(ss, SHEETS.ABSENSI_BUKTI);
+    var buktiRows = readSheetRows_(SHEETS.ABSENSI_BUKTI);
+    for (var j = buktiRows.length - 1; j >= 0; j--) {
+      if (buktiRows[j].SesiKey === sesiKey) {
+        assertKelasAllowed_(user, buktiRows[j].Kelas);
+        trashDriveFilesFromBuktiJson_(buktiRows[j].BuktiJson);
+        shBukti.deleteRow(buktiRows[j]._rowIndex);
+      }
+    }
+    var absRows = readSheetRows_(SHEETS.ABSENSI);
+    for (var i = absRows.length - 1; i >= 0; i--) {
+      if (absRows[i].SesiKey === sesiKey) {
+        assertKelasAllowed_(user, absRows[i].Kelas);
+        shAbs.deleteRow(absRows[i]._rowIndex);
+      }
+    }
+    bumpDataVersion_();
+    return { ok: true };
+  });
+}
+
 function getAttendanceRecap(token, params) {
-  requireAuth_(token);
-  var kelas = String(params.kelas || '').trim();
+  var user = requireAuth_(token);
+  var lockedKelas = getLockedKelas_(user);
+  var kelas = lockedKelas || String(params.kelas || '').trim();
   var semester = String(params.semester || '').trim();
   var tahun = String(params.tahunAjaran || '').trim();
   var startDate = String(params.startDate || '').trim();
@@ -1642,7 +1723,7 @@ function getAttendanceRecap(token, params) {
 
   return {
     ok: true,
-    kelasList: getAllKelasList_(),
+    kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(),
     studentSummary: studentSummary,
     sessions: sessions.sort(function (a, b) { return String(b.Tanggal).localeCompare(String(a.Tanggal)); }),
     details: details
@@ -1652,10 +1733,14 @@ function getAttendanceRecap(token, params) {
 /* ==================== KEJADIAN & BIMBINGAN ==================== */
 
 function getIncidents(token, params) {
-  requireAuth_(token);
+  var user = requireAuth_(token);
+  var lockedKelas = getLockedKelas_(user);
   var rows = readSheetCached_(SHEETS.KEJADIAN).map(stripRowMeta_);
+  if (lockedKelas) {
+    rows = rows.filter(function (r) { return r.Kelas === lockedKelas; });
+  }
   if (params) {
-    if (params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
+    if (!lockedKelas && params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
     if (params.semester) rows = rows.filter(function (r) { return r.Semester === params.semester; });
     if (params.tahunAjaran) rows = rows.filter(function (r) { return r.TahunAjaran === params.tahunAjaran; });
     if (params.penanganan) rows = rows.filter(function (r) { return r.Penanganan === params.penanganan; });
@@ -1663,7 +1748,7 @@ function getIncidents(token, params) {
     if (params.endDate) rows = rows.filter(function (r) { return r.Tanggal <= params.endDate; });
   }
   rows.sort(function (a, b) { return String(b.Tanggal + b.CreatedAt).localeCompare(String(a.Tanggal + a.CreatedAt)); });
-  return { ok: true, kelasList: getAllKelasList_(), rows: rows };
+  return { ok: true, kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(), rows: rows };
 }
 
 function saveIncident(token, payload) {
@@ -1672,6 +1757,7 @@ function saveIncident(token, payload) {
   if (!d.Tanggal || !d.Kelas || !d.UraianMasalah) {
     return { ok: false, error: 'Tanggal, Kelas, dan Uraian Masalah wajib diisi.' };
   }
+  assertKelasAllowed_(user, d.Kelas);
 
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.KEJADIAN);
@@ -1740,13 +1826,15 @@ function updateIncidentStatus(token, payload) {
 }
 
 function deleteIncident(token, payload) {
-  requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
   var id = payload.kejadianId;
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.KEJADIAN);
     var sh = ensureSheet_(getSpreadsheet_(), SHEETS.KEJADIAN);
     for (var i = rows.length - 1; i >= 0; i--) {
       if (rows[i].KejadianID === id) {
+        assertKelasAllowed_(user, rows[i].Kelas);
+        trashDriveFilesFromBuktiJson_(rows[i].BuktiJson);
         sh.deleteRow(rows[i]._rowIndex);
         bumpDataVersion_();
         return { ok: true };
@@ -1759,19 +1847,25 @@ function deleteIncident(token, payload) {
 /* ==================== REKAP BIODATA ==================== */
 
 function getBiodataList(token, params) {
-  requireAuth_(token);
+  var user = requireAuth_(token);
+  var lockedKelas = getLockedKelas_(user);
   var rows = readSheetCached_(SHEETS.BIODATA).map(function (r) {
     var obj = stripRowMeta_(r);
     obj.NISN = padNisn10_(obj.NISN);
     return obj;
   });
+  if (lockedKelas) {
+    rows = rows.filter(function (r) { return r.Kelas === lockedKelas; });
+  }
   if (params) {
-    if (params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
+    if (!lockedKelas && params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
     if (params.status) rows = rows.filter(function (r) { return r.Status === params.status; });
     if (params.bansos) rows = rows.filter(function (r) { return r.BansosStatus === params.bansos; });
   }
   var students = readSheetCached_(SHEETS.MURID).filter(function (s) {
-    return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+    if (String(s.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF') return false;
+    if (lockedKelas && s.Kelas !== lockedKelas) return false;
+    return true;
   }).map(function (s) {
     return {
       MuridID: s.MuridID,
@@ -1782,7 +1876,7 @@ function getBiodataList(token, params) {
       Kelas: s.Kelas
     };
   });
-  return { ok: true, kelasList: getAllKelasList_(), allStudents: students, rows: rows };
+  return { ok: true, kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(), allStudents: students, rows: rows };
 }
 
 function getBiodataDetail(token, params) {
@@ -1797,7 +1891,7 @@ function getBiodataDetail(token, params) {
 }
 
 function reopenBiodata(token, payload) {
-  requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
   var biodataId = String(payload.biodataId || '').trim();
   var muridId = String(payload.muridId || '').trim();
   if (!biodataId && !muridId) return { ok: false, error: 'BiodataID atau MuridID wajib diisi.' };
@@ -1806,6 +1900,7 @@ function reopenBiodata(token, payload) {
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if ((biodataId && r.BiodataID === biodataId) || (muridId && r.MuridID === muridId)) {
+        assertKelasAllowed_(user, r.Kelas);
         r.Status = 'DRAF';
         r.KodeDraf = r.KodeDraf || generateRandomCode_(6);
         r.UpdatedAt = nowIso_();
@@ -1824,14 +1919,62 @@ function reopenBiodata(token, payload) {
   });
 }
 
+function updateBiodataAdmin(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
+  var d = payload.biodata || payload;
+  var id = String(d.BiodataID || '').trim();
+  if (!id) return { ok: false, error: 'BiodataID wajib diisi.' };
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.BIODATA);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].BiodataID === id) {
+        var existing = rows[i];
+        assertKelasAllowed_(user, existing.Kelas);
+        var now = nowIso_();
+        var record = stripRowMeta_(existing);
+        Object.keys(d).forEach(function (k) {
+          if (HEADERS.Biodata_Murid.indexOf(k) !== -1 && d[k] !== undefined) {
+            record[k] = d[k];
+          }
+        });
+        record.NISN = padNisn10_(record.NISN);
+        record.JenisKelamin = normalizeGender_(record.JenisKelamin);
+        record.UpdatedAt = now;
+        updateSheetRow_(SHEETS.BIODATA, existing._rowIndex, record);
+
+        var student = findStudentRecord_(record.MuridID, record.Kelas, record.NamaLengkap);
+        if (student) {
+          updateSheetRow_(SHEETS.MURID, student._rowIndex, {
+            MuridID: student.MuridID,
+            NISN: record.NISN || padNisn10_(student.NISN),
+            NIS: record.NIS || student.NIS || '',
+            Nama: record.NamaLengkap || student.Nama,
+            JenisKelamin: record.JenisKelamin || student.JenisKelamin,
+            Kelas: record.Kelas || student.Kelas,
+            StatusAktif: student.StatusAktif || 'AKTIF',
+            UpdatedAt: now
+          });
+        }
+        bumpDataVersion_();
+        return { ok: true, biodata: record };
+      }
+    }
+    return { ok: false, error: 'Biodata tidak ditemukan.' };
+  });
+}
+
 function deleteBiodata(token, payload) {
-  requireRole_(token, ['Admin']);
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
   var id = payload.biodataId;
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.BIODATA);
     var sh = ensureSheet_(getSpreadsheet_(), SHEETS.BIODATA);
     for (var i = rows.length - 1; i >= 0; i--) {
       if (rows[i].BiodataID === id) {
+        assertKelasAllowed_(user, rows[i].Kelas);
+        if (rows[i].PasFotoFileId || rows[i].PasFotoUrl) {
+          trashDriveFilesFromBuktiJson_([{ fileId: rows[i].PasFotoFileId, url: rows[i].PasFotoUrl }]);
+        }
         sh.deleteRow(rows[i]._rowIndex);
         bumpDataVersion_();
         return { ok: true };

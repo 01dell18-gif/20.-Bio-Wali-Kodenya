@@ -118,8 +118,12 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             sel.innerHTML = html;
-            if (cur) sel.value = cur;
-            else if (user.role === 'Wali Kelas' && user.waliKelas) sel.value = user.waliKelas;
+            if (user.role === 'Wali Kelas' && user.waliKelas) {
+              sel.value = user.waliKelas;
+              sel.disabled = true;
+            } else if (cur) {
+              sel.value = cur;
+            }
             renderTable();
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }
@@ -160,8 +164,10 @@
             '<td class="py-2.5 px-4 text-xs">' + AppCore.escapeHtml((r.KonteksLokasi || '-') + ' / ' + (r.KategoriMasalah || '-')) + '</td>' +
             '<td class="py-2.5 px-4 max-w-xs truncate">' + AppCore.escapeHtml(r.UraianMasalah) + '</td>' +
             '<td class="py-2.5 px-4">' + badge + '</td>' +
-            '<td class="py-2.5 px-4 text-right whitespace-nowrap">' +
-              '<button type="button" data-det="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail &amp; Bukti</button>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-det="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-soft p-1.5" title="Detail &amp; Bukti" aria-label="Detail &amp; Bukti">' + AppCore.iconSvg('eye', 'w-4 h-4') + '</button>' +
+              '<a href="kejadian-bimbingan.html?edit=' + encodeURIComponent(r.KejadianID) + '" class="flat-btn flat-btn-secondary p-1.5 no-underline inline-flex" title="Edit Kejadian" aria-label="Edit Kejadian">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</a>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.KejadianID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Kejadian" aria-label="Hapus Kejadian">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
             '</td>' +
           '</tr>';
         }).join('');
@@ -170,6 +176,14 @@
           btn.addEventListener('click', function () {
             var r = allRows.find(function (x) { return x.KejadianID === btn.getAttribute('data-det'); });
             if (r) openDetail(r);
+          });
+        });
+        tb.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!confirm('Hapus catatan kejadian ini (termasuk bukti di Drive)?')) return;
+            var res = await AppCore.apiCall('deleteIncident', { kejadianId: btn.getAttribute('data-del') });
+            if (res && res.ok) { AppCore.showToast('Catatan kejadian dihapus.', 'success'); loadData(); }
+            else AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');
           });
         });
       }

@@ -12,9 +12,9 @@ Aplikasi web dual-host (GitHub Pages / Google Sites / Google Apps Script) berbas
 - `data-jurusan.html` — Grup Database: Data Jurusan / Kompetensi Keahlian
 - `absensi-harian.html` — Grup Input Wali: Absensi Harian (default Hadir + 1-ketuk H/S/I/A, ComboBox Konteks, bukti foto switch URL Drive / Upload >1 + hapus Drive)
 - `kejadian-bimbingan.html` — Grup Input Wali: Kejadian / Bimbingan (ComboBox Lokasi/Kategori, penanganan Belum/Berlanjut/Sudah, bukti foto switch URL Drive / Upload >1 + hapus Drive)
-- `rekap-biodata.html` — Grup Hasil Data: Rekap Biodata Murid + Buka Edit + Preview PDF tab baru & Excel
-- `rekap-absensi.html` — Grup Hasil Data: Rekap Absen + Galeri Bukti + Preview PDF tab baru & Excel
-- `rekap-kejadian.html` — Grup Hasil Data: Rekap Kejadian / Bimbingan + Preview PDF tab baru & Excel
+- `rekap-biodata.html` — Grup Hasil Data: Rekap Biodata Murid + Aksi Ikon (Detail, PDF, Edit, Buka Edit, Hapus) & Excel
+- `rekap-absensi.html` — Grup Hasil Data: Rekap Absen + Galeri Bukti + Aksi Ikon (Edit & Hapus Sesi) + Preview PDF tab baru & Excel
+- `rekap-kejadian.html` — Grup Hasil Data: Rekap Kejadian / Bimbingan + Aksi Ikon (Detail, Edit, Hapus) + Preview PDF tab baru & Excel
 - `pengaturan-sistem.html` — Grup Pengaturan: Pengaturan Sistem + Preview & Toggle URL/Upload Logo & Kop Surat (Khusus Admin)
 - `profil.html` — Grup Pengaturan: Profil Pengguna
 - `manajemen-pengguna.html` — Grup Pengaturan: Manajemen Pengguna + ComboBox Data Guru (Khusus Admin)
