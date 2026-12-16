@@ -2,13 +2,13 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.7.0',
+  APP_VERSION: 'v2.7.1',
   VERSION_DATE: '16 Des 2026',
   VERSION_NOTES: [
+    'Rekap Absen: Tab baru Laporan Per Hari (tabel hadir/tidak hadir, ekspor PDF khusus harian, popup Edit absensi & bukti foto, serta Hapus sesi beserta file Drive)',
+    'Export PDF Rekap Absen & Rekap Kejadian / Bimbingan kini menyertakan lampiran gambar file bukti foto',
     'Keamanan Login: Konfigurasi URL Backend (/exec) disembunyikan dari halaman Login & hanya ada di Pengaturan Sistem (Admin)',
-    'Kunci Kelas Guru: Role Wali Kelas otomatis terkunci di kelas binaannya pada seluruh menu & backend API',
-    'Menu Hasil Data (Rekap Biodata, Rekap Absen, Rekap Kejadian) dilengkapi aksi Edit & Hapus penuh',
-    'Seluruh tombol aksi pada tabel & daftar kini tampil ringkas menggunakan ikon'
+    'Kunci Kelas Guru: Role Wali Kelas otomatis terkunci di kelas binaannya pada seluruh menu & backend API'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

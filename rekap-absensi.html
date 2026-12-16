@@ -56,6 +56,7 @@
       <div id="recap-tabs" class="morph-pill-group">
         <div class="morph-pill-indicator"></div>
         <button type="button" class="morph-pill-btn active" data-val="summary">Rekap Per Murid (H/S/I/A)</button>
+        <button type="button" class="morph-pill-btn" data-val="daily">Laporan Per Hari</button>
         <button type="button" class="morph-pill-btn" data-val="sessions">Riwayat Harian &amp; Bukti Foto</button>
       </div>
     </div>
@@ -84,10 +85,108 @@
       </div>
     </section>
 
-    <!-- Panel 2: Riwayat Sesi & Bukti -->
+    <!-- Panel 2: Laporan Per Hari -->
+    <section id="panel-daily" class="hidden space-y-3 morph-panel">
+      <div class="flat-card overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Dokumen &amp; Tabel Laporan Absensi Per Hari (<span id="daily-count">0</span>)</h3>
+            <p class="text-[11px] text-slate-500">Ringkasan jumlah murid hadir dan tidak hadir per hari, lengkap dengan ekspor PDF khusus, edit popup, serta hapus sesi &amp; bukti Drive.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="py-2.5 px-3">No</th>
+                <th class="py-2.5 px-3">Tanggal</th>
+                <th class="py-2.5 px-3">Kelas &amp; Wali</th>
+                <th class="py-2.5 px-3">Konteks</th>
+                <th class="py-2.5 px-3 text-center">Hadir</th>
+                <th class="py-2.5 px-3 text-center">Tidak Hadir (S/I/A)</th>
+                <th class="py-2.5 px-3 text-center">Total</th>
+                <th class="py-2.5 px-3">Bukti Foto</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="daily-body" class="divide-y divide-slate-100">
+              <tr><td colspan="9" class="py-6 text-center text-slate-400">Memuat laporan harian...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: Riwayat Sesi & Bukti -->
     <section id="panel-sessions" class="hidden space-y-3 morph-panel">
       <div id="sessions-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </section>
+  </div>
+
+  <!-- Modal Edit Sesi Absensi Harian -->
+  <div id="modal-edit-session" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal max-w-4xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="edit-sesi-title" class="text-base sm:text-lg font-bold text-slate-900">Edit Absensi &amp; Bukti Harian</h3>
+          <p id="edit-sesi-sub" class="text-xs text-slate-500">-</p>
+        </div>
+        <button type="button" id="btn-close-edit-sesi" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="flat-label text-xs" for="edit-wali">Wali Kelas</label>
+          <input id="edit-wali" type="text" class="flat-input text-xs">
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="edit-konteks">Konteks Kegiatan</label>
+          <input id="edit-konteks" type="text" class="flat-input text-xs" placeholder="KBM Sekolah">
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="edit-semester">Semester</label>
+          <select id="edit-semester" class="flat-select text-xs">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="edit-tahun">Tahun Ajaran</label>
+          <input id="edit-tahun" type="text" class="flat-input text-xs font-mono-code">
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between flex-wrap gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="flat-badge badge-ok">H: <span id="edit-cnt-Hadir">0</span></span>
+          <span class="flat-badge badge-info">S: <span id="edit-cnt-Sakit">0</span></span>
+          <span class="flat-badge badge-warn">I: <span id="edit-cnt-Ijin">0</span></span>
+          <span class="flat-badge badge-danger">A: <span id="edit-cnt-Alpa">0</span></span>
+        </div>
+        <button type="button" id="btn-edit-all-hadir" class="flat-btn flat-btn-soft text-xs py-1">Set Semua Hadir</button>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
+            <tr>
+              <th class="py-2 px-3">No</th>
+              <th class="py-2 px-3">Nama Murid</th>
+              <th class="py-2 px-3">Status</th>
+              <th class="py-2 px-3">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody id="edit-absensi-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <div id="evidence-edit-absensi" class="pt-1"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-cancel-edit-sesi" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+        <button type="button" id="btn-save-edit-sesi" class="flat-btn flat-btn-primary text-xs">Simpan Perubahan</button>
+      </div>
+    </div>
   </div>
 
   <script src="assets/config.js"></script>
@@ -105,10 +204,14 @@
 
       var settings = AppCore.getCachedSettings();
       document.getElementById('fil-tahun').value = settings.TAHUN_AJARAN_AKTIF || '';
-      var recapData = { studentSummary: [], sessions: [] };
+      var recapData = { studentSummary: [], sessions: [], details: [] };
+      var editEvidenceMgr = AppCore.createEvidenceManager('evidence-edit-absensi', 'Absensi');
+      var activeEditSession = null;
+      var activeEditRows = [];
 
       AppCore.initMorphPills(document.getElementById('recap-tabs'), function (val) {
         document.getElementById('panel-summary').classList.toggle('hidden', val !== 'summary');
+        document.getElementById('panel-daily').classList.toggle('hidden', val !== 'daily');
         document.getElementById('panel-sessions').classList.toggle('hidden', val !== 'sessions');
       });
 
@@ -142,6 +245,7 @@
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat rekap');
           recapData = res;
           renderSummary();
+          renderDaily();
           renderSessions();
         } catch (err) { AppCore.showToast(err.message, 'error'); }
       }
@@ -169,6 +273,212 @@
         }).join('');
       }
 
+      function renderDaily() {
+        var list = recapData.sessions || [];
+        document.getElementById('daily-count').textContent = list.length;
+        var tb = document.getElementById('daily-body');
+        if (!list.length) {
+          tb.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada laporan harian pada filter ini.</td></tr>';
+          return;
+        }
+        tb.innerHTML = list.map(function (s, idx) {
+          var h = Number(s.TotalHadir) || 0;
+          var sk = Number(s.TotalSakit) || 0;
+          var ij = Number(s.TotalIjin) || 0;
+          var al = Number(s.TotalAlpa) || 0;
+          var tdk = sk + ij + al;
+          var tot = h + tdk;
+          var bukti = [];
+          try { bukti = JSON.parse(s.BuktiJson || '[]'); } catch (e) {}
+          var buktiCell = bukti.length
+            ? '<div class="flex items-center gap-1">' +
+                bukti.slice(0, 2).map(function (b) {
+                  var u = b.url || '#';
+                  var th = b.thumbnailUrl || AppCore.getDriveThumbUrl(u);
+                  return '<a href="' + AppCore.escapeHtml(u) + '" target="_blank" rel="noopener" class="block w-8 h-8 rounded border border-slate-200 overflow-hidden bg-slate-50" title="Lihat Bukti"><img src="' + AppCore.escapeHtml(th) + '" alt="Bukti" class="w-8 h-8 object-cover" onerror="this.style.display=\'none\'"></a>';
+                }).join('') +
+                '<span class="text-[11px] font-semibold text-teal-700">' + bukti.length + ' foto</span>' +
+              '</div>'
+            : '<span class="text-[11px] text-slate-400">-</span>';
+
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-3 text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap font-semibold text-slate-900">' + AppCore.escapeHtml(AppCore.formatDateId(s.Tanggal)) + '</td>' +
+            '<td class="py-2.5 px-3"><span class="flat-badge badge-info">' + AppCore.escapeHtml(s.Kelas) + '</span><div class="text-[11px] text-slate-500 mt-0.5">' + AppCore.escapeHtml(s.WaliKelas || '-') + '</div></td>' +
+            '<td class="py-2.5 px-3 text-xs">' + AppCore.escapeHtml(s.KonteksKegiatan || 'KBM Sekolah') + '<div class="text-[10px] text-slate-400">' + AppCore.escapeHtml((s.Semester || '') + ' ' + (s.TahunAjaran || '')) + '</div></td>' +
+            '<td class="py-2.5 px-3 text-center"><span class="flat-badge badge-ok">' + h + '</span></td>' +
+            '<td class="py-2.5 px-3 text-center">' +
+              '<span class="font-bold text-rose-600">' + tdk + '</span>' +
+              '<div class="text-[10px] text-slate-500">S:' + sk + ' · I:' + ij + ' · A:' + al + '</div>' +
+            '</td>' +
+            '<td class="py-2.5 px-3 text-center font-bold text-slate-700">' + tot + '</td>' +
+            '<td class="py-2.5 px-3">' + buktiCell + '</td>' +
+            '<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-daily-pdf="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-soft p-1.5" title="Ekspor PDF Laporan Harian" aria-label="PDF Harian">' + AppCore.iconSvg('download', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-daily-edit="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Absen &amp; Bukti Hari Ini" aria-label="Edit Harian">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-daily-del="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Semua Absen &amp; Bukti Drive Hari Ini" aria-label="Hapus Harian">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-daily-pdf]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var key = btn.getAttribute('data-daily-pdf');
+            var s = (recapData.sessions || []).find(function (x) { return x.SesiKey === key; });
+            if (!s) return;
+            var det = (recapData.details || []).filter(function (d) {
+              return d.SesiKey === key || (String(d.Tanggal).slice(0, 10) === String(s.Tanggal).slice(0, 10) && d.Kelas === s.Kelas);
+            });
+            PdfEngine.generateDailyAttendancePdf(s, det, settings);
+          });
+        });
+        tb.querySelectorAll('[data-daily-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openEditSessionModal(btn.getAttribute('data-daily-edit'));
+          });
+        });
+        tb.querySelectorAll('[data-daily-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            deleteSessionByKey(btn.getAttribute('data-daily-del'));
+          });
+        });
+      }
+
+      async function deleteSessionByKey(sesiKey) {
+        if (!confirm('Hapus SELURUH data absensi dan file bukti foto di Drive untuk hari ini?')) return;
+        var res = await AppCore.apiCall('deleteAttendanceSession', { sesiKey: sesiKey });
+        if (res && res.ok) {
+          AppCore.showToast('Data absensi & bukti foto di Drive berhasil dihapus.', 'success');
+          loadRecap();
+        } else {
+          AppCore.showToast((res && res.error) || 'Gagal menghapus sesi', 'error');
+        }
+      }
+
+      async function openEditSessionModal(sesiKey) {
+        var s = (recapData.sessions || []).find(function (x) { return x.SesiKey === sesiKey; });
+        if (!s) return;
+        activeEditSession = s;
+        document.getElementById('edit-sesi-title').textContent = 'Edit Absensi · ' + s.Kelas;
+        document.getElementById('edit-sesi-sub').textContent = AppCore.formatDateId(s.Tanggal) + ' · Sesi ' + s.SesiKey;
+        document.getElementById('edit-wali').value = s.WaliKelas || '';
+        document.getElementById('edit-konteks').value = s.KonteksKegiatan || 'KBM Sekolah';
+        document.getElementById('edit-semester').value = s.Semester || 'Genap';
+        document.getElementById('edit-tahun').value = s.TahunAjaran || '';
+
+        var bList = [];
+        try { bList = JSON.parse(s.BuktiJson || '[]'); } catch (e) {}
+        editEvidenceMgr.setValue(s.BuktiMode || 'URL', bList);
+
+        document.getElementById('edit-absensi-body').innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">Memuat daftar murid...</td></tr>';
+        document.getElementById('modal-edit-session').classList.add('open');
+
+        try {
+          var res = await AppCore.apiCall('getAttendanceSession', {
+            tanggal: String(s.Tanggal).slice(0, 10),
+            kelas: s.Kelas,
+            semester: s.Semester,
+            tahunAjaran: s.TahunAjaran
+          });
+          if (res && res.ok && res.rows) {
+            activeEditRows = res.rows;
+          } else {
+            activeEditRows = (recapData.details || []).filter(function (d) { return d.SesiKey === sesiKey; }).map(function (d) {
+              return { MuridID: d.MuridID, NISN: d.NISN, NIS: d.NIS, Nama: d.NamaMurid, Status: d.Status, Keterangan: d.Keterangan || '' };
+            });
+          }
+          renderEditSessionTable();
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
+      }
+
+      function renderEditSessionTable() {
+        var tb = document.getElementById('edit-absensi-body');
+        if (!activeEditRows.length) {
+          tb.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">Tidak ada data murid.</td></tr>';
+          updateEditCounters();
+          return;
+        }
+        tb.innerHTML = activeEditRows.map(function (r, idx) {
+          return '<tr>' +
+            '<td class="py-2 px-3 text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="py-2 px-3 font-semibold text-slate-900">' + AppCore.escapeHtml(r.Nama || r.NamaMurid) + '</td>' +
+            '<td class="py-2 px-3">' +
+              '<div class="flex items-center gap-1">' +
+                ['Hadir', 'Sakit', 'Ijin', 'Alpa'].map(function (opt) {
+                  var active = r.Status === opt;
+                  var cls = active ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-600 border-slate-200';
+                  return '<button type="button" data-epill="' + idx + '" data-eval="' + opt + '" class="px-2 py-0.5 rounded border text-[11px] font-bold ' + cls + '" title="' + opt + '">' + opt.charAt(0) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</td>' +
+            '<td class="py-2 px-3"><input type="text" data-eket="' + idx + '" value="' + AppCore.escapeHtml(r.Keterangan || '') + '" class="flat-input text-xs py-1" placeholder="Keterangan..."></td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-epill]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeEditRows[parseInt(btn.getAttribute('data-epill'), 10)].Status = btn.getAttribute('data-eval');
+            renderEditSessionTable();
+          });
+        });
+        tb.querySelectorAll('[data-eket]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            activeEditRows[parseInt(inp.getAttribute('data-eket'), 10)].Keterangan = inp.value;
+          });
+        });
+        updateEditCounters();
+      }
+
+      function updateEditCounters() {
+        var c = { Hadir: 0, Sakit: 0, Ijin: 0, Alpa: 0 };
+        activeEditRows.forEach(function (r) { if (c[r.Status] !== undefined) c[r.Status]++; });
+        Object.keys(c).forEach(function (k) {
+          document.getElementById('edit-cnt-' + k).textContent = c[k];
+        });
+      }
+
+      document.getElementById('btn-edit-all-hadir').addEventListener('click', function () {
+        activeEditRows.forEach(function (r) { r.Status = 'Hadir'; });
+        renderEditSessionTable();
+      });
+      document.getElementById('btn-close-edit-sesi').addEventListener('click', function () {
+        document.getElementById('modal-edit-session').classList.remove('open');
+      });
+      document.getElementById('btn-cancel-edit-sesi').addEventListener('click', function () {
+        document.getElementById('modal-edit-session').classList.remove('open');
+      });
+      document.getElementById('btn-save-edit-sesi').addEventListener('click', async function () {
+        if (!activeEditSession) return;
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          var ev = editEvidenceMgr.getValue();
+          var res = await AppCore.apiCall('saveAttendanceSession', {
+            tanggal: String(activeEditSession.Tanggal).slice(0, 10),
+            kelas: activeEditSession.Kelas,
+            waliKelas: document.getElementById('edit-wali').value.trim(),
+            semester: document.getElementById('edit-semester').value,
+            tahunAjaran: document.getElementById('edit-tahun').value.trim(),
+            konteksKegiatan: document.getElementById('edit-konteks').value.trim() || 'KBM Sekolah',
+            records: activeEditRows,
+            buktiMode: ev.mode,
+            buktiList: ev.list
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan perubahan');
+          AppCore.showToast('Perubahan absensi & bukti foto disimpan.', 'success');
+          document.getElementById('modal-edit-session').classList.remove('open');
+          loadRecap();
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Perubahan';
+        }
+      });
+
       function renderSessions() {
         var box = document.getElementById('sessions-list');
         var list = recapData.sessions || [];
@@ -195,7 +505,8 @@
               '<div class="font-bold text-sm text-slate-900">' + AppCore.escapeHtml(s.Kelas) + ' · ' + AppCore.escapeHtml(AppCore.formatDateId(s.Tanggal)) + '</div>' +
               '<div class="flex items-center gap-1">' +
                 '<span class="flat-badge badge-neutral">' + AppCore.escapeHtml(s.BuktiMode || 'URL') + '</span>' +
-                '<a href="absensi-harian.html?tanggal=' + encodeURIComponent(String(s.Tanggal).slice(0, 10)) + '&kelas=' + encodeURIComponent(s.Kelas) + '" class="flat-btn flat-btn-secondary p-1.5 no-underline" title="Edit Sesi Absensi" aria-label="Edit Sesi">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</a>' +
+                '<button type="button" data-sesi-pdf="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-soft p-1.5" title="Ekspor PDF Harian" aria-label="PDF Harian">' + AppCore.iconSvg('download', 'w-4 h-4') + '</button>' +
+                '<button type="button" data-sesi-edit="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Sesi Absensi" aria-label="Edit Sesi">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
                 '<button type="button" data-del-sesi="' + AppCore.escapeHtml(s.SesiKey) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Sesi Absensi" aria-label="Hapus Sesi">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
               '</div>' +
             '</div>' +
@@ -210,12 +521,25 @@
           '</div>';
         }).join('');
 
+        box.querySelectorAll('[data-sesi-pdf]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var key = btn.getAttribute('data-sesi-pdf');
+            var s = (recapData.sessions || []).find(function (x) { return x.SesiKey === key; });
+            if (!s) return;
+            var det = (recapData.details || []).filter(function (d) {
+              return d.SesiKey === key || (String(d.Tanggal).slice(0, 10) === String(s.Tanggal).slice(0, 10) && d.Kelas === s.Kelas);
+            });
+            PdfEngine.generateDailyAttendancePdf(s, det, settings);
+          });
+        });
+        box.querySelectorAll('[data-sesi-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openEditSessionModal(btn.getAttribute('data-sesi-edit'));
+          });
+        });
         box.querySelectorAll('[data-del-sesi]').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            if (!confirm('Hapus seluruh catatan absensi sesi ini (termasuk file bukti di Drive)?')) return;
-            var res = await AppCore.apiCall('deleteAttendanceSession', { sesiKey: btn.getAttribute('data-del-sesi') });
-            if (res && res.ok) { AppCore.showToast('Sesi absensi dihapus.', 'success'); loadRecap(); }
-            else AppCore.showToast((res && res.error) || 'Gagal menghapus sesi', 'error');
+          btn.addEventListener('click', function () {
+            deleteSessionByKey(btn.getAttribute('data-del-sesi'));
           });
         });
       }
@@ -224,7 +548,7 @@
       document.getElementById('btn-export-pdf').addEventListener('click', function () {
         var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') +
           ' | Periode: ' + (document.getElementById('fil-start').value || '-') + ' s/d ' + (document.getElementById('fil-end').value || '-');
-        PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings);
+        PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings, recapData.sessions || []);
       });
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
         AppCore.exportToExcel('Rekap_Absensi.xlsx', 'Rekap_Absensi', recapData.studentSummary || []);
