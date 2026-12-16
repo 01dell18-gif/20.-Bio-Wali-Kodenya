@@ -101,6 +101,7 @@
 
       var allRows = [];
       var filteredRows = [];
+      var teacherSignatures = {};
       var activeItem = null;
 
       async function loadData() {
@@ -108,6 +109,7 @@
           var res = await AppCore.apiCall('getIncidents', {});
           if (res && res.ok) {
             allRows = res.rows || [];
+            teacherSignatures = res.teacherSignatures || {};
             var map = {};
             (res.kelasList || []).forEach(function (k) { if (k) map[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
@@ -232,9 +234,25 @@
         }
       });
 
-      document.getElementById('btn-export-pdf').addEventListener('click', function () {
+      document.getElementById('btn-export-pdf').addEventListener('click', async function () {
+        var btn = this;
         var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') + ' | Status: ' + (document.getElementById('fil-penanganan').value || 'Semua');
-        PdfEngine.generateRekapKejadianPdf(filteredRows, info, AppCore.getCachedSettings());
+        var guruName = user.namaLengkap || (filteredRows[0] && filteredRows[0].Pelapor) || 'Guru / Wali Kelas';
+        var tInfo = {
+          roleLabel: (user.role === 'Guru BK' ? 'Guru BK / Konselor,' : 'Wali Kelas / Guru,'),
+          name: guruName,
+          nip: user.nip || '',
+          ttdDataUrl: teacherSignatures[String(guruName).trim().toLowerCase()] || user.ttdDataUrl || ''
+        };
+        btn.disabled = true;
+        try {
+          AppCore.showToast('Menyiapkan PDF Rekap Kejadian...', 'info');
+          await PdfEngine.generateRekapKejadianPdf(filteredRows, info, AppCore.getCachedSettings(), tInfo);
+        } catch (err) {
+          AppCore.showToast(err.message || 'Gagal membuat PDF', 'error');
+        } finally {
+          btn.disabled = false;
+        }
       });
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
         AppCore.exportToExcel('Rekap_Kejadian_Bimbingan.xlsx', 'Kejadian', filteredRows);

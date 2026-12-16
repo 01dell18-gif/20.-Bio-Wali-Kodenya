@@ -424,8 +424,66 @@
     return y;
   }
 
+  async function drawKepsekAndTeacherSignatures(doc, startY, settings, teacherInfo) {
+    var cfg = global.APP_CONFIG || {};
+    var pageW = doc.internal.pageSize.getWidth();
+    var pageH = doc.internal.pageSize.getHeight();
+    var fy = startY + 6;
+    if (fy > pageH - 42) {
+      doc.addPage();
+      fy = 20;
+    }
+
+    var leftX = pageW > 240 ? 28 : 20;
+    var rightX = pageW > 240 ? 210 : 132;
+    var ttdKepsekRef = (settings && (settings.TTD_KEPSEK_FILE_ID || settings.ttdKepsekFileId)) || cfg.DEFAULT_TTD_KEPSEK_ID;
+    var kepsekImg = ttdKepsekRef ? await fetchAssetBase64(ttdKepsekRef) : null;
+
+    var tInfo = teacherInfo || {};
+    var guruImg = null;
+    if (tInfo.ttdDataUrl) {
+      if (String(tInfo.ttdDataUrl).indexOf('data:image/') === 0) guruImg = tInfo.ttdDataUrl;
+      else guruImg = await fetchAssetBase64(tInfo.ttdDataUrl);
+    }
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Mengetahui,', leftX, fy);
+    doc.text('Kepala Sekolah,', leftX, fy + 4.5);
+
+    doc.text(toPdfSafeText(tInfo.dateText || ('Tanggal: ' + new Date().toLocaleDateString('id-ID'))), rightX, fy);
+    doc.text(toPdfSafeText(tInfo.roleLabel || 'Wali Kelas / Guru,'), rightX, fy + 4.5);
+
+    if (kepsekImg && String(kepsekImg).indexOf('data:image/') === 0) {
+      try {
+        doc.addImage(kepsekImg, detectImageFormat(kepsekImg), leftX, fy + 6.5, 34, 15, undefined, 'FAST');
+      } catch (e) {}
+    }
+    if (guruImg && String(guruImg).indexOf('data:image/') === 0) {
+      try {
+        doc.addImage(guruImg, detectImageFormat(guruImg), rightX, fy + 6.5, 34, 15, undefined, 'FAST');
+      } catch (e) {}
+    }
+
+    var nameY = fy + 24.5;
+    doc.setFont('helvetica', 'bold');
+    doc.text(toPdfSafeText((settings && settings.KEPALA_SEKOLAH) || 'Kepala Sekolah'), leftX, nameY);
+    doc.text(toPdfSafeText(tInfo.name || 'Wali Kelas / Guru'), rightX, nameY);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    if (settings && settings.NIP_KEPALA_SEKOLAH) {
+      doc.text('NIP. ' + toPdfSafeText(settings.NIP_KEPALA_SEKOLAH), leftX, nameY + 4);
+    }
+    if (tInfo.nip) {
+      doc.text('NIP. ' + toPdfSafeText(tInfo.nip), rightX, nameY + 4);
+    }
+    return nameY + 8;
+  }
+
   /* ==================== 3. PDF REKAP ABSENSI ==================== */
-  async function generateRekapAbsensiPdf(summaryRows, filterInfo, settings, sessions) {
+  async function generateRekapAbsensiPdf(summaryRows, filterInfo, settings, sessions, teacherInfo) {
     var previewWin = openPendingPreviewTab('Rekap Absensi Murid');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -505,20 +563,14 @@
       fy = await drawEvidenceImagesGrid(doc, fy, groups, 'LAMPIRAN BUKTI FOTO ABSENSI');
     }
 
-    if (fy > 250) { doc.addPage(); fy = 20; }
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(15, 23, 42);
-    doc.text('Mengetahui Kepala Sekolah,', 135, fy + 4);
-    doc.setFont('helvetica', 'bold');
-    doc.text(toPdfSafeText((settings && settings.KEPALA_SEKOLAH) || 'Kepala Sekolah'), 135, fy + 22);
+    await drawKepsekAndTeacherSignatures(doc, fy, settings, teacherInfo);
 
     addFooterPageNumbers(doc);
     outputPdf(doc, 'Rekap_Absensi_Murid.pdf', true, previewWin);
   }
 
   /* ==================== 3B. PDF LAPORAN ABSENSI HARIAN KHUSUS ==================== */
-  async function generateDailyAttendancePdf(session, detailRows, settings) {
+  async function generateDailyAttendancePdf(session, detailRows, settings, teacherInfo) {
     var previewWin = openPendingPreviewTab('Laporan Absensi Harian');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -590,15 +642,11 @@
       }], 'LAMPIRAN BUKTI FOTO HARIAN');
     }
 
-    if (fy > 246) { doc.addPage(); fy = 20; }
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(15, 23, 42);
-    doc.text('Mengetahui Kepala Sekolah,', 20, fy + 6);
-    doc.text('Wali Kelas / Pembimbing,', 135, fy + 6);
-    doc.setFont('helvetica', 'bold');
-    doc.text(toPdfSafeText((settings && settings.KEPALA_SEKOLAH) || 'Kepala Sekolah'), 20, fy + 24);
-    doc.text(toPdfSafeText(session.WaliKelas || 'Wali Kelas'), 135, fy + 24);
+    var tInfo = teacherInfo || {
+      roleLabel: 'Wali Kelas / Pembimbing,',
+      name: session.WaliKelas || 'Wali Kelas'
+    };
+    await drawKepsekAndTeacherSignatures(doc, fy, settings, tInfo);
 
     addFooterPageNumbers(doc);
     var fname = 'Laporan_Harian_' + toPdfSafeText(session.Kelas).replace(/\s+/g, '_') + '_' + toPdfSafeText(String(session.Tanggal || '').slice(0, 10)) + '.pdf';
@@ -606,7 +654,7 @@
   }
 
   /* ==================== 4. PDF REKAP KEJADIAN / BIMBINGAN ==================== */
-  async function generateRekapKejadianPdf(rows, filterInfo, settings) {
+  async function generateRekapKejadianPdf(rows, filterInfo, settings, teacherInfo) {
     var previewWin = openPendingPreviewTab('Rekap Kejadian & Bimbingan');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -649,7 +697,8 @@
         bukti: parseBuktiArray(r.BuktiJson)
       };
     });
-    await drawEvidenceImagesGrid(doc, doc.lastAutoTable.finalY + 4, groups, 'LAMPIRAN BUKTI FOTO KEJADIAN & BIMBINGAN');
+    var fy = await drawEvidenceImagesGrid(doc, doc.lastAutoTable.finalY + 4, groups, 'LAMPIRAN BUKTI FOTO KEJADIAN & BIMBINGAN');
+    await drawKepsekAndTeacherSignatures(doc, fy, settings, teacherInfo || { roleLabel: 'Guru / Wali Kelas / BK,' });
 
     addFooterPageNumbers(doc);
     outputPdf(doc, 'Rekap_Kejadian_Bimbingan.pdf', true, previewWin);

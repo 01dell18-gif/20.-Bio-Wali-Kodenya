@@ -2,19 +2,20 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.7.2',
+  APP_VERSION: 'v2.7.3',
   VERSION_DATE: '16 Des 2026',
   VERSION_NOTES: [
-    'Performa Cepat: Client-side cache (sessionStorage) untuk baca data instan, kompresi & upload foto paralel, serta batch delete baris absensi & cache folder Drive di backend',
-    'Perbaikan Ekspor PDF Laporan Harian & Rekap agar tab preview dibuka sinkron tanpa terblokir popup blocker + ambil gambar bukti secara paralel',
-    'Navbar Sidebar Berwarna: Aksen warna pembeda untuk setiap grup menu (Database, Input Wali, Hasil Data, Pengaturan)',
-    'Tab Laporan Per Hari di Rekap Absen lengkap dengan PDF harian, Edit Popup, dan Hapus sesi & bukti Drive'
+    'TTD Kepala Sekolah di Pengaturan Sistem (preview + toggle Tautan URL / Upload File, default Drive terpasang)',
+    'TTD Digital Guru di menu Profil (kanvas gambar langsung atau upload file gambar TTD)',
+    'Dokumen PDF Laporan Absen & Kejadian kini menampilkan TTD Kiri Kepala Sekolah dan TTD Kanan Guru/Wali Kelas',
+    'Performa cepat: cache baca sessionStorage, upload foto paralel, batch delete, dan perbaikan PDF Harian'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
   UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
+  DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',
 
   ADMIN_MENU_GROUPS: [
     {

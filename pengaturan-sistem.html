@@ -101,6 +101,34 @@
             <p id="lbl-upload-kop" class="text-[11px] text-slate-500 mt-1">Pilih gambar kop surat (rasio lebar) untuk diunggah ke Drive.</p>
           </div>
         </div>
+
+        <!-- TTD Kepala Sekolah dengan Preview & Toggle Switch URL/Upload -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 md:col-span-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flat-label mb-0" for="s-TTD_KEPSEK_FILE_ID">TTD Kepala Sekolah (Dokumen Laporan Absen &amp; Kejadian)</label>
+            <span class="text-[11px] text-slate-500">Tampil di bagian kiri bawah PDF</span>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="w-40 h-16 rounded-xl bg-white border border-slate-300 overflow-hidden flex items-center justify-center p-1 shrink-0">
+              <img id="prev-ttdkepsek-img" src="" alt="Preview TTD Kepsek" class="max-h-full max-w-full object-contain hidden">
+              <span id="prev-ttdkepsek-empty" class="text-[11px] text-slate-400">No TTD Kepsek</span>
+            </div>
+            <div class="flex-1 min-w-[200px]">
+              <div class="morph-switch-track" id="sw-ttdkepsek-track" data-mode="URL">
+                <div class="morph-switch-thumb"></div>
+                <button type="button" data-asset-mode="ttdkepsek:URL" class="morph-switch-option active text-xs py-1.5">Tautan / ID Drive</button>
+                <button type="button" data-asset-mode="ttdkepsek:UPLOAD" class="morph-switch-option text-xs py-1.5">Upload File</button>
+              </div>
+            </div>
+          </div>
+          <div id="ttdkepsek-url-wrap">
+            <input id="s-TTD_KEPSEK_FILE_ID" name="TTD_KEPSEK_FILE_ID" type="text" class="flat-input font-mono-code text-xs" placeholder="File ID atau URL Google Drive TTD Kepala Sekolah">
+          </div>
+          <div id="ttdkepsek-upload-wrap" class="hidden">
+            <input id="inp-upload-ttdkepsek" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-700 file:text-white file:font-semibold hover:file:bg-teal-800 cursor-pointer">
+            <p id="lbl-upload-ttdkepsek" class="text-[11px] text-slate-500 mt-1">Pilih gambar TTD Kepala Sekolah (PNG transparan/putih disarankan) untuk diunggah ke Drive.</p>
+          </div>
+        </div>
         <div>
           <label class="flat-label" for="s-UPLOAD_FOLDER_ID">Folder ID Google Drive Upload</label>
           <input id="s-UPLOAD_FOLDER_ID" name="UPLOAD_FOLDER_ID" type="text" class="flat-input font-mono-code text-xs">
@@ -203,6 +231,7 @@
 
       document.getElementById('s-LOGO_FILE_ID').addEventListener('input', function () { refreshAssetPreview('logo', this.value); });
       document.getElementById('s-KOP_FILE_ID').addEventListener('input', function () { refreshAssetPreview('kop', this.value); });
+      document.getElementById('s-TTD_KEPSEK_FILE_ID').addEventListener('input', function () { refreshAssetPreview('ttdkepsek', this.value); });
 
       function bindAssetUpload(kind, inputId, fieldId, labelId, maxW) {
         document.getElementById(inputId).addEventListener('change', async function (e) {
@@ -237,6 +266,7 @@
 
       bindAssetUpload('logo', 'inp-upload-logo', 's-LOGO_FILE_ID', 'lbl-upload-logo', 600);
       bindAssetUpload('kop', 'inp-upload-kop', 's-KOP_FILE_ID', 'lbl-upload-kop', 1400);
+      bindAssetUpload('ttdkepsek', 'inp-upload-ttdkepsek', 's-TTD_KEPSEK_FILE_ID', 'lbl-upload-ttdkepsek', 600);
 
       async function loadSettings() {
         try {
@@ -247,6 +277,7 @@
             });
             refreshAssetPreview('logo', res.settings.LOGO_FILE_ID || '');
             refreshAssetPreview('kop', res.settings.KOP_FILE_ID || '');
+            refreshAssetPreview('ttdkepsek', res.settings.TTD_KEPSEK_FILE_ID || (window.APP_CONFIG && window.APP_CONFIG.DEFAULT_TTD_KEPSEK_ID) || '');
             localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }

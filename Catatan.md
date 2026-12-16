@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.7.2` (16 Desember 2026)
+* **Versi Aktif**: `v2.7.3` (16 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -97,3 +97,4 @@
 * **`v2.7.0`**: Penyembunyian konfigurasi URL `/exec` dan petunjuk kredensial default dari `login.html` (dipusatkan di `pengaturan-sistem.html` & tersimpan ke sheet `Pengaturan`); penguncian filter & akses kelas untuk role `Wali Kelas` di seluruh dashboard admin dan backend `Code.gs`; penambahan aksi Edit & Hapus pada seluruh menu Grup Hasil Data (`rekap-biodata.html`, `rekap-absensi.html`, `rekap-kejadian.html`); serta konversi seluruh tombol aksi baris menjadi tombol ikon SVG.
 * **`v2.7.1`**: Penambahan tab **Laporan Per Hari** di `rekap-absensi.html` (tabel harian jumlah hadir/tidak hadir, PDF khusus harian, popup modal edit absensi & bukti foto, serta hapus semua absen hari itu beserta file bukti di Drive); serta penyertaan gambar file bukti foto pada ekspor/cetak PDF di `rekap-absensi.html` dan `rekap-kejadian.html`.
 * **`v2.7.2`**: Akselerasi performa baca/upload/hapus (`sessionStorage` cache + auto-invalidasi mutasi di `app-core.js`, upload foto paralel, `deleteRowsBatch_` & cache folder Drive di `Code.gs`); perbaikan popup preview PDF sinkron (`openPendingPreviewTab`) & fetch gambar bukti paralel di `pdf-engine.js` agar Ekspor PDF Laporan Harian selalu tampil; serta pemberian aksen warna per grup pada navbar sidebar (`app-theme.css`).
+* **`v2.7.3`**: Penambahan **TTD Kepala Sekolah** (`TTD_KEPSEK_FILE_ID`, default `12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS`) di `pengaturan-sistem.html` dengan preview + toggle Tautan/Upload; penambahan **TTD Digital Guru** (`TtdDataUrl` di sheet `Users`) pada `profil.html` (kanvas gambar / upload file); serta pencetakan blok TTD **Kiri: Kepala Sekolah** & **Kanan: Guru/Wali Kelas** pada seluruh PDF Laporan Absen dan Kejadian.

@@ -273,6 +273,22 @@
         }).join('');
       }
 
+      function resolveTeacherInfo(session) {
+        var sigMap = recapData.teacherSignatures || {};
+        var name = (session && session.WaliKelas) || '';
+        if (!name && recapData.sessions && recapData.sessions.length) {
+          name = recapData.sessions[0].WaliKelas || '';
+        }
+        if (!name) name = user.namaLengkap || 'Wali Kelas / Guru';
+        var sig = sigMap[String(name).trim().toLowerCase()] || (name === user.namaLengkap ? (user.ttdDataUrl || '') : '');
+        return {
+          roleLabel: 'Wali Kelas / Guru,',
+          name: name,
+          nip: (name === user.namaLengkap && user.nip) ? user.nip : '',
+          ttdDataUrl: sig
+        };
+      }
+
       function renderDaily() {
         var list = recapData.sessions || [];
         document.getElementById('daily-count').textContent = list.length;
@@ -332,7 +348,7 @@
             btn.disabled = true;
             try {
               AppCore.showToast('Menyiapkan PDF Laporan Harian...', 'info');
-              await PdfEngine.generateDailyAttendancePdf(s, det, settings);
+              await PdfEngine.generateDailyAttendancePdf(s, det, settings, resolveTeacherInfo(s));
             } catch (err) {
               AppCore.showToast(err.message || 'Gagal membuat PDF harian', 'error');
             } finally {
@@ -540,7 +556,7 @@
             btn.disabled = true;
             try {
               AppCore.showToast('Menyiapkan PDF Laporan Harian...', 'info');
-              await PdfEngine.generateDailyAttendancePdf(s, det, settings);
+              await PdfEngine.generateDailyAttendancePdf(s, det, settings, resolveTeacherInfo(s));
             } catch (err) {
               AppCore.showToast(err.message || 'Gagal membuat PDF harian', 'error');
             } finally {
@@ -571,7 +587,7 @@
         btn.disabled = true;
         try {
           AppCore.showToast('Menyiapkan PDF Rekap Absensi...', 'info');
-          await PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings, recapData.sessions || []);
+          await PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings, recapData.sessions || [], resolveTeacherInfo(null));
         } catch (err) {
           AppCore.showToast(err.message || 'Gagal membuat PDF', 'error');
         } finally {

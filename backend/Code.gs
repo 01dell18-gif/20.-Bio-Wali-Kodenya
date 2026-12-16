@@ -10,6 +10,7 @@ var CONFIG = {
   UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
+  DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',
   CACHE_TTL_SEC: 300,
   SESSION_TTL_HOURS: 168
 };
@@ -29,7 +30,7 @@ var SHEETS = {
 
 var HEADERS = {
   Pengaturan: ['Key', 'Value', 'Keterangan', 'UpdatedAt'],
-  Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'Status', 'CreatedAt', 'LastLogin'],
+  Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'TtdDataUrl', 'Status', 'CreatedAt', 'LastLogin'],
   Data_Murid: ['MuridID', 'NISN', 'NIS', 'Nama', 'JenisKelamin', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Guru: ['GuruID', 'NamaGuru', 'NIP', 'WaliKelas', 'NoWA', 'Jabatan', 'StatusAktif', 'UpdatedAt'],
   Data_Jurusan: ['JurusanID', 'KodeJurusan', 'NamaJurusan', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
@@ -518,6 +519,7 @@ function seedDefaultSettingsIfEmpty_() {
     ['TAHUN_AJARAN_AKTIF', '2025/2026', 'Tahun ajaran berjalan'],
     ['LOGO_FILE_ID', CONFIG.DEFAULT_LOGO_ID, 'Google Drive File ID Logo Sekolah'],
     ['KOP_FILE_ID', CONFIG.DEFAULT_KOP_ID, 'Google Drive File ID Kop Surat'],
+    ['TTD_KEPSEK_FILE_ID', CONFIG.DEFAULT_TTD_KEPSEK_ID, 'Google Drive File ID TTD Kepala Sekolah'],
     ['UPLOAD_FOLDER_ID', CONFIG.UPLOAD_FOLDER_ID, 'Google Drive Folder ID penyimpanan foto bukti'],
     ['FORM_PUBLIK_AKTIF', 'YA', 'Status akses form biodata murid publik (YA / TIDAK)'],
     ['VERIFIKASI_DRAF_KETAT', 'YA', 'Wajib verifikasi kode draf / 4 digit NISN saat lanjutkan draf'],
@@ -548,6 +550,7 @@ function getSettingsMap_() {
   rows.forEach(function (r) {
     if (r.Key) map[r.Key] = r.Value;
   });
+  if (!map.TTD_KEPSEK_FILE_ID) map.TTD_KEPSEK_FILE_ID = CONFIG.DEFAULT_TTD_KEPSEK_ID;
   cachePutJson_('SETTINGS_MAP', map, CONFIG.CACHE_TTL_SEC);
   return map;
 }
@@ -649,7 +652,8 @@ function loginUser(payload) {
       role: found.Role,
       nip: found.NIP || '',
       waliKelas: found.WaliKelas || '',
-      noWA: found.NoWA || ''
+      noWA: found.NoWA || '',
+      ttdDataUrl: found.TtdDataUrl || ''
     };
     cachePutJson_('SESS_' + token, { user: userSafe, expiresAt: exp.getTime() }, 3600);
 
@@ -683,13 +687,15 @@ function resolveSession_(token) {
         role: s.Role,
         waliKelas: s.WaliKelas || '',
         nip: '',
-        noWA: ''
+        noWA: '',
+        ttdDataUrl: ''
       };
       var uRows = readSheetRows_(SHEETS.USERS);
       for (var j = 0; j < uRows.length; j++) {
         if (uRows[j].UserID === s.UserID) {
           user.nip = uRows[j].NIP || '';
           user.noWA = uRows[j].NoWA || '';
+          user.ttdDataUrl = uRows[j].TtdDataUrl || '';
           break;
         }
       }
@@ -1714,6 +1720,16 @@ function deleteAttendanceSession(token, payload) {
   });
 }
 
+function getTeacherSignaturesMap_() {
+  var map = {};
+  readSheetRows_(SHEETS.USERS).forEach(function (u) {
+    if (u.NamaLengkap && u.TtdDataUrl) {
+      map[String(u.NamaLengkap).trim().toLowerCase()] = u.TtdDataUrl;
+    }
+  });
+  return map;
+}
+
 function getAttendanceRecap(token, params) {
   var user = requireAuth_(token);
   var lockedKelas = getLockedKelas_(user);
@@ -1770,7 +1786,8 @@ function getAttendanceRecap(token, params) {
     kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(),
     studentSummary: studentSummary,
     sessions: sessions.sort(function (a, b) { return String(b.Tanggal).localeCompare(String(a.Tanggal)); }),
-    details: details
+    details: details,
+    teacherSignatures: getTeacherSignaturesMap_()
   };
 }
 
@@ -1792,7 +1809,7 @@ function getIncidents(token, params) {
     if (params.endDate) rows = rows.filter(function (r) { return r.Tanggal <= params.endDate; });
   }
   rows.sort(function (a, b) { return String(b.Tanggal + b.CreatedAt).localeCompare(String(a.Tanggal + a.CreatedAt)); });
-  return { ok: true, kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(), rows: rows };
+  return { ok: true, kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(), rows: rows, teacherSignatures: getTeacherSignaturesMap_() };
 }
 
 function saveIncident(token, payload) {
@@ -2159,6 +2176,7 @@ function updateProfile(token, payload) {
         if (payload.namaLengkap) u.NamaLengkap = String(payload.namaLengkap).trim();
         if (payload.nip !== undefined) u.NIP = String(payload.nip).trim();
         if (payload.noWA !== undefined) u.NoWA = String(payload.noWA).trim();
+        if (payload.ttdDataUrl !== undefined) u.TtdDataUrl = String(payload.ttdDataUrl || '');
         if (payload.newPassword) {
           if (String(payload.newPassword).length < 6) {
             return { ok: false, error: 'Password baru minimal 6 karakter.' };
@@ -2180,7 +2198,8 @@ function updateProfile(token, payload) {
             role: u.Role,
             nip: u.NIP || '',
             waliKelas: u.WaliKelas || '',
-            noWA: u.NoWA || ''
+            noWA: u.NoWA || '',
+            ttdDataUrl: u.TtdDataUrl || ''
           }
         };
       }
