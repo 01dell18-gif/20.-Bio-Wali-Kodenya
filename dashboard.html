@@ -178,7 +178,9 @@
           tb.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400 text-xs">Belum ada catatan kejadian/bimbingan.</td></tr>';
         } else {
           tb.innerHTML = rec.map(function (r) {
-            var b = r.Penanganan === 'Sudah' ? '<span class="flat-badge badge-ok">Sudah</span>' : '<span class="flat-badge badge-warn">Belum</span>';
+            var b = r.Penanganan === 'Sudah'
+              ? '<span class="flat-badge badge-ok">Sudah</span>'
+              : (r.Penanganan === 'Berlanjut' ? '<span class="flat-badge badge-info">Berlanjut</span>' : '<span class="flat-badge badge-warn">Belum</span>');
             return '<tr>' +
               '<td class="py-2 pr-3 whitespace-nowrap">' + AppCore.escapeHtml(AppCore.formatDateId(r.Tanggal)) + '</td>' +
               '<td class="py-2 pr-3 font-semibold">' + AppCore.escapeHtml(r.Kelas) + '</td>' +

@@ -29,7 +29,7 @@
     </div>
   </header>
 
-  <main class="flex-1 w-full max-w-4xl mx-auto px-4 pt-5 pb-8 space-y-4">
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 pt-5 pb-8 space-y-4">
     <!-- Banner Status / Info -->
     <div id="banner-closed" class="hidden flat-card p-5 border-amber-300 bg-amber-50 text-amber-900">
       <h2 class="font-bold text-base">Pengisian Form Biodata Publik Sedang Ditutup</h2>
@@ -64,6 +64,7 @@
           <select id="sel-nama" class="flat-select" disabled>
             <option value="">-- Pilih Kelas dahulu --</option>
           </select>
+          <p id="sel-nama-info" class="text-[11px] text-slate-500 mt-1 hidden"></p>
           <div id="manual-nama-wrap" class="hidden mt-2">
             <input type="text" id="inp-nama-manual" class="flat-input" placeholder="Ketik Nama Lengkap sesuai Akta/Ijazah">
           </div>
@@ -79,8 +80,14 @@
       </div>
     </section>
 
-    <!-- Form Container (Tampil setelah Kelas & Nama diisi) -->
+    <!-- Form Container + Live Preview Dokumen Biodata (Tampil setelah Kelas & Nama diisi) -->
     <section id="biodata-form-section" class="hidden space-y-4 morph-panel">
+      <div class="flex items-center justify-between xl:hidden">
+        <span class="text-xs font-semibold text-slate-500">Pratinjau dokumen otomatis mengikuti isian Anda</span>
+        <button type="button" id="btn-toggle-doc-preview" class="flat-btn flat-btn-soft text-xs py-1.5 px-3">Lihat Preview Dokumen</button>
+      </div>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div class="xl:col-span-7 space-y-4">
       <!-- Progress & Stepper Morph -->
       <div class="flat-card p-4">
         <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
@@ -391,6 +398,23 @@
           </div>
         </div>
       </form>
+        </div>
+
+        <!-- Panel Kanan: Live Preview Dokumen Biodata -->
+        <aside id="doc-preview-panel" class="hidden xl:block xl:col-span-5 xl:sticky xl:top-20 space-y-2">
+          <div class="flat-card p-3 bg-slate-100/80 border-slate-300">
+            <div class="flex items-center justify-between px-1 pb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+                <span class="text-xs font-bold text-slate-800">Preview Dokumen Biodata (A4)</span>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Live Sync</span>
+            </div>
+            <div id="doc-preview-mount" class="bg-white border border-slate-300 rounded-lg p-4 sm:p-5 text-[11px] leading-snug text-slate-900 max-h-[76dvh] overflow-y-auto shadow-sm">
+            </div>
+          </div>
+        </aside>
+      </div>
     </section>
   </main>
 
@@ -516,7 +540,10 @@
           html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
         });
         selKelas.innerHTML = html;
-        if (prevKelas) selKelas.value = prevKelas;
+        if (prevKelas) {
+          selKelas.value = prevKelas;
+          populateStudentsForKelas(prevKelas);
+        }
 
         var selJur = document.getElementById('f-Jurusan');
         if (selJur) {
@@ -537,21 +564,31 @@
         }
       }
 
-      selKelas.addEventListener('change', function () {
-        var k = selKelas.value;
+      function populateStudentsForKelas(k) {
+        var infoEl = document.getElementById('sel-nama-info');
         if (!k) {
           selNama.innerHTML = '<option value="">-- Pilih Kelas dahulu --</option>';
           selNama.disabled = true;
+          infoEl.classList.add('hidden');
           return;
         }
-        var list = (pubData.students || []).filter(function (s) { return s.kelas === k; });
-        var html = '<option value="">-- Pilih Nama Murid (' + list.length + ') --</option>';
-        list.forEach(function (s) {
-          var badge = s.biodataStatus === 'FINAL' ? ' (Sudah Isi)' : (s.biodataStatus === 'DRAF' ? ' (Ada Draf)' : '');
+        var allInClass = (pubData.students || []).filter(function (s) { return s.kelas === k; });
+        var pendingList = allInClass.filter(function (s) { return s.biodataStatus !== 'FINAL'; });
+        var doneCount = allInClass.length - pendingList.length;
+
+        var html = '<option value="">-- Pilih Nama Murid (' + pendingList.length + ' tersedia) --</option>';
+        pendingList.forEach(function (s) {
+          var badge = s.biodataStatus === 'DRAF' ? ' (Lanjutkan Draf)' : '';
           html += '<option value="' + AppCore.escapeHtml(s.muridId) + '" data-nama="' + AppCore.escapeHtml(s.nama) + '">' + AppCore.escapeHtml(s.nama + badge) + '</option>';
         });
         selNama.innerHTML = html;
         selNama.disabled = false;
+        infoEl.textContent = pendingList.length + ' murid belum kirim / masih draf · ' + doneCount + ' murid sudah mengirim (hubungi Wali/Admin jika perlu edit ulang).';
+        infoEl.classList.remove('hidden');
+      }
+
+      selKelas.addEventListener('change', function () {
+        populateStudentsForKelas(selKelas.value);
       });
 
       chkManual.addEventListener('change', function () {
@@ -657,7 +694,109 @@
         document.getElementById('lbl-student-active').textContent = activeContext.nama + ' (' + activeContext.kelas + ')';
         goToStep(0);
         updateProgress();
+        renderDocPreview();
         formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      document.getElementById('btn-toggle-doc-preview').addEventListener('click', function () {
+        var panel = document.getElementById('doc-preview-panel');
+        var isHidden = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !isHidden);
+        this.textContent = isHidden ? 'Sembunyikan Preview Dokumen' : 'Lihat Preview Dokumen';
+        if (isHidden) renderDocPreview();
+      });
+
+      function renderDocPreview() {
+        var mount = document.getElementById('doc-preview-mount');
+        if (!mount) return;
+        var d = collectFormData();
+        var st = pubData.settings || {};
+        var sekolah = st.namaSekolah || 'SMK Negeri Teknologi & Vokasi';
+        var alamat = st.alamatSekolah || 'Alamat Sekolah';
+        var kontak = st.teleponEmail || '';
+        var logoSrc = st.logoFileId ? AppCore.getDriveThumbUrl(st.logoFileId) : '';
+        var fotoSrc = activeContext.localPhotoDataUrl || (activeContext.pasFotoFileId || activeContext.pasFotoUrl ? AppCore.getDriveThumbUrl(activeContext.pasFotoFileId || activeContext.pasFotoUrl) : '');
+        var val = function (x) { return AppCore.escapeHtml(x || '-'); };
+        var rowTr = function (k, v) {
+          return '<tr><td class="py-1 px-2 font-semibold bg-slate-50 border border-slate-200 w-2/5 align-top">' + AppCore.escapeHtml(k) + '</td><td class="py-1 px-2 border border-slate-200 align-top break-words">' + val(v) + '</td></tr>';
+        };
+        var bansosVal = d.BansosStatus === 'YA'
+          ? ('YA (' + (d.BansosJenis || '-') + ' - No: ' + (d.BansosNomor || '-') + ')')
+          : 'TIDAK';
+
+        mount.innerHTML = '' +
+          '<div class="flex items-center gap-2.5 border-b-2 border-teal-700 pb-2 mb-3">' +
+            (logoSrc ? '<img src="' + AppCore.escapeHtml(logoSrc) + '" class="w-10 h-10 object-contain shrink-0" alt="Logo" onerror="this.style.display=\'none\'">' : '') +
+            '<div class="text-center flex-1">' +
+              '<div class="font-extrabold text-xs uppercase text-slate-900">' + AppCore.escapeHtml(sekolah) + '</div>' +
+              '<div class="text-[10px] text-slate-600">' + AppCore.escapeHtml(alamat) + '</div>' +
+              (kontak ? '<div class="text-[9px] text-slate-500">' + AppCore.escapeHtml(kontak) + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="text-center mb-3">' +
+            '<div class="font-extrabold text-xs tracking-wide underline">FORMULIR BIODATA MURID</div>' +
+            '<div class="text-[10px] text-slate-600">Kelas: <strong>' + val(d.Kelas) + '</strong> | Kode Draf: <span class="font-mono-code">' + val(d.KodeDraf || 'BARU') + '</span></div>' +
+          '</div>' +
+          '<div class="flex gap-3 items-start mb-3">' +
+            '<table class="flex-1 border-collapse text-[10.5px]">' +
+              rowTr('Nama Lengkap', d.NamaLengkap) +
+              rowTr('Nama Panggilan', d.NamaPanggilan) +
+              rowTr('NISN / NIS', (d.NISN || '-') + ' / ' + (d.NIS || '-')) +
+              rowTr('NIK', d.NIK) +
+              rowTr('TTL', (d.TempatLahir || '-') + ', ' + (d.TanggalLahir || '-')) +
+              rowTr('Jenis Kelamin', d.JenisKelamin) +
+              rowTr('No. WhatsApp', d.NoWA) +
+            '</table>' +
+            '<div class="w-16 h-20 border border-slate-300 bg-slate-50 rounded flex items-center justify-center shrink-0 overflow-hidden text-center text-[9px] text-slate-400">' +
+              (fotoSrc ? '<img src="' + AppCore.escapeHtml(fotoSrc) + '" class="w-full h-full object-cover" alt="Foto">' : 'PAS FOTO<br>3 x 4') +
+            '</div>' +
+          '</div>' +
+          '<div class="space-y-2.5">' +
+            '<div>' +
+              '<div class="bg-teal-700 text-white font-bold px-2 py-1 text-[10px] rounded-t">1. Data Pribadi Lanjutan</div>' +
+              '<table class="w-full border-collapse text-[10.5px]">' +
+                rowTr('Agama', d.Agama) +
+                rowTr('Kewarganegaraan', d.Kewarganegaraan) +
+                rowTr('Alamat Lengkap', d.AlamatLengkap) +
+                rowTr('Kode Pos', d.KodePos) +
+              '</table>' +
+            '</div>' +
+            '<div>' +
+              '<div class="bg-teal-700 text-white font-bold px-2 py-1 text-[10px] rounded-t">2. Data Orang Tua / Wali</div>' +
+              '<table class="w-full border-collapse text-[10.5px]">' +
+                rowTr('Ayah', (d.NamaAyah || '-') + ' (' + (d.PekerjaanAyah || '-') + ' · ' + (d.PenghasilanAyah || '-') + ')') +
+                rowTr('Ibu', (d.NamaIbu || '-') + ' (' + (d.PekerjaanIbu || '-') + ' · ' + (d.PenghasilanIbu || '-') + ')') +
+                (d.NamaWali ? rowTr('Wali', d.NamaWali + ' (' + (d.PekerjaanWali || '-') + ' · ' + (d.PenghasilanWali || '-') + ')') : '') +
+                rowTr('No. HP Ortu', d.NoHPOrtu) +
+                rowTr('Alamat Ortu', d.AlamatOrtu || 'Sama dengan alamat murid') +
+                rowTr('Anak Ke / Saudara', 'Ke-' + (d.AnakKe || '-') + ' dari ' + (d.JumlahSaudara || '-') + ' bersaudara') +
+              '</table>' +
+            '</div>' +
+            '<div>' +
+              '<div class="bg-teal-700 text-white font-bold px-2 py-1 text-[10px] rounded-t">3. Riwayat Pendidikan & Sekolah</div>' +
+              '<table class="w-full border-collapse text-[10.5px]">' +
+                rowTr('Sekolah Asal', d.SekolahAsal) +
+                rowTr('Jurusan / Keahlian', d.Jurusan) +
+                rowTr('Tahun Masuk SMK', d.TahunMasukSMK) +
+              '</table>' +
+            '</div>' +
+            '<div>' +
+              '<div class="bg-teal-700 text-white font-bold px-2 py-1 text-[10px] rounded-t">4. Informasi Tambahan & Kesehatan</div>' +
+              '<table class="w-full border-collapse text-[10.5px]">' +
+                rowTr('Gol. Darah / Penyakit', (d.GolonganDarah || '-') + ' / ' + (d.RiwayatPenyakit || '-')) +
+                rowTr('Kondisi Khusus', d.KondisiKhusus) +
+                rowTr('Jarak & Transportasi', (d.JarakRumah || '-') + ' · ' + (d.Transportasi || '-')) +
+                rowTr('Hobi & Cita-cita', (d.Hobi || '-') + ' · ' + (d.CitaCita || '-')) +
+                rowTr('Keahlian / Prestasi', (d.Keahlian || '-') + ' · ' + (d.Prestasi || '-')) +
+                rowTr('Kelebihan / Kekurangan', (d.Kelebihan || '-') + ' / ' + (d.Kekurangan || '-')) +
+                rowTr('Bantuan Sosial', bansosVal) +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-4 pt-4 mt-3 border-t border-slate-200 text-center text-[10px]">' +
+            '<div><div>Mengetahui Orang Tua/Wali,</div><div class="h-9"></div><div class="font-semibold">( ................................ )</div></div>' +
+            '<div><div>Murid Yang Bersangkutan,</div><div class="h-9"></div><div class="font-bold underline">' + val(d.NamaLengkap) + '</div></div>' +
+          '</div>';
       }
 
       function populateForm(data) {
@@ -725,11 +864,16 @@
 
       formEl.addEventListener('input', function () {
         updateProgress();
+        renderDocPreview();
         if (activeContext.kelas && activeContext.nama) {
           var d = collectFormData();
           d._savedAt = Date.now();
           try { localStorage.setItem(getLocalDraftKey(activeContext.kelas, activeContext.nama), JSON.stringify(d)); } catch (e) {}
         }
+      });
+      formEl.addEventListener('change', function () {
+        updateProgress();
+        renderDocPreview();
       });
 
       function goToStep(stepIdx) {
@@ -787,6 +931,7 @@
           prev.src = comp.dataUrl;
           prev.classList.remove('hidden');
           document.getElementById('lbl-foto-status').textContent = 'Foto baru siap diunggah saat Simpan Draf / Kirim.';
+          renderDocPreview();
         } catch (err) {
           AppCore.showToast(err.message, 'error');
         }
@@ -876,6 +1021,16 @@
           lastSubmittedPayload = res.biodata || data;
           activeContext.kodeDraf = res.kodeDraf || data.KodeDraf;
           try { localStorage.removeItem(getLocalDraftKey(activeContext.kelas, activeContext.nama)); } catch (er) {}
+
+          // Tandai murid sudah FINAL sehingga namanya langsung hilang dari dropdown list
+          (pubData.students || []).forEach(function (s) {
+            if (s.muridId === activeContext.muridId || (s.kelas === activeContext.kelas && s.nama === activeContext.nama)) {
+              s.biodataStatus = 'FINAL';
+            }
+          });
+          populateStudentsForKelas(selKelas.value);
+          formSection.classList.add('hidden');
+          document.getElementById('mob-btn-draft').classList.add('hidden');
 
           await PdfEngine.generateStudentBiodataPdf(lastSubmittedPayload, pubData.settings, activeContext.localPhotoDataUrl);
 

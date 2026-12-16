@@ -2,16 +2,15 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.4.0',
-  VERSION_DATE: '15 Des 2026',
+  APP_VERSION: 'v2.5.0',
+  VERSION_DATE: '16 Des 2026',
   VERSION_NOTES: [
-    'ComboBox pencarian interaktif pada Wali Kelas, Nama Guru (Tambah Pengguna), dan Penghasilan',
-    'Sinkronisasi daftar kelas otomatis di seluruh filter Rekap & Input Wali',
-    'Filter khusus "Belum Mengisi Biodata" pada Rekap Biodata Murid',
-    'Normalisasi Gender (L/P) & Auto-padding NISN 10 digit di seluruh alur',
-    'Sticky Footer selalu menempel rapi di bawah pada halaman publik & admin',
-    'Pembaruan UI/UX Edukasi modern, spasi lebih kompak, dan input kontras tinggi ramah buta warna',
-    'Preview PDF di tab baru sebelum cetak/unduh pada seluruh Rekap Admin'
+    'Hapus bukti foto di Absensi & Kejadian otomatis memindahkan file Google Drive ke Sampah + reset form setelah simpan',
+    'ComboBox fleksibel (pilih atau ketik manual) untuk Konteks Kegiatan Absensi, Lokasi & Kategori Kejadian',
+    'Penambahan status penanganan "Berlanjut" (Belum, Berlanjut, Sudah) pada Kejadian/Bimbingan & Rekap',
+    'Nama murid yang sudah mengirim biodata (FINAL) otomatis tersembunyi di Form Murid (Draf tetap bisa dilanjutkan)',
+    'Fitur "Buka Edit" pada Rekap Biodata agar Admin/Wali/BK dapat mengizinkan murid memperbaiki biodata',
+    'Live Preview Dokumen Biodata real-time di samping Form Murid'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

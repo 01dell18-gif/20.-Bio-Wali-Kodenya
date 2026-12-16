@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.4.0` (15 Desember 2026)
+* **Versi Aktif**: `v2.5.0` (16 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -92,3 +92,4 @@
 * **`v2.0.0`**: Pemisahan beranda edukasi (`index.html`) dan formulir (`form-murid.html`), validasi & hardening upload Drive, tombol cepat absensi `H/S/I/A`, multi-murid kejadian.
 * **`v2.2.0`**: Penambahan menu `Data Jurusan`, auto-padding NISN 10 digit, sinkronisasi biodata ke `Data_Murid`, preview PDF di tab baru, accordion sidebar, footer versi, input ramah buta warna.
 * **`v2.4.0`**: Penggantian `<datalist>` dengan `AppCore.createComboBox`, sinkronisasi `kelasList` master ke semua filter rekap/input, filter `BELUM MENGISI` pada Rekap Biodata, normalisasi gender `L/P`, perbaikan sticky footer publik & admin, penyempurnaan UI/UX edukasi, serta pembuatan pedoman `Catatan.md`.
+* **`v2.5.0`**: Hapus bukti foto otomatis menghapus file di Google Drive (`deleteFileFromDrive`) + reset formulir setelah simpan absensi/kejadian; ComboBox ketik+dropdown untuk Konteks Kegiatan Absensi, Lokasi & Kategori Kejadian; status penanganan 3 opsi (`Belum`, `Berlanjut`, `Sudah`); penyembunyian murid berstatus `FINAL` di `form-murid.html` (Draf tetap bisa dilanjutkan); tombol `Buka Edit` (`reopenBiodata`) di `rekap-biodata.html` untuk Admin/Wali/BK; serta Live Preview Dokumen Biodata (A4) real-time di samping `form-murid.html`.

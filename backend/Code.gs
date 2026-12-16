@@ -152,6 +152,8 @@ function handleApiRaw_(action, payload) {
         return submitBiodata(payload);
       case 'uploadFileToDrive':
         return uploadFileToDrive(payload);
+      case 'deleteFileFromDrive':
+        return deleteFileFromDrive(payload);
       case 'login':
         return loginUser(payload);
       case 'logout':
@@ -200,6 +202,8 @@ function handleApiRaw_(action, payload) {
         return getBiodataList(payload.token, payload);
       case 'getBiodataDetail':
         return getBiodataDetail(payload.token, payload);
+      case 'reopenBiodata':
+        return reopenBiodata(payload.token, payload);
       case 'deleteBiodata':
         return deleteBiodata(payload.token, payload);
       case 'getSettings':
@@ -987,6 +991,40 @@ function uploadFileToDrive(payload) {
   };
 }
 
+function isFileInsideUploadFolder_(file, rootFolderId) {
+  try {
+    var parents = file.getParents();
+    while (parents.hasNext()) {
+      var p = parents.next();
+      if (p.getId() === rootFolderId) return true;
+      var grand = p.getParents();
+      while (grand.hasNext()) {
+        if (grand.next().getId() === rootFolderId) return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
+function deleteFileFromDrive(payload) {
+  requireRole_(payload.token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var fileId = extractDriveFileId_(payload.fileId || payload.url || '');
+  if (!fileId) return { ok: false, error: 'File ID Drive tidak valid.' };
+
+  var settings = getSettingsMap_();
+  var rootFolderId = settings.UPLOAD_FOLDER_ID || CONFIG.UPLOAD_FOLDER_ID;
+  try {
+    var file = DriveApp.getFileById(fileId);
+    if (!isFileInsideUploadFolder_(file, rootFolderId)) {
+      return { ok: false, error: 'File berada di luar folder bukti sekolah dan tidak boleh dihapus.' };
+    }
+    file.setTrashed(true);
+    return { ok: true, fileId: fileId };
+  } catch (err) {
+    return { ok: false, error: 'Gagal menghapus file di Drive: ' + err.message };
+  }
+}
+
 function extractDriveFileId_(input) {
   var s = String(input || '').trim();
   if (!s) return '';
@@ -1408,10 +1446,10 @@ function getAttendanceSession(token, params) {
     var prev = detailMap[s.MuridID] || detailMap[s.Nama] || null;
     return {
       MuridID: s.MuridID,
-      NISN: s.NISN,
+      NISN: padNisn10_(s.NISN),
       NIS: s.NIS,
       Nama: s.Nama,
-      JenisKelamin: s.JenisKelamin,
+      JenisKelamin: normalizeGender_(s.JenisKelamin),
       Kelas: s.Kelas,
       Status: prev ? prev.status : 'Hadir',
       Keterangan: prev ? prev.keterangan : ''
@@ -1612,7 +1650,8 @@ function saveIncident(token, payload) {
       }
     }
     var now = nowIso_();
-    var penanganan = d.Penanganan === 'Sudah' ? 'Sudah' : 'Belum';
+    var allowedStatuses = ['Belum', 'Berlanjut', 'Sudah'];
+    var penanganan = allowedStatuses.indexOf(d.Penanganan) !== -1 ? d.Penanganan : 'Belum';
     var obj = {
       KejadianID: existing ? existing.KejadianID : ('KEJ-' + generateRandomCode_(6)),
       Tanggal: String(d.Tanggal).trim(),
@@ -1652,7 +1691,8 @@ function updateIncidentStatus(token, payload) {
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].KejadianID === id) {
         var row = rows[i];
-        var st = payload.penanganan === 'Sudah' ? 'Sudah' : 'Belum';
+        var allowedStatuses = ['Belum', 'Berlanjut', 'Sudah'];
+        var st = allowedStatuses.indexOf(payload.penanganan) !== -1 ? payload.penanganan : 'Belum';
         row.Penanganan = st;
         if (payload.tindakLanjut !== undefined) row.TindakLanjut = payload.tindakLanjut;
         row.PenanganOleh = st === 'Sudah' ? user.namaLengkap : '';
@@ -1722,6 +1762,34 @@ function getBiodataDetail(token, params) {
     }
   }
   return { ok: false, error: 'Biodata tidak ditemukan.' };
+}
+
+function reopenBiodata(token, payload) {
+  requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
+  var biodataId = String(payload.biodataId || '').trim();
+  var muridId = String(payload.muridId || '').trim();
+  if (!biodataId && !muridId) return { ok: false, error: 'BiodataID atau MuridID wajib diisi.' };
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.BIODATA);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if ((biodataId && r.BiodataID === biodataId) || (muridId && r.MuridID === muridId)) {
+        r.Status = 'DRAF';
+        r.KodeDraf = r.KodeDraf || generateRandomCode_(6);
+        r.UpdatedAt = nowIso_();
+        updateSheetRow_(SHEETS.BIODATA, r._rowIndex, r);
+        bumpDataVersion_();
+        return {
+          ok: true,
+          biodataId: r.BiodataID,
+          kodeDraf: r.KodeDraf,
+          nama: r.NamaLengkap,
+          kelas: r.Kelas
+        };
+      }
+    }
+    return { ok: false, error: 'Data biodata tidak ditemukan.' };
+  });
 }
 
 function deleteBiodata(token, payload) {

@@ -75,7 +75,8 @@
         <button type="button" id="btn-close-detail" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <div id="det-body" class="space-y-3 text-xs sm:text-sm"></div>
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-det-reopen" class="flat-btn flat-btn-soft text-xs hidden">Buka Edit di Form Murid</button>
         <button type="button" id="btn-det-pdf" class="flat-btn flat-btn-primary text-xs">Download PDF Biodata Ini</button>
       </div>
     </div>
@@ -98,6 +99,7 @@
       var allMasterStudents = [];
       var filteredRows = [];
       var selectedBio = null;
+      var canReopen = ['Admin', 'Wali Kelas', 'Guru BK'].indexOf(user.role) !== -1;
 
       async function loadData() {
         try {
@@ -176,7 +178,8 @@
           var bnText = r.BansosStatus === 'YA' ? (AppCore.escapeHtml(r.BansosJenis) + ' (' + AppCore.escapeHtml(r.BansosNomor) + ')') : (r.BansosStatus === 'TIDAK' ? 'TIDAK' : '-');
           var aksiHtml = r.BiodataID
             ? '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft text-xs py-1 px-2.5">Detail</button>' +
-              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">PDF</button>'
+              '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">PDF</button>' +
+              (canReopen && r.Status === 'FINAL' ? '<button type="button" data-reopen="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5 border-amber-400 text-amber-800 hover:bg-amber-50">Buka Edit</button>' : '')
             : '<span class="text-[11px] text-slate-400">Belum diisi murid</span>';
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-4 text-slate-500">' + (idx + 1) + '</td>' +
@@ -202,6 +205,25 @@
             if (r) PdfEngine.generateStudentBiodataPdf(r, AppCore.getCachedSettings(), null, { preview: true });
           });
         });
+        tb.querySelectorAll('[data-reopen]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            handleReopen(btn.getAttribute('data-reopen'));
+          });
+        });
+      }
+
+      async function handleReopen(biodataId) {
+        if (!biodataId) return;
+        if (!confirm('Buka kembali biodata ini agar nama murid tampil lagi di Form Murid untuk diedit?')) return;
+        try {
+          var res = await AppCore.apiCall('reopenBiodata', { biodataId: biodataId });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal membuka akses edit');
+          AppCore.showToast('Akses edit dibuka! ' + res.nama + ' (' + res.kelas + ') kini tampil di Form Murid (Kode Draf: ' + res.kodeDraf + ').', 'success');
+          document.getElementById('modal-detail').classList.remove('open');
+          loadData();
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
       }
 
       function openDetail(r) {
@@ -228,8 +250,13 @@
             '<div><strong>Kesehatan:</strong> Gol. Darah ' + AppCore.escapeHtml(r.GolonganDarah || '-') + ', Penyakit: ' + AppCore.escapeHtml(r.RiwayatPenyakit || '-') + '</div>' +
             '<div><strong>Bansos:</strong> ' + (r.BansosStatus === 'YA' ? AppCore.escapeHtml(r.BansosJenis + ' - ' + r.BansosNomor) : 'TIDAK') + '</div>' +
           '</div>';
+        document.getElementById('btn-det-reopen').classList.toggle('hidden', !(canReopen && r.Status === 'FINAL'));
         document.getElementById('modal-detail').classList.add('open');
       }
+
+      document.getElementById('btn-det-reopen').addEventListener('click', function () {
+        if (selectedBio) handleReopen(selectedBio.BiodataID);
+      });
 
       document.getElementById('btn-close-detail').addEventListener('click', function () {
         document.getElementById('modal-detail').classList.remove('open');

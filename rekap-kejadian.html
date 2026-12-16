@@ -29,6 +29,7 @@
         <select id="fil-penanganan" class="flat-select text-sm">
           <option value="">Semua Penanganan</option>
           <option value="Belum">Belum Ditangani</option>
+          <option value="Berlanjut">Berlanjut</option>
           <option value="Sudah">Sudah Ditangani</option>
         </select>
         <input id="fil-start" type="date" class="flat-input text-sm" title="Dari Tanggal">
@@ -74,8 +75,13 @@
         <button type="button" id="btn-close-detail" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <div id="det-body" class="space-y-3 text-xs sm:text-sm"></div>
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-        <button type="button" id="btn-toggle-status" class="flat-btn flat-btn-primary text-xs">Ubah Status Penanganan</button>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <select id="det-status-select" class="flat-select text-xs w-40">
+          <option value="Belum">Belum</option>
+          <option value="Berlanjut">Berlanjut</option>
+          <option value="Sudah">Sudah</option>
+        </select>
+        <button type="button" id="btn-toggle-status" class="flat-btn flat-btn-primary text-xs">Simpan Status</button>
       </div>
     </div>
   </div>
@@ -144,7 +150,9 @@
           return;
         }
         tb.innerHTML = filteredRows.map(function (r) {
-          var badge = r.Penanganan === 'Sudah' ? '<span class="flat-badge badge-ok">Sudah</span>' : '<span class="flat-badge badge-warn">Belum</span>';
+          var badge = r.Penanganan === 'Sudah'
+            ? '<span class="flat-badge badge-ok">Sudah</span>'
+            : (r.Penanganan === 'Berlanjut' ? '<span class="flat-badge badge-info">Berlanjut</span>' : '<span class="flat-badge badge-warn">Belum</span>');
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-4 whitespace-nowrap">' + AppCore.escapeHtml(AppCore.formatDateId(r.Tanggal)) + '</td>' +
             '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
@@ -191,7 +199,7 @@
             '<div><strong>Penanganan:</strong> ' + AppCore.escapeHtml(r.Penanganan) + (r.PenanganOleh ? ' (oleh ' + AppCore.escapeHtml(r.PenanganOleh) + ')' : '') + '</div>' +
             '<div><strong>Lampiran Bukti (' + AppCore.escapeHtml(r.BuktiMode || 'URL') + '):</strong>' + buktiHtml + '</div>' +
           '</div>';
-        document.getElementById('btn-toggle-status').textContent = r.Penanganan === 'Sudah' ? 'Tandai Belum Ditangani' : 'Tandai Sudah Ditangani';
+        document.getElementById('det-status-select').value = r.Penanganan || 'Belum';
         document.getElementById('modal-detail').classList.add('open');
       }
 
@@ -201,7 +209,7 @@
 
       document.getElementById('btn-toggle-status').addEventListener('click', async function () {
         if (!activeItem) return;
-        var nextStatus = activeItem.Penanganan === 'Sudah' ? 'Belum' : 'Sudah';
+        var nextStatus = document.getElementById('det-status-select').value;
         var res = await AppCore.apiCall('updateIncidentStatus', { kejadianId: activeItem.KejadianID, penanganan: nextStatus });
         if (res && res.ok) {
           AppCore.showToast('Status penanganan diperbarui menjadi ' + nextStatus, 'success');

@@ -60,22 +60,12 @@
           <div id="multi-murid-box" class="hidden mt-2 max-h-40 overflow-y-auto border border-slate-200 rounded-lg p-2 bg-slate-50 space-y-1 text-xs"></div>
         </div>
         <div>
-          <label class="flat-label" for="f-KonteksLokasi">Lokasi / Konteks</label>
-          <select id="f-KonteksLokasi" class="flat-select">
-            <option value="Sekolah">Lingkungan Sekolah</option>
-            <option value="Tempat PKL / DUDI">Tempat PKL / DUDI</option>
-            <option value="Luar Sekolah">Luar Sekolah</option>
-          </select>
+          <label class="flat-label" for="f-KonteksLokasi">Lokasi / Konteks (Pilih/Ketik)</label>
+          <input id="f-KonteksLokasi" type="text" value="Lingkungan Sekolah" class="flat-input" placeholder="Pilih atau ketik lokasi...">
         </div>
         <div>
-          <label class="flat-label" for="f-KategoriMasalah">Kategori Masalah</label>
-          <select id="f-KategoriMasalah" class="flat-select">
-            <option value="Kedisiplinan">Kedisiplinan / Tata Tertib</option>
-            <option value="Kehadiran / Bolos">Kehadiran / Terlambat / Bolos</option>
-            <option value="Akademik">Akademik / Tugas</option>
-            <option value="Kinerja PKL">Kinerja / Etika PKL</option>
-            <option value="Sosial / Perilaku">Sosial / Konseling Pribadi</option>
-          </select>
+          <label class="flat-label" for="f-KategoriMasalah">Kategori Masalah (Pilih/Ketik)</label>
+          <input id="f-KategoriMasalah" type="text" value="Kedisiplinan / Tata Tertib" class="flat-input" placeholder="Pilih atau ketik kategori...">
         </div>
       </div>
 
@@ -84,6 +74,7 @@
           <label class="flat-label" for="f-Penanganan">Status Penanganan *</label>
           <select id="f-Penanganan" class="flat-select font-semibold">
             <option value="Belum">Belum</option>
+            <option value="Berlanjut">Berlanjut</option>
             <option value="Sudah">Sudah</option>
           </select>
         </div>
@@ -145,9 +136,17 @@
       document.getElementById('f-Semester').value = settings.SEMESTER_AKTIF || 'Genap';
       document.getElementById('f-TahunAjaran').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
 
+      AppCore.createComboBox(document.getElementById('f-KonteksLokasi'), {
+        items: ['Lingkungan Sekolah', 'Tempat PKL / DUDI', 'Luar Sekolah', 'Asrama / Lingkungan Sekitar'],
+        emptyText: 'Ketik lokasi kejadian secara manual'
+      });
+      AppCore.createComboBox(document.getElementById('f-KategoriMasalah'), {
+        items: ['Kedisiplinan / Tata Tertib', 'Kehadiran / Terlambat / Bolos', 'Akademik / Tugas', 'Kinerja / Etika PKL', 'Sosial / Konseling Pribadi', 'Kesehatan / Keamanan'],
+        emptyText: 'Ketik kategori masalah secara manual'
+      });
       if (user.role === 'Instruktur PKL') {
         document.getElementById('f-KonteksLokasi').value = 'Tempat PKL / DUDI';
-        document.getElementById('f-KategoriMasalah').value = 'Kinerja PKL';
+        document.getElementById('f-KategoriMasalah').value = 'Kinerja / Etika PKL';
       }
       var evidenceMgr = AppCore.createEvidenceManager('evidence-incident', 'Kejadian');
       var allStudents = [];
@@ -223,7 +222,9 @@
           return;
         }
         box.innerHTML = list.map(function (r) {
-          var badge = r.Penanganan === 'Sudah' ? '<span class="flat-badge badge-ok">Sudah</span>' : '<span class="flat-badge badge-warn">Belum</span>';
+          var badge = r.Penanganan === 'Sudah'
+            ? '<span class="flat-badge badge-ok">Sudah</span>'
+            : (r.Penanganan === 'Berlanjut' ? '<span class="flat-badge badge-info">Berlanjut</span>' : '<span class="flat-badge badge-warn">Belum</span>');
           var urg = r.TingkatUrgensi === 'Berat' ? '<span class="flat-badge badge-danger">Berat</span>' : '';
           return '<div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-start justify-between gap-3">' +
             '<div class="space-y-1 min-w-0 flex-1">' +
@@ -281,6 +282,17 @@
         document.getElementById('f-Tanggal').value = AppCore.todayYmd();
         document.getElementById('f-Semester').value = settings.SEMESTER_AKTIF || 'Genap';
         document.getElementById('f-TahunAjaran').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
+        document.getElementById('f-KonteksLokasi').value = user.role === 'Instruktur PKL' ? 'Tempat PKL / DUDI' : 'Lingkungan Sekolah';
+        document.getElementById('f-KategoriMasalah').value = user.role === 'Instruktur PKL' ? 'Kinerja / Etika PKL' : 'Kedisiplinan / Tata Tertib';
+        document.getElementById('chk-multi-murid').checked = false;
+        document.getElementById('f-Murid').classList.remove('hidden');
+        document.getElementById('f-Murid').required = true;
+        document.getElementById('multi-murid-box').classList.add('hidden');
+        document.querySelectorAll('.chk-m-item').forEach(function (c) { c.checked = false; });
+        if (user.waliKelas) {
+          document.getElementById('f-Kelas').value = user.waliKelas;
+          populateMuridByKelas(user.waliKelas);
+        }
         document.getElementById('form-heading').textContent = 'Catat Kejadian / Bimbingan Murid';
         document.getElementById('btn-reset-form').classList.add('hidden');
         evidenceMgr.reset();

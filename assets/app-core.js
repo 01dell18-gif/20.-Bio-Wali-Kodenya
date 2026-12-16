@@ -623,8 +623,24 @@
         });
       }
       root.querySelectorAll('[data-del-file]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
           var i = parseInt(btn.getAttribute('data-del-file'), 10);
+          var item = state.uploadedFiles[i];
+          if (!item) return;
+          btn.disabled = true;
+          var targetId = item.fileId || item.url || '';
+          if (targetId) {
+            try {
+              var delRes = await apiCall('deleteFileFromDrive', { fileId: targetId });
+              if (delRes && delRes.ok) {
+                showToast('File bukti dihapus dari daftar & Google Drive.', 'success');
+              } else {
+                showToast((delRes && delRes.error) || 'Dihapus dari daftar (file Drive tidak ditemukan/di luar folder).', 'warn');
+              }
+            } catch (err) {
+              showToast('Dihapus dari daftar (' + err.message + ')', 'warn');
+            }
+          }
           state.uploadedFiles.splice(i, 1);
           render();
         });

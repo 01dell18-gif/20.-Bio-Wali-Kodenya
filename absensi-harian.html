@@ -29,11 +29,8 @@
           <input id="inp-wali" type="text" class="flat-input" placeholder="Pilih atau ketik nama guru...">
         </div>
         <div>
-          <label class="flat-label" for="sel-konteks">Konteks Kegiatan</label>
-          <select id="sel-konteks" class="flat-select">
-            <option value="KBM Sekolah">KBM Sekolah</option>
-            <option value="PKL / DUDI">PKL / Prakerin (DUDI)</option>
-          </select>
+          <label class="flat-label" for="sel-konteks">Konteks Kegiatan (Pilih/Ketik)</label>
+          <input id="sel-konteks" type="text" value="KBM Sekolah" class="flat-input" placeholder="Pilih atau ketik kegiatan...">
         </div>
         <div>
           <label class="flat-label" for="sel-semester">Semester *</label>
@@ -112,8 +109,12 @@
       document.getElementById('sel-semester').value = settings.SEMESTER_AKTIF || 'Genap';
       document.getElementById('inp-tahun').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
 
+      var konteksCombo = AppCore.createComboBox(document.getElementById('sel-konteks'), {
+        items: ['KBM Sekolah', 'PKL / Prakerin (DUDI)', 'Ekstrakurikuler', 'Upacara / Apel', 'Ujian / Asesmen', 'Kunjungan Industri'],
+        emptyText: 'Ketik konteks kegiatan manual'
+      });
       if (user.role === 'Instruktur PKL') {
-        document.getElementById('sel-konteks').value = 'PKL / DUDI';
+        document.getElementById('sel-konteks').value = 'PKL / Prakerin (DUDI)';
       }
       var evidenceMgr = AppCore.createEvidenceManager('evidence-absensi', 'Absensi');
       var studentRows = [];
@@ -221,7 +222,7 @@
             '<td class="py-2.5 px-4 hidden sm:table-cell font-mono-code text-xs text-slate-500">' + AppCore.escapeHtml(r.NISN || '-') + ' / ' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
             '<td class="py-2.5 px-4">' +
               '<div class="flex flex-col sm:flex-row sm:items-center gap-1.5">' +
-                '<select data-st-idx="' + idx + '" class="flat-select text-xs font-semibold">' +
+                '<select data-st-idx="' + idx + '" class="flat-select text-xs font-semibold min-w-[96px]">' +
                   ['Hadir', 'Sakit', 'Ijin', 'Alpa'].map(function (opt) {
                     return '<option value="' + opt + '"' + (r.Status === opt ? ' selected' : '') + '>' + opt + '</option>';
                   }).join('') +
@@ -295,7 +296,14 @@
             buktiList: ev.list
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan absensi');
-          AppCore.showToast('Absensi tersimpan (' + res.totalSaved + ' murid).', 'success');
+          AppCore.showToast('Absensi tersimpan (' + res.totalSaved + ' murid). Formulir siap untuk input baru.', 'success');
+          evidenceMgr.reset();
+          studentRows = [];
+          document.getElementById('absensi-body').innerHTML = '';
+          updateCounters();
+          document.getElementById('attendance-workspace').classList.add('hidden');
+          document.getElementById('session-badge-wrap').innerHTML = '<span class="flat-badge badge-ok">Tersimpan! Pilih tanggal/kelas lain atau klik Tampilkan Murid untuk input baru.</span>';
+          document.getElementById('sel-konteks').value = user.role === 'Instruktur PKL' ? 'PKL / Prakerin (DUDI)' : 'KBM Sekolah';
         } catch (err) {
           AppCore.showToast(err.message, 'error');
         } finally {
