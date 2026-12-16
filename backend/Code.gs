@@ -1009,8 +1009,21 @@ function uploadFileToDrive(payload) {
 
   var targetFolder = rootFolder;
   if (subFolderName) {
-    var iter = rootFolder.getFoldersByName(subFolderName);
-    targetFolder = iter.hasNext() ? iter.next() : rootFolder.createFolder(subFolderName);
+    var cache = CacheService.getScriptCache();
+    var subKey = 'SUBFOLDER_' + rootFolderId + '_' + subFolderName;
+    var cachedSubId = cache.get(subKey);
+    if (cachedSubId) {
+      try {
+        targetFolder = DriveApp.getFolderById(cachedSubId);
+      } catch (e) {
+        cachedSubId = null;
+      }
+    }
+    if (!cachedSubId) {
+      var iter = rootFolder.getFoldersByName(subFolderName);
+      targetFolder = iter.hasNext() ? iter.next() : rootFolder.createFolder(subFolderName);
+      try { cache.put(subKey, targetFolder.getId(), 21600); } catch (e) {}
+    }
   }
 
   var bytes = Utilities.base64Decode(base64);
@@ -1033,13 +1046,26 @@ function uploadFileToDrive(payload) {
 function isFileInsideUploadFolder_(file, rootFolderId, depth) {
   depth = depth || 0;
   if (depth > 5) return false;
+  var cache = CacheService.getScriptCache();
   try {
+    var fid = file.getId();
+    if (depth > 0 && fid === rootFolderId) return true;
+    var cKey = 'IN_UP_' + rootFolderId + '_' + fid;
+    if (depth > 0) {
+      var cached = cache.get(cKey);
+      if (cached === '1') return true;
+      if (cached === '0') return false;
+    }
     var parents = file.getParents();
     while (parents.hasNext()) {
       var p = parents.next();
-      if (p.getId() === rootFolderId) return true;
-      if (isFileInsideUploadFolder_(p, rootFolderId, depth + 1)) return true;
+      var pid = p.getId();
+      if (pid === rootFolderId || isFileInsideUploadFolder_(p, rootFolderId, depth + 1)) {
+        if (depth > 0) { try { cache.put(cKey, '1', 21600); } catch (e) {} }
+        return true;
+      }
     }
+    if (depth > 0) { try { cache.put(cKey, '0', 3600); } catch (e) {} }
   } catch (e) {}
   return false;
 }
@@ -1550,6 +1576,30 @@ function getAttendanceSession(token, params) {
   };
 }
 
+function deleteRowsBatch_(sheet, shouldDeleteFn) {
+  var values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return 0;
+  var headers = values[0];
+  var kept = [headers];
+  var removed = 0;
+  for (var r = 1; r < values.length; r++) {
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) {
+      obj[headers[c]] = unsanitizeCell_(values[r][c]);
+    }
+    if (shouldDeleteFn(obj)) {
+      removed++;
+    } else {
+      kept.push(values[r]);
+    }
+  }
+  if (removed > 0) {
+    sheet.clearContents();
+    sheet.getRange(1, 1, kept.length, kept[0].length).setValues(kept);
+  }
+  return removed;
+}
+
 function saveAttendanceSession(token, payload) {
   var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
   var tanggal = String(payload.tanggal || '').trim();
@@ -1573,19 +1623,13 @@ function saveAttendanceSession(token, payload) {
     var sesiKey = makeSessionKey_(tanggal, kelas, semester, tahun);
     var now = nowIso_();
 
-    // Hapus data lama untuk SesiKey yang sama (upsert bersih per sesi)
-    var oldRows = readSheetRows_(SHEETS.ABSENSI);
-    for (var i = oldRows.length - 1; i >= 0; i--) {
-      if (oldRows[i].SesiKey === sesiKey || (oldRows[i].Tanggal === tanggal && oldRows[i].Kelas === kelas)) {
-        shAbs.deleteRow(oldRows[i]._rowIndex);
-      }
-    }
-    var oldBukti = readSheetRows_(SHEETS.ABSENSI_BUKTI);
-    for (var j = oldBukti.length - 1; j >= 0; j--) {
-      if (oldBukti[j].SesiKey === sesiKey || (oldBukti[j].Tanggal === tanggal && oldBukti[j].Kelas === kelas)) {
-        shBukti.deleteRow(oldBukti[j]._rowIndex);
-      }
-    }
+    // Hapus data lama untuk SesiKey yang sama (batch 1x tulis, jauh lebih cepat)
+    deleteRowsBatch_(shAbs, function (r) {
+      return r.SesiKey === sesiKey || (r.Tanggal === tanggal && r.Kelas === kelas);
+    });
+    deleteRowsBatch_(shBukti, function (r) {
+      return r.SesiKey === sesiKey || (r.Tanggal === tanggal && r.Kelas === kelas);
+    });
 
     var counts = { Hadir: 0, Sakit: 0, Ijin: 0, Alpa: 0 };
     var newRows = records.map(function (r) {
@@ -1655,16 +1699,16 @@ function deleteAttendanceSession(token, payload) {
       if (buktiRows[j].SesiKey === sesiKey) {
         assertKelasAllowed_(user, buktiRows[j].Kelas);
         trashDriveFilesFromBuktiJson_(buktiRows[j].BuktiJson);
-        shBukti.deleteRow(buktiRows[j]._rowIndex);
       }
     }
-    var absRows = readSheetRows_(SHEETS.ABSENSI);
-    for (var i = absRows.length - 1; i >= 0; i--) {
-      if (absRows[i].SesiKey === sesiKey) {
-        assertKelasAllowed_(user, absRows[i].Kelas);
-        shAbs.deleteRow(absRows[i]._rowIndex);
+    deleteRowsBatch_(shBukti, function (r) { return r.SesiKey === sesiKey; });
+    deleteRowsBatch_(shAbs, function (r) {
+      if (r.SesiKey === sesiKey) {
+        assertKelasAllowed_(user, r.Kelas);
+        return true;
       }
-    }
+      return false;
+    });
     bumpDataVersion_();
     return { ok: true };
   });

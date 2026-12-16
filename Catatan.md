@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.7.1` (16 Desember 2026)
+* **Versi Aktif**: `v2.7.2` (16 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -96,3 +96,4 @@
 * **`v2.6.0`**: Penyempurnaan penghapusan file Drive rekursif hingga 5 level subfolder + tombol hapus/ganti Pas Foto (`deletePublicPasFoto`); pemasangan Kop Surat resmi pada semua PDF & Preview A4; *Pengaturan Sistem* dilengkapi preview gambar Logo & Kop Surat + *toggle switch* Tautan URL vs Upload File; *Form Biodata* dilengkapi *toggle switch* **Mengisi Biodata** vs **Preview Dokumen Biodata (A4)**, penghapusan TTD Orang Tua/Wali, serta penambahan **TTD Digital Murid** (gambar di kanvas atau upload gambar) yang tersimpan di `TtdDataUrl` dan tercetak ke PDF.
 * **`v2.7.0`**: Penyembunyian konfigurasi URL `/exec` dan petunjuk kredensial default dari `login.html` (dipusatkan di `pengaturan-sistem.html` & tersimpan ke sheet `Pengaturan`); penguncian filter & akses kelas untuk role `Wali Kelas` di seluruh dashboard admin dan backend `Code.gs`; penambahan aksi Edit & Hapus pada seluruh menu Grup Hasil Data (`rekap-biodata.html`, `rekap-absensi.html`, `rekap-kejadian.html`); serta konversi seluruh tombol aksi baris menjadi tombol ikon SVG.
 * **`v2.7.1`**: Penambahan tab **Laporan Per Hari** di `rekap-absensi.html` (tabel harian jumlah hadir/tidak hadir, PDF khusus harian, popup modal edit absensi & bukti foto, serta hapus semua absen hari itu beserta file bukti di Drive); serta penyertaan gambar file bukti foto pada ekspor/cetak PDF di `rekap-absensi.html` dan `rekap-kejadian.html`.
+* **`v2.7.2`**: Akselerasi performa baca/upload/hapus (`sessionStorage` cache + auto-invalidasi mutasi di `app-core.js`, upload foto paralel, `deleteRowsBatch_` & cache folder Drive di `Code.gs`); perbaikan popup preview PDF sinkron (`openPendingPreviewTab`) & fetch gambar bukti paralel di `pdf-engine.js` agar Ekspor PDF Laporan Harian selalu tampil; serta pemberian aksen warna per grup pada navbar sidebar (`app-theme.css`).

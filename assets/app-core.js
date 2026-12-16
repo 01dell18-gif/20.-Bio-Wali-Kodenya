@@ -41,11 +41,74 @@
     return true;
   }
 
+  var READ_CACHE_ACTIONS = {
+    getPublicBootstrap: 60000,
+    getAdminBootstrap: 60000,
+    getSettings: 60000,
+    getStudents: 45000,
+    getTeachers: 45000,
+    getMajors: 60000,
+    getBiodataList: 30000,
+    getAttendanceRecap: 30000,
+    getIncidents: 30000,
+    getDashboardSummary: 30000,
+    getUsers: 45000,
+    getAssetDataUrl: 300000
+  };
+  var memApiCache = {};
+
+  function invalidateApiCache() {
+    memApiCache = {};
+    try {
+      var keys = [];
+      for (var i = 0; i < sessionStorage.length; i++) {
+        var k = sessionStorage.key(i);
+        if (k && k.indexOf('sip_apicache_') === 0) keys.push(k);
+      }
+      keys.forEach(function (k) { sessionStorage.removeItem(k); });
+    } catch (e) {}
+  }
+
+  function getCachedApiResponse(cacheKey, ttl) {
+    var now = Date.now();
+    var m = memApiCache[cacheKey];
+    if (m && now - m.ts < ttl) return m.data;
+    try {
+      var raw = sessionStorage.getItem('sip_apicache_' + cacheKey);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && now - parsed.ts < ttl) {
+          memApiCache[cacheKey] = parsed;
+          return parsed.data;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function setCachedApiResponse(cacheKey, data) {
+    var entry = { ts: Date.now(), data: data };
+    memApiCache[cacheKey] = entry;
+    try {
+      sessionStorage.setItem('sip_apicache_' + cacheKey, JSON.stringify(entry));
+    } catch (e) {}
+  }
+
   async function apiCall(action, payload, options) {
     options = options || {};
     var bodyPayload = Object.assign({}, payload || {}, { action: action });
     var token = getAuthToken();
     if (token && !bodyPayload.token) bodyPayload.token = token;
+
+    var ttl = READ_CACHE_ACTIONS[action];
+    var cacheKey = ttl ? (action + ':' + JSON.stringify(payload || {}) + ':' + (token || '').slice(0, 8)) : '';
+    if (ttl && !options.bypassCache) {
+      var hit = getCachedApiResponse(cacheKey, ttl);
+      if (hit) return hit;
+    }
+    if (!ttl && action !== 'health' && action !== 'getAttendanceSession' && action !== 'getPublicStudentForm') {
+      invalidateApiCache();
+    }
 
     if (isRunningInsideGas()) {
       return new Promise(function (resolve, reject) {
@@ -110,6 +173,9 @@
       }
       if (data && data.ok === false && String(data.error || '').indexOf('AUTH_REQUIRED') === 0) {
         handleUnauthorized();
+      }
+      if (ttl && data && data.ok) {
+        setCachedApiResponse(cacheKey, data);
       }
       return data;
     } catch (err) {
@@ -358,8 +424,8 @@
 
     var sidebarHtml = '' +
       '<aside id="app-sidebar" class="app-sidebar">' +
-        '<div class="p-4 border-b border-slate-200 flex items-center gap-3">' +
-          '<img src="' + escapeHtml(logoSrc) + '" alt="Logo" class="w-10 h-10 rounded-lg object-contain bg-slate-50 border border-slate-200 p-1" onerror="this.style.display=\'none\'">' +
+        '<div class="p-4 border-b border-teal-100 bg-gradient-to-r from-teal-50/90 via-sky-50/70 to-white flex items-center gap-3">' +
+          '<img src="' + escapeHtml(logoSrc) + '" alt="Logo" class="w-10 h-10 rounded-lg object-contain bg-white border border-teal-200 p-1 shadow-xs" onerror="this.style.display=\'none\'">' +
           '<div class="min-w-0">' +
             '<div class="font-bold text-sm text-slate-900 truncate">' + escapeHtml(sekolah) + '</div>' +
             '<div class="text-xs text-teal-700 font-semibold">' + escapeHtml(user.role) + (user.waliKelas ? ' · ' + escapeHtml(user.waliKelas) : '') + '</div>' +
@@ -390,10 +456,20 @@
         return;
       }
 
+      var groupThemeMap = {
+        'Database': { cls: 'grp-theme-db', icon: 'users' },
+        'Input Wali': { cls: 'grp-theme-input', icon: 'calendar' },
+        'Hasil Data': { cls: 'grp-theme-hasil', icon: 'doc' },
+        'Pengaturan': { cls: 'grp-theme-pengaturan', icon: 'settings' }
+      };
+      var gTheme = groupThemeMap[grp.group] || { cls: 'grp-theme-db', icon: 'doc' };
       var isOpen = idx === activeGroupIdx;
       sidebarHtml += '<div class="sidebar-acc-group">' +
-        '<button type="button" data-acc-idx="' + idx + '" class="sidebar-group-btn' + (isOpen ? ' open' : '') + '">' +
-          '<span>' + escapeHtml(grp.group) + '</span>' +
+        '<button type="button" data-acc-idx="' + idx + '" class="sidebar-group-btn ' + gTheme.cls + (isOpen ? ' open' : '') + '">' +
+          '<span class="flex items-center gap-2">' +
+            '<span class="grp-icon-dot">' + iconSvg(gTheme.icon, 'w-3.5 h-3.5') + '</span>' +
+            '<span>' + escapeHtml(grp.group) + '</span>' +
+          '</span>' +
           '<svg class="chevron w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>' +
         '</button>' +
         '<div data-acc-panel="' + idx + '" class="morph-collapse' + (isOpen ? ' open' : '') + '">' +
@@ -659,17 +735,17 @@
           var stEl = document.getElementById(containerId + '-upload-status');
           if (stEl) {
             stEl.classList.remove('hidden');
-            stEl.textContent = 'Mengompres & mengunggah ' + files.length + ' foto ke Drive...';
+            stEl.textContent = 'Mengompres & mengunggah ' + files.length + ' foto secara paralel...';
           }
-          for (var i = 0; i < files.length; i++) {
-            try {
-              var comp = await compressImageFile(files[i], 1100, 0.78);
-              var up = await apiCall('uploadFileToDrive', {
+          var tasks = files.map(function (file) {
+            return compressImageFile(file, 960, 0.74).then(function (comp) {
+              return apiCall('uploadFileToDrive', {
                 base64: comp.dataUrl,
                 fileName: comp.fileName,
                 mimeType: comp.mimeType,
                 subFolder: subFolder || 'Bukti'
               });
+            }).then(function (up) {
               if (up && up.ok) {
                 state.uploadedFiles.push({
                   fileId: up.fileId,
@@ -680,12 +756,13 @@
               } else {
                 showToast((up && up.error) || 'Gagal mengunggah salah satu foto', 'error');
               }
-            } catch (err) {
+            }).catch(function (err) {
               showToast(err.message, 'error');
-            }
-          }
+            });
+          });
+          await Promise.all(tasks);
           render();
-          showToast('Upload bukti foto selesai.', 'success');
+          showToast('Upload ' + files.length + ' bukti foto selesai.', 'success');
         });
       }
     }
@@ -953,6 +1030,7 @@
     getActiveWebAppUrl: getActiveWebAppUrl,
     setWebAppUrlOverride: setWebAppUrlOverride,
     apiCall: apiCall,
+    invalidateApiCache: invalidateApiCache,
     swrFetch: swrFetch,
     readSwr: readSwr,
     writeSwr: writeSwr,

@@ -96,10 +96,33 @@
     }
   }
 
-  function outputPdf(doc, fname, isPreview) {
+  function openPendingPreviewTab(title) {
+    try {
+      var win = window.open('', '_blank');
+      if (win && win.document) {
+        win.document.open();
+        win.document.write(
+          '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + (title || 'Memuat PDF') + '</title>' +
+          '<style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:12px}' +
+          '.sp{width:36px;height:36px;border:4px solid #ccfbf1;border-top-color:#0f766e;border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}</style></head>' +
+          '<body><div class="sp"></div><div style="font-weight:700;font-size:15px">Menyiapkan Dokumen PDF...</div><div style="font-size:12px;color:#64748b">Mengambil kop surat &amp; lampiran foto bukti</div></body></html>'
+        );
+        win.document.close();
+      }
+      return win;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function outputPdf(doc, fname, isPreview, previewWin) {
     if (isPreview) {
       try {
         var blobUrl = doc.output('bloburl');
+        if (previewWin && !previewWin.closed) {
+          previewWin.location.href = blobUrl;
+          return fname;
+        }
         var win = window.open(blobUrl, '_blank');
         if (!win) {
           doc.save(fname);
@@ -107,6 +130,7 @@
         }
         return fname;
       } catch (e) {
+        if (previewWin && !previewWin.closed) { try { previewWin.close(); } catch (err) {} }
         doc.save(fname);
         return fname;
       }
@@ -118,6 +142,8 @@
   /* ==================== 1. PDF BIODATA INDIVIDUAL MURID ==================== */
   async function generateStudentBiodataPdf(bio, settings, localPhotoDataUrl, opts) {
     if (typeof window.jspdf === 'undefined') throw new Error('Library jsPDF belum termuat.');
+    var isPreview = !!(opts && opts.preview);
+    var previewWin = isPreview ? openPendingPreviewTab('Preview Biodata Murid') : null;
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     var y = await drawKopSurat(doc, settings);
@@ -246,11 +272,12 @@
 
     addFooterPageNumbers(doc);
     var fname = 'Biodata_' + toPdfSafeText(bio.Kelas).replace(/\s+/g, '_') + '_' + toPdfSafeText(bio.NamaLengkap).replace(/\s+/g, '_') + '.pdf';
-    return outputPdf(doc, fname, !!(opts && opts.preview));
+    return outputPdf(doc, fname, isPreview, previewWin);
   }
 
   /* ==================== 2. PDF REKAP BIODATA ==================== */
   async function generateRekapBiodataPdf(rows, filterInfo, settings) {
+    var previewWin = openPendingPreviewTab('Rekap Biodata Murid');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     var y = await drawKopSurat(doc, settings);
@@ -286,7 +313,7 @@
     });
 
     addFooterPageNumbers(doc);
-    outputPdf(doc, 'Rekap_Biodata_Murid.pdf', true);
+    outputPdf(doc, 'Rekap_Biodata_Murid.pdf', true, previewWin);
   }
 
   function parseBuktiArray(raw) {
@@ -328,6 +355,16 @@
     doc.setLineWidth(0.4);
     doc.line(margin, y, pageW - margin, y);
     y += 5;
+
+    // Ambil seluruh gambar bukti secara paralel agar pembuatan PDF jauh lebih cepat
+    var allRefs = [];
+    validGroups.forEach(function (g) {
+      g.bukti.forEach(function (b) {
+        var ref = b.fileId || b.url || b.thumbnailUrl;
+        if (ref && allRefs.indexOf(ref) === -1) allRefs.push(ref);
+      });
+    });
+    await Promise.all(allRefs.map(function (ref) { return fetchAssetBase64(ref); }));
 
     for (var gi = 0; gi < validGroups.length; gi++) {
       var g = validGroups[gi];
@@ -389,6 +426,7 @@
 
   /* ==================== 3. PDF REKAP ABSENSI ==================== */
   async function generateRekapAbsensiPdf(summaryRows, filterInfo, settings, sessions) {
+    var previewWin = openPendingPreviewTab('Rekap Absensi Murid');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     var y = await drawKopSurat(doc, settings);
@@ -476,11 +514,12 @@
     doc.text(toPdfSafeText((settings && settings.KEPALA_SEKOLAH) || 'Kepala Sekolah'), 135, fy + 22);
 
     addFooterPageNumbers(doc);
-    outputPdf(doc, 'Rekap_Absensi_Murid.pdf', true);
+    outputPdf(doc, 'Rekap_Absensi_Murid.pdf', true, previewWin);
   }
 
   /* ==================== 3B. PDF LAPORAN ABSENSI HARIAN KHUSUS ==================== */
   async function generateDailyAttendancePdf(session, detailRows, settings) {
+    var previewWin = openPendingPreviewTab('Laporan Absensi Harian');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     var y = await drawKopSurat(doc, settings);
@@ -563,11 +602,12 @@
 
     addFooterPageNumbers(doc);
     var fname = 'Laporan_Harian_' + toPdfSafeText(session.Kelas).replace(/\s+/g, '_') + '_' + toPdfSafeText(String(session.Tanggal || '').slice(0, 10)) + '.pdf';
-    outputPdf(doc, fname, true);
+    outputPdf(doc, fname, true, previewWin);
   }
 
   /* ==================== 4. PDF REKAP KEJADIAN / BIMBINGAN ==================== */
   async function generateRekapKejadianPdf(rows, filterInfo, settings) {
+    var previewWin = openPendingPreviewTab('Rekap Kejadian & Bimbingan');
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     var y = await drawKopSurat(doc, settings);
@@ -612,7 +652,7 @@
     await drawEvidenceImagesGrid(doc, doc.lastAutoTable.finalY + 4, groups, 'LAMPIRAN BUKTI FOTO KEJADIAN & BIMBINGAN');
 
     addFooterPageNumbers(doc);
-    outputPdf(doc, 'Rekap_Kejadian_Bimbingan.pdf', true);
+    outputPdf(doc, 'Rekap_Kejadian_Bimbingan.pdf', true, previewWin);
   }
 
   global.PdfEngine = {

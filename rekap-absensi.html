@@ -322,14 +322,22 @@
         }).join('');
 
         tb.querySelectorAll('[data-daily-pdf]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
+          btn.addEventListener('click', async function () {
             var key = btn.getAttribute('data-daily-pdf');
             var s = (recapData.sessions || []).find(function (x) { return x.SesiKey === key; });
             if (!s) return;
             var det = (recapData.details || []).filter(function (d) {
               return d.SesiKey === key || (String(d.Tanggal).slice(0, 10) === String(s.Tanggal).slice(0, 10) && d.Kelas === s.Kelas);
             });
-            PdfEngine.generateDailyAttendancePdf(s, det, settings);
+            btn.disabled = true;
+            try {
+              AppCore.showToast('Menyiapkan PDF Laporan Harian...', 'info');
+              await PdfEngine.generateDailyAttendancePdf(s, det, settings);
+            } catch (err) {
+              AppCore.showToast(err.message || 'Gagal membuat PDF harian', 'error');
+            } finally {
+              btn.disabled = false;
+            }
           });
         });
         tb.querySelectorAll('[data-daily-edit]').forEach(function (btn) {
@@ -522,14 +530,22 @@
         }).join('');
 
         box.querySelectorAll('[data-sesi-pdf]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
+          btn.addEventListener('click', async function () {
             var key = btn.getAttribute('data-sesi-pdf');
             var s = (recapData.sessions || []).find(function (x) { return x.SesiKey === key; });
             if (!s) return;
             var det = (recapData.details || []).filter(function (d) {
               return d.SesiKey === key || (String(d.Tanggal).slice(0, 10) === String(s.Tanggal).slice(0, 10) && d.Kelas === s.Kelas);
             });
-            PdfEngine.generateDailyAttendancePdf(s, det, settings);
+            btn.disabled = true;
+            try {
+              AppCore.showToast('Menyiapkan PDF Laporan Harian...', 'info');
+              await PdfEngine.generateDailyAttendancePdf(s, det, settings);
+            } catch (err) {
+              AppCore.showToast(err.message || 'Gagal membuat PDF harian', 'error');
+            } finally {
+              btn.disabled = false;
+            }
           });
         });
         box.querySelectorAll('[data-sesi-edit]').forEach(function (btn) {
@@ -544,11 +560,23 @@
         });
       }
 
-      document.getElementById('btn-apply').addEventListener('click', loadRecap);
-      document.getElementById('btn-export-pdf').addEventListener('click', function () {
+      document.getElementById('btn-apply').addEventListener('click', function () {
+        AppCore.invalidateApiCache();
+        loadRecap();
+      });
+      document.getElementById('btn-export-pdf').addEventListener('click', async function () {
+        var btn = this;
         var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') +
           ' | Periode: ' + (document.getElementById('fil-start').value || '-') + ' s/d ' + (document.getElementById('fil-end').value || '-');
-        PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings, recapData.sessions || []);
+        btn.disabled = true;
+        try {
+          AppCore.showToast('Menyiapkan PDF Rekap Absensi...', 'info');
+          await PdfEngine.generateRekapAbsensiPdf(recapData.studentSummary || [], info, settings, recapData.sessions || []);
+        } catch (err) {
+          AppCore.showToast(err.message || 'Gagal membuat PDF', 'error');
+        } finally {
+          btn.disabled = false;
+        }
       });
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
         AppCore.exportToExcel('Rekap_Absensi.xlsx', 'Rekap_Absensi', recapData.studentSummary || []);
