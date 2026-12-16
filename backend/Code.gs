@@ -30,7 +30,7 @@ var SHEETS = {
 
 var HEADERS = {
   Pengaturan: ['Key', 'Value', 'Keterangan', 'UpdatedAt'],
-  Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'TtdDataUrl', 'Status', 'CreatedAt', 'LastLogin'],
+  Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'Status', 'CreatedAt', 'LastLogin', 'TtdDataUrl'],
   Data_Murid: ['MuridID', 'NISN', 'NIS', 'Nama', 'JenisKelamin', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Guru: ['GuruID', 'NamaGuru', 'NIP', 'WaliKelas', 'NoWA', 'Jabatan', 'StatusAktif', 'UpdatedAt'],
   Data_Jurusan: ['JurusanID', 'KodeJurusan', 'NamaJurusan', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
@@ -540,7 +540,10 @@ function seedDefaultSettingsIfEmpty_() {
 
 function getSettingsMap_() {
   var cached = cacheGetJson_('SETTINGS_MAP');
-  if (cached) return cached;
+  if (cached) {
+    if (!cached.TTD_KEPSEK_FILE_ID) cached.TTD_KEPSEK_FILE_ID = CONFIG.DEFAULT_TTD_KEPSEK_ID;
+    return cached;
+  }
   var rows = readSheetRows_(SHEETS.PENGATURAN);
   if (!rows.length) {
     seedDefaultSettingsIfEmpty_();
@@ -2169,6 +2172,7 @@ function deleteUser(token, payload) {
 function updateProfile(token, payload) {
   var actor = requireAuth_(token);
   return withScriptLock_(function () {
+    ensureSheet_(getSpreadsheet_(), SHEETS.USERS);
     var rows = readSheetRows_(SHEETS.USERS);
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].UserID === actor.userId) {
