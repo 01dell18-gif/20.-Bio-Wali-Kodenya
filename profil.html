@@ -47,30 +47,30 @@
         </div>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 space-y-3">
+      <div class="ttd-card space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <div class="text-xs font-bold text-slate-800">Tanda Tangan Digital (TTD Laporan Absen &amp; Kejadian)</div>
-            <div class="text-[11px] text-slate-500">Gambar langsung di kanvas atau unggah file gambar tanda tangan Anda.</div>
+            <div class="text-xs font-extrabold text-indigo-950">Tanda Tangan Digital (TTD Laporan Absen, Jurnal &amp; Kejadian)</div>
+            <div class="text-[11px] text-indigo-900/80">Gambar langsung di kanvas atau unggah file gambar tanda tangan Anda.</div>
           </div>
           <div class="flex items-center gap-2">
-            <label class="flat-btn flat-btn-soft text-xs py-1 px-3 cursor-pointer mb-0">
+            <label class="flat-btn flat-btn-info text-xs py-1 px-3 cursor-pointer mb-0">
               <span>Upload TTD</span>
               <input id="inp-upload-ttd" type="file" accept="image/*" class="hidden">
             </label>
-            <button type="button" id="btn-clear-ttd" class="flat-btn flat-btn-secondary text-xs py-1 px-3">Hapus TTD</button>
+            <button type="button" id="btn-clear-ttd" class="flat-btn flat-btn-danger text-xs py-1 px-3">Hapus TTD</button>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div>
-            <div class="text-[11px] font-semibold text-slate-600 mb-1">Kanvas Tanda Tangan</div>
-            <canvas id="prof-ttd-canvas" width="320" height="130" class="w-full h-32 bg-white border-2 border-dashed border-slate-300 rounded-xl touch-none cursor-crosshair"></canvas>
+            <div class="text-[11px] font-bold text-indigo-950 mb-1">Kanvas Tanda Tangan</div>
+            <canvas id="prof-ttd-canvas" width="320" height="130" class="w-full h-32 ttd-canvas-box touch-none cursor-crosshair"></canvas>
           </div>
           <div>
-            <div class="text-[11px] font-semibold text-slate-600 mb-1">Preview TTD Tersimpan</div>
-            <div class="w-full h-32 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center p-2">
+            <div class="text-[11px] font-bold text-teal-900 mb-1">Preview TTD Tersimpan</div>
+            <div class="w-full h-32 ttd-preview-box flex items-center justify-center p-2">
               <img id="prof-ttd-preview" src="" alt="Preview TTD" class="max-h-24 max-w-full object-contain hidden">
-              <span id="prof-ttd-empty" class="text-xs text-slate-400">Belum ada tanda tangan</span>
+              <span id="prof-ttd-empty" class="text-xs text-slate-500">Belum ada tanda tangan</span>
             </div>
           </div>
         </div>

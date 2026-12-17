@@ -85,13 +85,14 @@
           <input id="f-ModelPembelajaran" type="text" class="flat-input" placeholder="Cth: PBL, Diskusi, Demonstrasi">
         </div>
         <div>
-          <div class="flex items-center justify-between mb-1 gap-2">
+          <div class="flex items-center justify-between mb-1 gap-2 flex-wrap">
             <label class="flat-label mb-0" for="f-MuridTidakHadir">Murid Tidak Hadir</label>
-            <button type="button" id="btn-cek-absen" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-800 hover:bg-sky-100">
-              <span>Cek Data Absen</span>
+            <button type="button" id="btn-cek-absen" class="flat-btn flat-btn-info px-2.5 py-0.5 text-[11px] rounded-full">
+              <span>Cek Ulang Absen</span>
             </button>
           </div>
-          <input id="f-MuridTidakHadir" type="text" class="flat-input" placeholder="Cth: Budi (S), Siti (A) atau Nihil">
+          <input id="f-MuridTidakHadir" type="text" class="flat-input" placeholder="Otomatis dari Absensi atau Hadir Semua">
+          <div id="att-sync-note" class="text-[11px] font-semibold text-sky-800 mt-0.5"></div>
         </div>
         <div>
           <label class="flat-label" for="f-KetuntasanMateri">Ketuntasan Materi</label>
@@ -106,20 +107,23 @@
       </div>
 
       <!-- Baris 5: Lampiran Bukti Kegiatan -->
-      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-        <div id="evidence-jurnal"></div>
-      </div>
+      <div id="evidence-jurnal"></div>
 
       <!-- Baris 6: TTD Elektronik Guru -->
-      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+      <div class="ttd-card space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <div class="text-xs font-bold text-slate-800">TTD Elektronik Pengajar *</div>
-            <div class="text-[11px] text-slate-500">Tanda tangani di kanvas, pakai TTD tersimpan di Profil, atau unggah gambar TTD</div>
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-700 text-white flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>
+            </span>
+            <div>
+              <div class="text-xs font-extrabold text-indigo-950">TTD Elektronik Pengajar *</div>
+              <div class="text-[11px] text-indigo-900/80">Tanda tangani di kanvas, pakai TTD tersimpan di Profil, atau unggah gambar TTD</div>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="btn-use-profile-ttd" class="flat-btn flat-btn-soft text-xs py-1 px-2.5 hidden">Pakai TTD Profil</button>
-            <label class="flat-btn flat-btn-secondary text-xs py-1 px-2.5 cursor-pointer mb-0">
+            <label class="flat-btn flat-btn-info text-xs py-1 px-2.5 cursor-pointer mb-0">
               <span>Upload TTD</span>
               <input id="inp-upload-ttd" type="file" accept="image/*" class="hidden">
             </label>
@@ -128,14 +132,14 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div>
-            <div class="text-[11px] font-semibold text-slate-600 mb-1">Kanvas TTD (Sentuh / Mouse)</div>
-            <canvas id="jrn-ttd-canvas" width="340" height="130" class="w-full h-32 bg-white border-2 border-dashed border-slate-300 rounded-xl touch-none cursor-crosshair"></canvas>
+            <div class="text-[11px] font-bold text-indigo-950 mb-1">Kanvas TTD (Sentuh / Mouse)</div>
+            <canvas id="jrn-ttd-canvas" width="340" height="130" class="w-full h-32 ttd-canvas-box touch-none cursor-crosshair"></canvas>
           </div>
           <div>
-            <div class="text-[11px] font-semibold text-slate-600 mb-1">Preview TTD Jurnal</div>
-            <div class="w-full h-32 bg-white border border-slate-200 rounded-xl flex items-center justify-center p-2">
+            <div class="text-[11px] font-bold text-teal-900 mb-1">Preview TTD Jurnal</div>
+            <div class="w-full h-32 ttd-preview-box flex items-center justify-center p-2">
               <img id="jrn-ttd-preview" src="" alt="Preview TTD" class="max-h-24 max-w-full object-contain hidden">
-              <span id="jrn-ttd-empty" class="text-xs text-slate-400">Belum ada tanda tangan</span>
+              <span id="jrn-ttd-empty" class="text-xs text-slate-500">Belum ada tanda tangan</span>
             </div>
           </div>
         </div>
@@ -171,27 +175,31 @@
         subtitle: 'Input agenda pembelajaran, ketuntasan materi, murid tidak hadir, bukti kegiatan & TTD elektronik'
       });
 
+      var isAdminUser = user.role === 'Admin';
       var settings = AppCore.getCachedSettings();
       document.getElementById('f-Tanggal').value = AppCore.todayYmd();
       document.getElementById('f-Semester').value = settings.SEMESTER_AKTIF || 'Genap';
       document.getElementById('f-TahunAjaran').value = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
 
-      var activeTahun = settings.TAHUN_AJARAN_AKTIF || '2025/2026';
-      var tahunCombo = AppCore.createComboBox(document.getElementById('f-TahunAjaran'), {
-        items: [activeTahun, '2025/2026', '2026/2027', '2027/2028'].filter(function (v, i, a) { return a.indexOf(v) === i; }),
-        emptyText: 'Ketik tahun ajaran manual'
-      });
-      var guruCombo = AppCore.createComboBox(document.getElementById('f-NamaGuru'), {
-        items: user.namaLengkap ? [user.namaLengkap] : [],
-        emptyText: 'Ketik nama guru secara manual'
-      });
+      var guruCombo = isAdminUser
+        ? AppCore.createComboBox(document.getElementById('f-NamaGuru'), {
+            items: user.namaLengkap ? [user.namaLengkap] : [],
+            emptyText: 'Ketik nama guru secara manual',
+            onSelect: function () { suggestNextPertemuan(); }
+          })
+        : null;
+      if (!isAdminUser) {
+        var inpGuru = document.getElementById('f-NamaGuru');
+        inpGuru.value = user.namaLengkap || '';
+        inpGuru.disabled = true;
+      } else if (user.namaLengkap) {
+        document.getElementById('f-NamaGuru').value = user.namaLengkap;
+      }
+
       var mapelCombo = AppCore.createComboBox(document.getElementById('f-MataPelajaran'), {
         items: [],
-        emptyText: 'Ketik nama mata pelajaran manual'
-      });
-      AppCore.createComboBox(document.getElementById('f-JamKe'), {
-        items: ['1-2', '1-3', '1-4', '3-4', '5-6', '5-8', '7-8', '9-10'],
-        emptyText: 'Ketik rentang jam mengajar'
+        emptyText: 'Ketik nama mata pelajaran manual',
+        onSelect: function () { suggestNextPertemuan(); }
       });
       AppCore.createComboBox(document.getElementById('f-ModelPembelajaran'), {
         items: [
@@ -210,10 +218,6 @@
         items: ['Tuntas (100%)', 'Sebagian Tuntas / Berlanjut', 'Belum Tuntas (Perlu Remedial)', 'Materi Awal / Pengenalan'],
         emptyText: 'Ketik status ketuntasan materi'
       });
-
-      if (user.namaLengkap) {
-        document.getElementById('f-NamaGuru').value = user.namaLengkap;
-      }
 
       var evidenceMgr = AppCore.createEvidenceManager('evidence-jurnal', 'Jurnal');
       evidenceMgr.setValue('UPLOAD', []);
@@ -314,29 +318,42 @@
       var recentRows = [];
 
       function suggestNextPertemuan() {
-        var kls = document.getElementById('f-Kelas').value;
-        var mpl = document.getElementById('f-MataPelajaran').value.trim().toLowerCase();
-        var sem = document.getElementById('f-Semester').value;
+        if (document.getElementById('f-JurnalID').value) return;
+        var guru = document.getElementById('f-NamaGuru').value.trim().toLowerCase();
+        var sem = document.getElementById('f-Semester').value.trim();
         var thn = document.getElementById('f-TahunAjaran').value.trim();
+        var mpl = document.getElementById('f-MataPelajaran').value.trim().toLowerCase();
+        var kls = document.getElementById('f-Kelas').value.trim();
+
+        if (!guru || !sem || !thn || !mpl || !kls) {
+          document.getElementById('f-PertemuanKe').value = '';
+          return;
+        }
         var maxP = 0;
         recentRows.forEach(function (r) {
-          if ((!kls || r.Kelas === kls) && (!mpl || String(r.MataPelajaran || '').trim().toLowerCase() === mpl) && r.Semester === sem && r.TahunAjaran === thn) {
+          if (
+            String(r.NamaGuru || '').trim().toLowerCase() === guru &&
+            String(r.Semester || '').trim() === sem &&
+            String(r.TahunAjaran || '').trim() === thn &&
+            String(r.MataPelajaran || '').trim().toLowerCase() === mpl &&
+            String(r.Kelas || '').trim() === kls
+          ) {
             var n = parseInt(r.PertemuanKe, 10) || 0;
             if (n > maxP) maxP = n;
           }
         });
         document.getElementById('f-PertemuanKe').value = maxP + 1;
       }
-      document.getElementById('btn-auto-pertemuan').addEventListener('click', suggestNextPertemuan);
 
-      document.getElementById('btn-cek-absen').addEventListener('click', async function () {
+      async function syncAttendanceAbsence(silent) {
         var tgl = document.getElementById('f-Tanggal').value;
         var kls = document.getElementById('f-Kelas').value;
+        var noteEl = document.getElementById('att-sync-note');
         if (!tgl || !kls) {
-          AppCore.showToast('Pilih Tanggal Mengajar dan Rombel/Kelas terlebih dahulu.', 'warn');
+          if (noteEl) noteEl.textContent = '';
           return;
         }
-        var btn = this;
+        var btn = document.getElementById('btn-cek-absen');
         btn.disabled = true;
         try {
           var res = await AppCore.apiCall('getAttendanceSession', {
@@ -347,7 +364,8 @@
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal mengecek absensi');
           if (!res.isExistingSession) {
-            AppCore.showToast('Belum ada absensi tersimpan pada tanggal & kelas ini.', 'warn');
+            if (noteEl) noteEl.textContent = 'Belum ada catatan absensi pada tanggal & kelas ini.';
+            if (!silent) AppCore.showToast('Belum ada absensi tersimpan pada tanggal & kelas ini.', 'warn');
             return;
           }
           var absenList = (res.rows || []).filter(function (r) {
@@ -355,13 +373,36 @@
           }).map(function (r) {
             return r.Nama + ' (' + r.Status.charAt(0).toUpperCase() + ')';
           });
-          document.getElementById('f-MuridTidakHadir').value = absenList.length ? absenList.join(', ') : 'Nihil (Hadir Semua)';
-          AppCore.showToast(absenList.length ? ('Ditemukan ' + absenList.length + ' murid tidak hadir.') : 'Semua murid hadir pada sesi tersebut.', 'success');
+          var valText = absenList.length ? absenList.join(', ') : 'Hadir Semua';
+          document.getElementById('f-MuridTidakHadir').value = valText;
+          if (noteEl) {
+            noteEl.textContent = absenList.length
+              ? ('Sinkron otomatis: ' + absenList.length + ' murid tidak hadir')
+              : 'Sinkron otomatis: Hadir Semua';
+          }
+          if (!silent) {
+            AppCore.showToast(absenList.length ? ('Ditemukan ' + absenList.length + ' murid tidak hadir.') : 'Semua murid hadir (Hadir Semua).', 'success');
+          }
         } catch (err) {
-          AppCore.showToast(err.message, 'error');
+          if (!silent) AppCore.showToast(err.message, 'error');
         } finally {
           btn.disabled = false;
         }
+      }
+
+      document.getElementById('btn-auto-pertemuan').addEventListener('click', suggestNextPertemuan);
+      document.getElementById('btn-cek-absen').addEventListener('click', function () {
+        syncAttendanceAbsence(false);
+      });
+      ['f-NamaGuru', 'f-Semester', 'f-TahunAjaran', 'f-MataPelajaran', 'f-Kelas'].forEach(function (id) {
+        var el = document.getElementById(id);
+        el.addEventListener('change', suggestNextPertemuan);
+        if (el.tagName === 'INPUT') el.addEventListener('input', suggestNextPertemuan);
+      });
+      ['f-Tanggal', 'f-Kelas', 'f-Semester', 'f-TahunAjaran'].forEach(function (id) {
+        document.getElementById(id).addEventListener('change', function () {
+          if (!document.getElementById('f-JurnalID').value) syncAttendanceAbsence(true);
+        });
       });
 
       function fillEditForm(item) {
@@ -409,6 +450,7 @@
         hasCanvasStroke = false;
         updateTtdPreview(user.ttdDataUrl || '');
         suggestNextPertemuan();
+        syncAttendanceAbsence(true);
       }
       document.getElementById('btn-reset-form').addEventListener('click', resetForm);
 
@@ -471,6 +513,14 @@
           var res = await AppCore.apiCall('getJournals', {});
           if (res && res.ok) {
             recentRows = res.rows || [];
+            if (res.settings) {
+              settings = res.settings;
+              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+              if (!document.getElementById('f-JurnalID').value) {
+                if (res.settings.SEMESTER_AKTIF) document.getElementById('f-Semester').value = res.settings.SEMESTER_AKTIF;
+                if (res.settings.TAHUN_AJARAN_AKTIF) document.getElementById('f-TahunAjaran').value = res.settings.TAHUN_AJARAN_AKTIF;
+              }
+            }
 
             var selK = document.getElementById('f-Kelas');
             var curK = selK.value;
@@ -479,17 +529,20 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             selK.innerHTML = html;
-            if (curK) {
-              selK.value = curK;
-            } else if (user.role === 'Wali Kelas' && user.waliKelas) {
+            if (user.role === 'Wali Kelas' && user.waliKelas) {
               selK.value = user.waliKelas;
+              selK.disabled = true;
+            } else if (curK) {
+              selK.value = curK;
             }
 
-            var guruSet = {};
-            if (user.namaLengkap) guruSet[user.namaLengkap] = true;
-            (res.teachers || []).forEach(function (t) { if (t.NamaGuru) guruSet[t.NamaGuru] = true; });
-            recentRows.forEach(function (r) { if (r.NamaGuru) guruSet[r.NamaGuru] = true; });
-            guruCombo.setItems(Object.keys(guruSet).sort());
+            if (guruCombo) {
+              var guruSet = {};
+              if (user.namaLengkap) guruSet[user.namaLengkap] = true;
+              (res.teachers || []).forEach(function (t) { if (t.NamaGuru) guruSet[t.NamaGuru] = true; });
+              recentRows.forEach(function (r) { if (r.NamaGuru) guruSet[r.NamaGuru] = true; });
+              guruCombo.setItems(Object.keys(guruSet).sort());
+            }
 
             var mapelSet = {};
             (res.subjects || []).forEach(function (s) { if (s.NamaMapel) mapelSet[s.NamaMapel] = true; });
@@ -502,8 +555,9 @@
             if (editId && !document.getElementById('f-JurnalID').value) {
               var found = recentRows.find(function (x) { return x.JurnalID === editId; });
               if (found) fillEditForm(found);
-            } else if (!document.getElementById('f-PertemuanKe').value) {
+            } else if (!document.getElementById('f-JurnalID').value) {
               suggestNextPertemuan();
+              syncAttendanceAbsence(true);
             }
           }
         } catch (err) {

@@ -644,10 +644,13 @@
 
     function render() {
       var html = '' +
-        '<div class="space-y-3">' +
+        '<div class="evidence-card space-y-3">' +
           '<div class="flex items-center justify-between flex-wrap gap-2">' +
-            '<span class="flat-label mb-0">Bukti Foto (Lebih dari 1 diperbolehkan)</span>' +
-            '<span class="text-xs text-slate-500">Pilih metode lampiran</span>' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="w-7 h-7 rounded-lg bg-sky-700 text-white flex items-center justify-center shrink-0">' + iconSvg('upload', 'w-4 h-4') + '</span>' +
+              '<span class="flat-label mb-0 text-sky-950">Bukti Foto / Lampiran (Lebih dari 1 diperbolehkan)</span>' +
+            '</div>' +
+            '<span class="flat-badge badge-info">Pilih Metode Lampiran</span>' +
           '</div>' +
           '<div class="morph-switch-track" data-mode="' + state.mode + '">' +
             '<div class="morph-switch-thumb"></div>' +
@@ -663,28 +666,28 @@
         html += '<div class="space-y-2 morph-panel">';
         state.urls.forEach(function (u, idx) {
           html += '<div class="flex items-center gap-2">' +
-            '<input type="url" data-url-idx="' + idx + '" value="' + escapeHtml(u) + '" placeholder="https://drive.google.com/file/d/.../view" class="flat-input text-sm">' +
+            '<input type="url" data-url-idx="' + idx + '" value="' + escapeHtml(u) + '" placeholder="https://drive.google.com/file/d/.../view" class="flat-input text-sm bg-white">' +
             (state.urls.length > 1 ? '<button type="button" data-del-url="' + idx + '" class="flat-btn flat-btn-danger px-2.5 py-2" title="Hapus">' + iconSvg('trash', 'w-4 h-4') + '</button>' : '') +
             '</div>';
         });
-        html += '<button type="button" data-add-url class="flat-btn flat-btn-soft text-xs py-1.5">' + iconSvg('plus', 'w-3.5 h-3.5') + ' Tambah Tautan URL Drive</button>' +
+        html += '<button type="button" data-add-url class="flat-btn flat-btn-info text-xs py-1.5">' + iconSvg('plus', 'w-3.5 h-3.5') + ' Tambah Tautan URL Drive</button>' +
           '</div>';
       } else {
         html += '<div class="space-y-3 morph-panel">' +
-          '<label class="block border-2 border-dashed border-slate-300 hover:border-teal-600 rounded-xl p-4 text-center cursor-pointer bg-slate-50 transition">' +
+          '<label class="evidence-dropzone">' +
             '<input type="file" accept="image/*" multiple data-ev-file-input class="hidden">' +
-            '<div class="text-teal-700 font-semibold text-sm flex items-center justify-center gap-2">' + iconSvg('upload', 'w-4 h-4') + ' Pilih Foto Bukti (bisa lebih dari 1)</div>' +
-            '<p class="text-xs text-slate-500 mt-1">Otomatis dikompres &amp; disimpan ke Google Drive sekolah</p>' +
+            '<div class="text-sky-800 font-bold text-sm flex items-center justify-center gap-2">' + iconSvg('upload', 'w-4 h-4') + ' Pilih Foto Bukti (bisa lebih dari 1)</div>' +
+            '<p class="text-xs text-slate-600 mt-1">Otomatis dikompres &amp; disimpan ke Google Drive sekolah</p>' +
           '</label>' +
-          '<div id="' + containerId + '-upload-status" class="text-xs text-teal-700 font-medium hidden"></div>';
+          '<div id="' + containerId + '-upload-status" class="text-xs text-sky-900 font-bold hidden"></div>';
         if (state.uploadedFiles.length) {
           html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">';
           state.uploadedFiles.forEach(function (f, idx) {
             var thumb = f.thumbnailUrl || getDriveThumbUrl(f.url || f.fileId);
-            html += '<div class="relative border border-slate-200 rounded-lg overflow-hidden bg-white">' +
+            html += '<div class="relative border-2 border-sky-300 rounded-xl overflow-hidden bg-white shadow-xs">' +
               '<img src="' + escapeHtml(thumb) + '" alt="Bukti" class="w-full h-20 object-cover">' +
-              '<div class="p-1.5 text-[11px] truncate text-slate-600">' + escapeHtml(f.fileName || 'Foto ' + (idx + 1)) + '</div>' +
-              '<button type="button" data-del-file="' + idx + '" class="absolute top-1 right-1 bg-white/90 text-red-600 rounded-full p-1 border border-slate-200">' + iconSvg('trash', 'w-3.5 h-3.5') + '</button>' +
+              '<div class="p-1.5 text-[11px] font-semibold truncate text-slate-800 bg-sky-50 border-t border-sky-200">' + escapeHtml(f.fileName || 'Foto ' + (idx + 1)) + '</div>' +
+              '<button type="button" data-del-file="' + idx + '" class="absolute top-1.5 right-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full p-1.5 border border-white shadow" title="Hapus Foto &amp; File Drive">' + iconSvg('trash', 'w-3.5 h-3.5') + '</button>' +
               '</div>';
           });
           html += '</div>';

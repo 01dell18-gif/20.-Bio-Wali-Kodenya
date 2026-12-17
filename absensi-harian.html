@@ -82,9 +82,7 @@
       </div>
 
       <!-- Bukti Foto Toggle Switch (Drive URL >1 / Upload File >1) -->
-      <section class="flat-card p-5">
-        <div id="evidence-absensi"></div>
-      </section>
+      <div id="evidence-absensi"></div>
 
       <div class="flex justify-end">
         <button type="button" id="btn-save-absensi" class="flat-btn flat-btn-primary px-6 py-2.5 text-sm">Simpan Absensi &amp; Bukti</button>
@@ -119,15 +117,28 @@
       var evidenceMgr = AppCore.createEvidenceManager('evidence-absensi', 'Absensi');
       var studentRows = [];
       var teachersList = [];
-      var waliCombo = AppCore.createComboBox(document.getElementById('inp-wali'), {
-        emptyText: 'Ketik nama Wali Kelas / Pembimbing',
-        items: []
-      });
+      var isAdminUser = user.role === 'Admin';
+      var waliCombo = isAdminUser
+        ? AppCore.createComboBox(document.getElementById('inp-wali'), {
+            emptyText: 'Ketik nama Wali Kelas / Pembimbing',
+            items: []
+          })
+        : null;
+      if (!isAdminUser) {
+        var inpW = document.getElementById('inp-wali');
+        inpW.value = user.namaLengkap || '';
+        inpW.disabled = true;
+      }
 
       async function initMetadata() {
         try {
           var boot = await AppCore.apiCall('getAdminBootstrap', {});
           if (boot && boot.ok) {
+            if (boot.settings) {
+              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(boot.settings));
+              if (boot.settings.SEMESTER_AKTIF) document.getElementById('sel-semester').value = boot.settings.SEMESTER_AKTIF;
+              if (boot.settings.TAHUN_AJARAN_AKTIF) document.getElementById('inp-tahun').value = boot.settings.TAHUN_AJARAN_AKTIF;
+            }
             teachersList = boot.teachers || [];
             var selK = document.getElementById('sel-kelas');
             var html = '<option value="">-- Pilih Kelas --</option>';
@@ -149,9 +160,11 @@
               selK.value = user.waliKelas;
             }
 
-            waliCombo.setItems(teachersList.map(function (t) {
-              return { value: t.NamaGuru, label: t.NamaGuru, sub: t.WaliKelas || t.Jabatan || '' };
-            }));
+            if (waliCombo) {
+              waliCombo.setItems(teachersList.map(function (t) {
+                return { value: t.NamaGuru, label: t.NamaGuru, sub: t.WaliKelas || t.Jabatan || '' };
+              }));
+            }
 
             if (selK.value) {
               autoFillWali(selK.value);
@@ -162,8 +175,12 @@
       }
 
       function autoFillWali(kelas) {
+        if (!isAdminUser) {
+          document.getElementById('inp-wali').value = user.namaLengkap || '';
+          return;
+        }
         var match = teachersList.find(function (t) { return t.WaliKelas === kelas; });
-        document.getElementById('inp-wali').value = match ? match.NamaGuru : (user.waliKelas === kelas ? user.namaLengkap : '');
+        document.getElementById('inp-wali').value = match ? match.NamaGuru : '';
       }
 
       document.getElementById('sel-kelas').addEventListener('change', function () {
@@ -189,7 +206,7 @@
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat murid');
           studentRows = res.rows || [];
-          if (res.defaultWali) document.getElementById('inp-wali').value = res.defaultWali;
+          if (isAdminUser && res.defaultWali) document.getElementById('inp-wali').value = res.defaultWali;
 
           var badgeWrap = document.getElementById('session-badge-wrap');
           if (res.isExistingSession) {
@@ -242,8 +259,8 @@
                 '<div class="flex gap-1">' +
                   ['Hadir', 'Sakit', 'Ijin', 'Alpa'].map(function (opt) {
                     var active = r.Status === opt;
-                    var cls = active ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-600 border-slate-200';
-                    return '<button type="button" data-pill-idx="' + idx + '" data-pill-val="' + opt + '" class="px-2 py-1 rounded border text-[11px] font-bold ' + cls + '" title="' + opt + '">' + opt.charAt(0) + '</button>';
+                    var code = opt.charAt(0);
+                    return '<button type="button" data-pill-idx="' + idx + '" data-pill-val="' + opt + '" class="att-pill att-pill-' + code + (active ? ' active' : '') + '" title="' + opt + '">' + code + '</button>';
                   }).join('') +
                 '</div>' +
               '</div>' +

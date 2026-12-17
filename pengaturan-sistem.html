@@ -53,10 +53,10 @@
           <input id="s-NIP_KEPALA_SEKOLAH" name="NIP_KEPALA_SEKOLAH" type="text" class="flat-input font-mono-code">
         </div>
         <!-- Logo Default dengan Preview & Toggle Switch URL/Upload -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="p-4 rounded-xl bg-teal-50/50 border-2 border-teal-300 border-l-[5px] border-l-teal-600 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <label class="flat-label mb-0" for="s-LOGO_FILE_ID">Logo Default Sekolah</label>
-            <span class="text-[11px] text-slate-500">Tampil di header &amp; PDF</span>
+            <label class="flat-label mb-0 text-teal-950" for="s-LOGO_FILE_ID">Logo Default Sekolah</label>
+            <span class="flat-badge badge-ok">Header &amp; PDF</span>
           </div>
           <div class="flex items-center gap-3">
             <img id="prev-logo-img" src="" alt="Preview Logo" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-300 p-1 shrink-0 hidden">
@@ -79,10 +79,10 @@
         </div>
 
         <!-- Kop Surat Default dengan Preview & Toggle Switch URL/Upload -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="p-4 rounded-xl bg-sky-50/50 border-2 border-sky-300 border-l-[5px] border-l-sky-600 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <label class="flat-label mb-0" for="s-KOP_FILE_ID">Kop Surat Default (PDF &amp; Dokumen)</label>
-            <span class="text-[11px] text-slate-500">Header cetak A4</span>
+            <label class="flat-label mb-0 text-sky-950" for="s-KOP_FILE_ID">Kop Surat Default (PDF &amp; Dokumen)</label>
+            <span class="flat-badge badge-info">Header Cetak A4</span>
           </div>
           <div class="w-full h-16 rounded-xl bg-white border border-slate-300 overflow-hidden flex items-center justify-center p-1">
             <img id="prev-kop-img" src="" alt="Preview Kop Surat" class="max-h-full max-w-full object-contain hidden">
@@ -103,15 +103,15 @@
         </div>
 
         <!-- TTD Kepala Sekolah dengan Preview & Toggle Switch URL/Upload -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 md:col-span-2">
+        <div class="ttd-card space-y-3 md:col-span-2">
           <div class="flex items-center justify-between gap-2">
-            <label class="flat-label mb-0" for="s-TTD_KEPSEK_FILE_ID">TTD Kepala Sekolah (Dokumen Laporan Absen &amp; Kejadian)</label>
-            <span class="text-[11px] text-slate-500">Tampil di bagian kiri bawah PDF</span>
+            <label class="flat-label mb-0 text-indigo-950" for="s-TTD_KEPSEK_FILE_ID">TTD Kepala Sekolah (Dokumen Laporan Absen, Jurnal &amp; Kejadian)</label>
+            <span class="flat-badge badge-indigo">TTD Kiri PDF</span>
           </div>
           <div class="flex items-center gap-3 flex-wrap">
-            <div class="w-40 h-16 rounded-xl bg-white border border-slate-300 overflow-hidden flex items-center justify-center p-1 shrink-0">
+            <div class="w-40 h-16 ttd-preview-box overflow-hidden flex items-center justify-center p-1 shrink-0">
               <img id="prev-ttdkepsek-img" src="" alt="Preview TTD Kepsek" class="max-h-full max-w-full object-contain hidden">
-              <span id="prev-ttdkepsek-empty" class="text-[11px] text-slate-400">No TTD Kepsek</span>
+              <span id="prev-ttdkepsek-empty" class="text-[11px] text-slate-500">No TTD Kepsek</span>
             </div>
             <div class="flex-1 min-w-[200px]">
               <div class="morph-switch-track" id="sw-ttdkepsek-track" data-mode="URL">

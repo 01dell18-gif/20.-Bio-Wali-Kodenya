@@ -211,9 +211,12 @@
             (res.kelasList || []).forEach(function (k) { if (k) kelasMap[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) kelasMap[r.Kelas] = true; });
             var lockedKelas = (user.role === 'Wali Kelas' && user.waliKelas) ? user.waliKelas : '';
-            populateDropdown('fil-kelas', '-- Semua Kelas --', Object.keys(kelasMap).sort(), '');
-            if (lockedKelas && !document.getElementById('fil-kelas').value) {
-              document.getElementById('fil-kelas').value = lockedKelas;
+            populateDropdown('fil-kelas', '-- Semua Kelas --', Object.keys(kelasMap).sort(), lockedKelas);
+            if (res.settings) {
+              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+              if (res.settings.TAHUN_AJARAN_AKTIF) {
+                document.getElementById('fil-tahun').value = res.settings.TAHUN_AJARAN_AKTIF;
+              }
             }
 
             var guruMap = {};

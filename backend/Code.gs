@@ -1749,16 +1749,13 @@ function deleteSubject(token, payload) {
 function getJournals(token, params) {
   var user = requireAuth_(token);
   var lockedKelas = getLockedKelas_(user);
+  var settings = getSettingsMap_();
   var rows = readSheetCached_(SHEETS.JURNAL).map(stripRowMeta_);
   if (lockedKelas) {
-    // Guru / Wali Kelas dapat melihat jurnal kelas binaannya ATAU jurnal mata pelajaran yang diajar oleh dirinya sendiri
-    var myName = String(user.namaLengkap || '').trim().toLowerCase();
-    rows = rows.filter(function (r) {
-      return r.Kelas === lockedKelas || (myName && String(r.NamaGuru || '').trim().toLowerCase() === myName);
-    });
+    rows = rows.filter(function (r) { return r.Kelas === lockedKelas; });
   }
   if (params) {
-    if (params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
+    if (!lockedKelas && params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
     if (params.semester) rows = rows.filter(function (r) { return r.Semester === params.semester; });
     if (params.tahunAjaran) rows = rows.filter(function (r) { return r.TahunAjaran === params.tahunAjaran; });
     if (params.namaGuru) rows = rows.filter(function (r) { return r.NamaGuru === params.namaGuru; });
@@ -1778,7 +1775,8 @@ function getJournals(token, params) {
 
   return {
     ok: true,
-    kelasList: getAllKelasList_(),
+    settings: settings,
+    kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(),
     defaultKelas: lockedKelas || '',
     subjects: mapelRows,
     teachers: guruRows,
@@ -1790,17 +1788,11 @@ function getJournals(token, params) {
 function saveJournal(token, payload) {
   var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
   var d = payload.journal || payload;
-  if (!d.Tanggal || !d.NamaGuru || !d.MataPelajaran || !d.Kelas || !d.MateriPembelajaran) {
+  var namaGuru = user.role !== 'Admin' ? (user.namaLengkap || String(d.NamaGuru || '').trim()) : String(d.NamaGuru || '').trim();
+  if (!d.Tanggal || !namaGuru || !d.MataPelajaran || !d.Kelas || !d.MateriPembelajaran) {
     return { ok: false, error: 'Tanggal, Nama Guru, Mata Pelajaran, Kelas, dan Materi Pembelajaran wajib diisi.' };
   }
-  var lockedKelas = getLockedKelas_(user);
-  if (lockedKelas && String(d.Kelas).trim() !== lockedKelas) {
-    var myName = String(user.namaLengkap || '').trim().toLowerCase();
-    var entryTeacher = String(d.NamaGuru || '').trim().toLowerCase();
-    if (!myName || entryTeacher !== myName) {
-      throw new Error('Akses ditolak: Untuk kelas di luar kelas binaan Anda, Nama Guru harus sesuai akun Anda.');
-    }
-  }
+  assertKelasAllowed_(user, d.Kelas);
 
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.JURNAL);
@@ -1814,7 +1806,7 @@ function saveJournal(token, payload) {
     var obj = {
       JurnalID: existing ? existing.JurnalID : ('JRN-' + generateRandomCode_(6)),
       Tanggal: String(d.Tanggal).trim(),
-      NamaGuru: String(d.NamaGuru).trim(),
+      NamaGuru: namaGuru,
       Semester: String(d.Semester || '').trim(),
       TahunAjaran: String(d.TahunAjaran || '').trim(),
       MataPelajaran: String(d.MataPelajaran).trim(),
@@ -1848,13 +1840,7 @@ function deleteJournal(token, payload) {
     var sh = ensureSheet_(getSpreadsheet_(), SHEETS.JURNAL);
     for (var i = rows.length - 1; i >= 0; i--) {
       if (rows[i].JurnalID === id) {
-        var lockedKelas = getLockedKelas_(user);
-        if (lockedKelas && rows[i].Kelas !== lockedKelas) {
-          var myName = String(user.namaLengkap || '').trim().toLowerCase();
-          if (!myName || String(rows[i].NamaGuru || '').trim().toLowerCase() !== myName) {
-            throw new Error('Akses ditolak untuk menghapus jurnal kelas lain.');
-          }
-        }
+        assertKelasAllowed_(user, rows[i].Kelas);
         trashDriveFilesFromBuktiJson_(rows[i].BuktiJson);
         sh.deleteRow(rows[i]._rowIndex);
         bumpDataVersion_();
@@ -1955,7 +1941,7 @@ function saveAttendanceSession(token, payload) {
   var tanggal = String(payload.tanggal || '').trim();
   var kelas = String(payload.kelas || '').trim();
   assertKelasAllowed_(user, kelas);
-  var waliKelas = String(payload.waliKelas || '').trim();
+  var waliKelas = user.role !== 'Admin' ? (user.namaLengkap || String(payload.waliKelas || '').trim()) : String(payload.waliKelas || '').trim();
   var semester = String(payload.semester || '').trim();
   var tahun = String(payload.tahunAjaran || '').trim();
   var records = payload.records || [];

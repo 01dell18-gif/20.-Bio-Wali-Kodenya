@@ -219,6 +219,11 @@
         try {
           var b = await AppCore.apiCall('getAdminBootstrap', {});
           if (b && b.ok) {
+            if (b.settings) {
+              settings = b.settings;
+              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(b.settings));
+              if (b.settings.TAHUN_AJARAN_AKTIF) document.getElementById('fil-tahun').value = b.settings.TAHUN_AJARAN_AKTIF;
+            }
             var sel = document.getElementById('fil-kelas');
             var html = '<option value="">Semua Kelas</option>';
             (b.kelasList || []).forEach(function (k) {
@@ -432,8 +437,8 @@
               '<div class="flex items-center gap-1">' +
                 ['Hadir', 'Sakit', 'Ijin', 'Alpa'].map(function (opt) {
                   var active = r.Status === opt;
-                  var cls = active ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-600 border-slate-200';
-                  return '<button type="button" data-epill="' + idx + '" data-eval="' + opt + '" class="px-2 py-0.5 rounded border text-[11px] font-bold ' + cls + '" title="' + opt + '">' + opt.charAt(0) + '</button>';
+                  var code = opt.charAt(0);
+                  return '<button type="button" data-epill="' + idx + '" data-eval="' + opt + '" class="att-pill att-pill-' + code + (active ? ' active' : '') + '" title="' + opt + '">' + code + '</button>';
                 }).join('') +
               '</div>' +
             '</td>' +
