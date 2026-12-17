@@ -200,9 +200,9 @@
         }
       }
 
-      async function loadData() {
+      async function loadData(opts) {
         try {
-          var res = await AppCore.apiCall('getJournals', {});
+          var res = await AppCore.apiCall('getJournals', {}, opts || {});
           if (res && res.ok) {
             allRows = res.rows || [];
             teacherSignatures = res.teacherSignatures || {};
@@ -214,9 +214,15 @@
             populateDropdown('fil-kelas', '-- Semua Kelas --', Object.keys(kelasMap).sort(), lockedKelas);
             if (res.settings) {
               localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
-              if (res.settings.TAHUN_AJARAN_AKTIF) {
+              if (!document.getElementById('fil-tahun').value && res.settings.TAHUN_AJARAN_AKTIF) {
                 document.getElementById('fil-tahun').value = res.settings.TAHUN_AJARAN_AKTIF;
               }
+            }
+
+            var curTahun = document.getElementById('fil-tahun').value.trim();
+            if (curTahun && allRows.length && !allRows.some(function (r) { return String(r.TahunAjaran || '').trim() === curTahun; })) {
+              document.getElementById('fil-tahun').value = '';
+              AppCore.showToast('Menampilkan jurnal dari semua Tahun Ajaran.', 'info');
             }
 
             var guruMap = {};
@@ -247,7 +253,7 @@
             var res = await AppCore.apiCall('deleteJournal', { jurnalId: btn.getAttribute('data-del') });
             if (res && res.ok) {
               AppCore.showToast('Catatan jurnal dihapus.', 'success');
-              loadData();
+              loadData({ bypassCache: true });
             } else {
               AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');
             }
@@ -266,11 +272,11 @@
         var q = document.getElementById('inp-search').value.trim().toLowerCase();
 
         filteredRows = allRows.filter(function (r) {
-          if (sem && r.Semester !== sem) return false;
-          if (thn && String(r.TahunAjaran || '') !== thn) return false;
-          if (kls && r.Kelas !== kls) return false;
-          if (guru && r.NamaGuru !== guru) return false;
-          if (mpl && r.MataPelajaran !== mpl) return false;
+          if (sem && String(r.Semester || '').trim() !== sem) return false;
+          if (thn && String(r.TahunAjaran || '').trim() !== thn) return false;
+          if (kls && String(r.Kelas || '').trim() !== kls) return false;
+          if (guru && String(r.NamaGuru || '').trim() !== guru) return false;
+          if (mpl && String(r.MataPelajaran || '').trim() !== mpl) return false;
           if (sd && String(r.Tanggal || '').slice(0, 10) < sd) return false;
           if (ed && String(r.Tanggal || '').slice(0, 10) > ed) return false;
           if (q && (String(r.MateriPembelajaran || '') + ' ' + String(r.ModelPembelajaran || '') + ' ' + String(r.KetuntasanMateri || '') + ' ' + String(r.MuridTidakHadir || '') + ' ' + String(r.MataPelajaran || '') + ' ' + String(r.NamaGuru || '')).toLowerCase().indexOf(q) === -1) return false;
@@ -426,7 +432,7 @@
       });
       document.getElementById('btn-refresh').addEventListener('click', function () {
         AppCore.invalidateApiCache();
-        loadData();
+        loadData({ bypassCache: true });
       });
 
       document.getElementById('btn-export-pdf').addEventListener('click', async function () {
@@ -482,7 +488,7 @@
         AppCore.exportToExcel('Rekap_Jurnal_Mengajar.xlsx', 'Rekap_Jurnal', clean);
       });
 
-      loadData();
+      loadData({ bypassCache: true });
     })();
   </script>
 </body>

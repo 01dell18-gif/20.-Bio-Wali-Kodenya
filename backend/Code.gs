@@ -6,7 +6,7 @@
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.8.1',
+  SCHEMA_VERSION: '2.8.3',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
   UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
@@ -66,7 +66,7 @@ var TEXT_COLUMNS = {
   Absensi_Harian: ['Tanggal', 'NISN', 'NIS'],
   Absensi_Bukti: ['Tanggal'],
   Kejadian_Bimbingan: ['Tanggal', 'NISN', 'TanggalSelesai'],
-  Jurnal_Mengajar: ['Tanggal', 'JamKe', 'PertemuanKe']
+  Jurnal_Mengajar: ['Tanggal', 'TahunAjaran', 'JamKe', 'PertemuanKe']
 };
 
 function getSpreadsheet_() {
@@ -194,6 +194,8 @@ function handleApiRaw_(action, payload) {
         return getMajors(payload.token);
       case 'upsertMajor':
         return upsertMajor(payload.token, payload);
+      case 'bulkImportMajors':
+        return bulkImportMajors(payload.token, payload);
       case 'deleteMajor':
         return deleteMajor(payload.token, payload);
       case 'getSubjects':
@@ -288,12 +290,10 @@ function bumpDataVersion_(keysToClear) {
   PropertiesService.getScriptProperties().setProperty('DATA_VERSION', v);
   try {
     var cache = CacheService.getScriptCache();
-    var allKeys = [
-      'PUB_BOOT', 'SETTINGS_MAP',
-      'ROWCACHE_Data_Murid', 'ROWCACHE_Data_Guru', 'ROWCACHE_Data_Jurusan',
-      'ROWCACHE_Biodata_Murid', 'ROWCACHE_Kejadian_Bimbingan',
-      'ROWCACHE_Absensi_Bukti'
-    ];
+    var allKeys = ['PUB_BOOT', 'SETTINGS_MAP'];
+    Object.keys(SHEETS).forEach(function (k) {
+      allKeys.push('ROWCACHE_' + SHEETS[k]);
+    });
     if (keysToClear && keysToClear.length) {
       allKeys = allKeys.concat(keysToClear);
     }
@@ -1635,6 +1635,42 @@ function upsertMajor(token, payload) {
     else appendSheetRow_(SHEETS.JURUSAN, obj);
     bumpDataVersion_();
     return { ok: true, major: obj };
+  });
+}
+
+function bulkImportMajors(token, payload) {
+  requireRole_(token, ['Admin']);
+  var list = payload.majors || [];
+  if (!Array.isArray(list) || !list.length) {
+    return { ok: false, error: 'Daftar jurusan kosong.' };
+  }
+  return withScriptLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.JURUSAN);
+    var existing = readSheetRows_(SHEETS.JURUSAN);
+    var byName = {};
+    existing.forEach(function (r) {
+      if (r.NamaJurusan) byName[String(r.NamaJurusan).trim().toLowerCase()] = true;
+    });
+    var now = nowIso_();
+    var toAdd = [];
+    list.forEach(function (item) {
+      var nama = String(item.NamaJurusan || '').trim();
+      if (!nama || byName[nama.toLowerCase()]) return;
+      byName[nama.toLowerCase()] = true;
+      toAdd.push(buildRowArray_(SHEETS.JURUSAN, {
+        JurusanID: 'JUR-' + generateRandomCode_(6),
+        KodeJurusan: String(item.KodeJurusan || '').trim().toUpperCase(),
+        NamaJurusan: nama,
+        Keterangan: String(item.Keterangan || '').trim(),
+        StatusAktif: String(item.StatusAktif || 'AKTIF').trim().toUpperCase(),
+        UpdatedAt: now
+      }));
+    });
+    if (toAdd.length) {
+      sh.getRange(sh.getLastRow() + 1, 1, toAdd.length, toAdd[0].length).setValues(toAdd);
+      bumpDataVersion_();
+    }
+    return { ok: true, inserted: toAdd.length };
   });
 }
 

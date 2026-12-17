@@ -424,18 +424,45 @@
     return y;
   }
 
+  function drawProportionalImage(doc, imgData, x, y, maxW, maxH) {
+    if (!imgData || String(imgData).indexOf('data:image/') !== 0) return;
+    try {
+      var fmt = detectImageFormat(imgData);
+      var props = typeof doc.getImageProperties === 'function' ? doc.getImageProperties(imgData) : null;
+      var natW = (props && props.width) ? props.width : maxW;
+      var natH = (props && props.height) ? props.height : maxH;
+      var scale = Math.min(maxW / natW, maxH / natH);
+      var w = natW * scale;
+      var h = natH * scale;
+      var drawY = y + Math.max(0, (maxH - h) / 2);
+      doc.addImage(imgData, fmt, x, drawY, w, h, undefined, 'FAST');
+    } catch (e) {}
+  }
+
+  function drawBoldUnderlinedName(doc, text, x, y) {
+    var safe = toPdfSafeText(text);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    doc.text(safe, x, y);
+    var tw = doc.getTextWidth(safe);
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(0.32);
+    doc.line(x, y + 0.9, x + tw, y + 0.9);
+  }
+
   async function drawKepsekAndTeacherSignatures(doc, startY, settings, teacherInfo) {
     var cfg = global.APP_CONFIG || {};
     var pageW = doc.internal.pageSize.getWidth();
     var pageH = doc.internal.pageSize.getHeight();
-    var fy = startY + 6;
-    if (fy > pageH - 42) {
+    var fy = startY + 8;
+    if (fy > pageH - 54) {
       doc.addPage();
       fy = 20;
     }
 
     var leftX = pageW > 240 ? 28 : 20;
-    var rightX = pageW > 240 ? 210 : 132;
+    var rightX = pageW > 240 ? 208 : 132;
     var ttdKepsekRef = (settings && (settings.TTD_KEPSEK_FILE_ID || settings.ttdKepsekFileId)) || cfg.DEFAULT_TTD_KEPSEK_ID;
     var kepsekImg = ttdKepsekRef ? await fetchAssetBase64(ttdKepsekRef) : null;
 
@@ -446,40 +473,44 @@
       else guruImg = await fetchAssetBase64(tInfo.ttdDataUrl);
     }
 
+    var namaSekolahRaw = toPdfSafeText((settings && (settings.NAMA_SEKOLAH || settings.namaSekolah)) || '');
+    var kepsekTitle = (namaSekolahRaw && namaSekolahRaw !== '-' && namaSekolahRaw.length <= 36)
+      ? ('Kepala ' + namaSekolahRaw + ',')
+      : 'Kepala Sekolah,';
+
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(15, 23, 42);
     doc.text('Mengetahui,', leftX, fy);
-    doc.text('Kepala Sekolah,', leftX, fy + 4.5);
+    doc.text(kepsekTitle, leftX, fy + 4.5);
 
     doc.text(toPdfSafeText(tInfo.dateText || ('Tanggal: ' + new Date().toLocaleDateString('id-ID'))), rightX, fy);
     doc.text(toPdfSafeText(tInfo.roleLabel || 'Wali Kelas / Guru,'), rightX, fy + 4.5);
 
+    // Stamp & TTD Kepala Sekolah proporsional sesuai ttd-contoh-rapi (lingkaran stempel tidak gepeng)
     if (kepsekImg && String(kepsekImg).indexOf('data:image/') === 0) {
-      try {
-        doc.addImage(kepsekImg, detectImageFormat(kepsekImg), leftX, fy + 6.5, 34, 15, undefined, 'FAST');
-      } catch (e) {}
+      drawProportionalImage(doc, kepsekImg, Math.max(10, leftX - 8), fy + 5.5, 52, 26);
     }
     if (guruImg && String(guruImg).indexOf('data:image/') === 0) {
-      try {
-        doc.addImage(guruImg, detectImageFormat(guruImg), rightX, fy + 6.5, 34, 15, undefined, 'FAST');
-      } catch (e) {}
+      drawProportionalImage(doc, guruImg, rightX, fy + 7, 42, 22);
     }
 
-    var nameY = fy + 24.5;
-    doc.setFont('helvetica', 'bold');
-    doc.text(toPdfSafeText((settings && settings.KEPALA_SEKOLAH) || 'Kepala Sekolah'), leftX, nameY);
-    doc.text(toPdfSafeText(tInfo.name || 'Wali Kelas / Guru'), rightX, nameY);
+    var nameY = fy + 33;
+    drawBoldUnderlinedName(doc, (settings && settings.KEPALA_SEKOLAH) || 'Kepala Sekolah', leftX, nameY);
+    drawBoldUnderlinedName(doc, tInfo.name || 'Wali Kelas / Guru', rightX, nameY);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    if (settings && settings.NIP_KEPALA_SEKOLAH) {
-      doc.text('NIP. ' + toPdfSafeText(settings.NIP_KEPALA_SEKOLAH), leftX, nameY + 4);
+    doc.setFontSize(8.2);
+    doc.setTextColor(51, 65, 85);
+    var nipKepsek = settings && settings.NIP_KEPALA_SEKOLAH ? String(settings.NIP_KEPALA_SEKOLAH).trim() : '';
+    if (nipKepsek && nipKepsek !== '-') {
+      doc.text('NIP. ' + toPdfSafeText(nipKepsek), leftX, nameY + 4.6);
     }
-    if (tInfo.nip) {
-      doc.text('NIP. ' + toPdfSafeText(tInfo.nip), rightX, nameY + 4);
+    var nipGuru = tInfo.nip ? String(tInfo.nip).trim() : '';
+    if (nipGuru && nipGuru !== '-') {
+      doc.text('NIP. ' + toPdfSafeText(nipGuru), rightX, nameY + 4.6);
     }
-    return nameY + 8;
+    return nameY + 10;
   }
 
   /* ==================== 3. PDF REKAP ABSENSI ==================== */

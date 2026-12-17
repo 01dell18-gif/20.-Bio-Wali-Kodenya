@@ -2,12 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.2',
+  APP_VERSION: 'v2.8.3',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Absensi Harian & Jurnal Mengajar: Kunci field Wali Kelas / Nama Guru & Rombel/Kelas sesuai role akses login',
-    'Jurnal Mengajar: Tahun Ajaran & Semester otomatis sinkron live dari Pengaturan Sistem, Jam Ke input teks bebas tanpa dropdown, Pertemuan Ke otomatis berdasar 5 field (Guru, Semester, Tahun Ajaran, Mapel, Kelas), dan Murid Tidak Hadir otomatis terisi "Hadir Semua" atau daftar absensi tanggal tersebut',
-    'Desain Ramah Buta Warna (Okabe-Ito High Contrast): Warna & border pembeda tegas pada Bukti Foto, TTD Elektronik, Pil H/S/I/A, Header Tabel, dan tombol aksi di seluruh menu'
+    'Menu Admin Data Guru, Data Jurusan & Data Mata Pelajaran kini lengkap dengan Template Excel, Import Excel & Export Excel',
+    'Perbaikan bug Rekap Jurnal kosong akibat cache server (ROWCACHE_Data_Mapel & ROWCACHE_Jurnal_Mengajar) + auto-fallback filter Tahun Ajaran',
+    'Penyempurnaan layout TTD & Stempel Kepala Sekolah di PDF agar proporsional (stempel bulat tidak gepeng) + nama tebal bergaris bawah & NIP rapi sesuai contoh'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

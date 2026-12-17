@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Data Jurusan — Portal Kesiswaan</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="assets/app-theme.css">
 </head>
 <body>
@@ -13,7 +14,15 @@
   <div id="page-content" class="hidden space-y-4 morph-panel">
     <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
       <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Kode / Nama Jurusan...">
-      <button type="button" id="btn-add-major" class="flat-btn flat-btn-primary text-xs hidden">+ Tambah Jurusan</button>
+      <div id="admin-actions" class="hidden flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
+        <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
+          Import Excel
+          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+        </label>
+        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
+        <button type="button" id="btn-add-major" class="flat-btn flat-btn-primary text-xs">+ Tambah Jurusan</button>
+      </div>
     </section>
 
     <section class="flat-card overflow-hidden">
@@ -92,9 +101,14 @@
       });
 
       var isAdmin = user.role === 'Admin';
-      if (isAdmin) document.getElementById('btn-add-major').classList.remove('hidden');
+      if (isAdmin) {
+        var admEl = document.getElementById('admin-actions');
+        admEl.classList.remove('hidden');
+        admEl.classList.add('flex');
+      }
 
       var allRows = [];
+      var filteredRows = [];
 
       async function loadMajors() {
         try {
@@ -112,6 +126,7 @@
           if (!q) return true;
           return (String(r.KodeJurusan || '') + ' ' + String(r.NamaJurusan || '')).toLowerCase().indexOf(q) !== -1;
         });
+        filteredRows = filtered;
         document.getElementById('lbl-count').textContent = filtered.length;
         var tb = document.getElementById('table-body');
         if (!filtered.length) {
@@ -185,9 +200,87 @@
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
           AppCore.showToast('Data jurusan disimpan.', 'success');
           closeModal();
-          loadMajors();
+          document.getElementById('btn-template').addEventListener('click', function () {
+        AppCore.exportToExcel('Template_Import_Jurusan.xlsx', 'Jurusan', [
+          { KodeJurusan: 'DKV', NamaJurusan: 'Desain Komunikasi Visual', Keterangan: 'Program Keahlian DKV', StatusAktif: 'AKTIF' }
+        ]);
+      });
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Data_Jurusan.xlsx', 'Data_Jurusan', filteredRows.map(function (r) {
+          return { KodeJurusan: r.KodeJurusan, NamaJurusan: r.NamaJurusan, Keterangan: r.Keterangan, StatusAktif: r.StatusAktif };
+        }));
+      });
+
+      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
+            var mapped = json.map(function (row) {
+              return {
+                KodeJurusan: row.KodeJurusan || row['Kode Jurusan'] || row.Kode || '',
+                NamaJurusan: row.NamaJurusan || row['Nama Jurusan'] || row.Nama || '',
+                Keterangan: row.Keterangan || '',
+                StatusAktif: row.StatusAktif || row.Status || 'AKTIF'
+              };
+            }).filter(function (x) { return x.NamaJurusan; });
+            if (!mapped.length) throw new Error('Kolom NamaJurusan tidak ditemukan atau kosong.');
+            var res = await AppCore.apiCall('bulkImportMajors', { majors: mapped });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
+            AppCore.showToast('Import selesai: ' + res.inserted + ' jurusan ditambahkan.', 'success');
+            loadMajors();
+          } catch (err) { AppCore.showToast(err.message, 'error'); }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(f);
+      });
+
+      loadMajors();
         } catch (err) { AppCore.showToast(err.message, 'error'); }
         finally { btn.disabled = false; }
+      });
+
+      document.getElementById('btn-template').addEventListener('click', function () {
+        AppCore.exportToExcel('Template_Import_Jurusan.xlsx', 'Jurusan', [
+          { KodeJurusan: 'DKV', NamaJurusan: 'Desain Komunikasi Visual', Keterangan: 'Program Keahlian DKV', StatusAktif: 'AKTIF' }
+        ]);
+      });
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Data_Jurusan.xlsx', 'Data_Jurusan', filteredRows.map(function (r) {
+          return { KodeJurusan: r.KodeJurusan, NamaJurusan: r.NamaJurusan, Keterangan: r.Keterangan, StatusAktif: r.StatusAktif };
+        }));
+      });
+
+      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
+            var mapped = json.map(function (row) {
+              return {
+                KodeJurusan: row.KodeJurusan || row['Kode Jurusan'] || row.Kode || '',
+                NamaJurusan: row.NamaJurusan || row['Nama Jurusan'] || row.Nama || '',
+                Keterangan: row.Keterangan || '',
+                StatusAktif: row.StatusAktif || row.Status || 'AKTIF'
+              };
+            }).filter(function (x) { return x.NamaJurusan; });
+            if (!mapped.length) throw new Error('Kolom NamaJurusan tidak ditemukan atau kosong.');
+            var res = await AppCore.apiCall('bulkImportMajors', { majors: mapped });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
+            AppCore.showToast('Import selesai: ' + res.inserted + ' jurusan ditambahkan.', 'success');
+            loadMajors();
+          } catch (err) { AppCore.showToast(err.message, 'error'); }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(f);
       });
 
       loadMajors();

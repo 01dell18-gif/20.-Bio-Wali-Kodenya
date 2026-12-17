@@ -15,11 +15,12 @@
     <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
       <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Nama Guru / NIP / Wali Kelas...">
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
+        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs hidden">Template Excel</button>
         <label id="wrap-import" class="flat-btn flat-btn-soft text-xs cursor-pointer hidden">
           Import Excel
           <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
         </label>
+        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs hidden">Export Excel</button>
         <button type="button" id="btn-add-teacher" class="flat-btn flat-btn-primary text-xs hidden">+ Tambah Guru</button>
       </div>
     </section>
@@ -113,6 +114,8 @@
 
       var isAdmin = user.role === 'Admin';
       if (isAdmin) {
+        document.getElementById('btn-template').classList.remove('hidden');
+        document.getElementById('btn-export-xlsx').classList.remove('hidden');
         document.getElementById('btn-add-teacher').classList.remove('hidden');
         document.getElementById('wrap-import').classList.remove('hidden');
       } else {
@@ -271,6 +274,12 @@
         } finally {
           btn.disabled = false;
         }
+      });
+
+      document.getElementById('btn-template').addEventListener('click', function () {
+        AppCore.exportToExcel('Template_Import_Guru.xlsx', 'Guru', [
+          { NamaGuru: 'Contoh Guru, S.Pd.', NIP: '198501012010011001', WaliKelas: 'XI DKV 1', Jabatan: 'Wali Kelas', NoWA: '081234567890' }
+        ]);
       });
 
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
