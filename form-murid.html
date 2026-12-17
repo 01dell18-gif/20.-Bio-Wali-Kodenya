@@ -780,7 +780,7 @@
         var cfg = window.APP_CONFIG || {};
         var kopId = st.kopFileId || st.KOP_FILE_ID || cfg.DEFAULT_KOP_ID;
         var kopSrc = kopId ? AppCore.getDriveThumbUrl(kopId) : '';
-        var sekolah = st.namaSekolah || 'SMK Negeri Teknologi & Vokasi';
+        var sekolah = st.namaSekolah || cfg.DEFAULT_NAMA_SEKOLAH || 'SMK Negeri FYJ Channel';
         var alamat = st.alamatSekolah || 'Alamat Sekolah';
         var kontak = st.teleponEmail || '';
         var logoSrc = st.logoFileId ? AppCore.getDriveThumbUrl(st.logoFileId) : '';

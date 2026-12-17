@@ -72,7 +72,7 @@
       } catch (e) {}
     }
 
-    var namaSekolah = toPdfSafeText((settings && (settings.namaSekolah || settings.NAMA_SEKOLAH)) || 'SMK Negeri Teknologi & Vokasi');
+    var namaSekolah = toPdfSafeText((settings && (settings.namaSekolah || settings.NAMA_SEKOLAH)) || cfg.DEFAULT_NAMA_SEKOLAH || 'SMK Negeri FYJ Channel');
     var alamat = toPdfSafeText((settings && (settings.alamatSekolah || settings.ALAMAT_SEKOLAH)) || 'Jl. Pendidikan No. 1');
     var kontak = toPdfSafeText((settings && (settings.teleponEmail || settings.TELEPON_EMAIL)) || '');
 

@@ -6,12 +6,12 @@
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.8.13',
+  SCHEMA_VERSION: '2.8.14',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
   UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
-  DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',
+  DEFAULT_TTD_KEPSEK_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   CACHE_TTL_SEC: 300,
   SESSION_TTL_HOURS: 168
 };
@@ -254,6 +254,8 @@ function handleApiRaw_(action, payload) {
         return updateProfile(payload.token, payload);
       case 'clearCache':
         return clearServerCache(payload.token);
+      case 'resetDataExceptAdmin':
+        return resetDataExceptAdmin(payload.token, payload);
       default:
         return { ok: false, error: 'Action tidak dikenali: ' + action };
     }
@@ -730,6 +732,7 @@ function autoSyncSchemaAndHeal_(forceRun) {
       if (!existed) created.push(name);
     });
     seedDefaultSettingsIfEmpty_();
+    migrateLegacyDefaultSettings_();
     seedDefaultAdminIfEmpty_();
     ensureStudentsSheetAndHeal_(true);
     repairCorruptedUsersRows_();
@@ -764,7 +767,7 @@ function seedDefaultSettingsIfEmpty_() {
   rows.forEach(function (r) { existingKeys[r.Key] = true; });
   var now = nowIso_();
   var defaults = [
-    ['NAMA_SEKOLAH', 'SMK Negeri Teknologi & Vokasi', 'Nama satuan pendidikan pada kop & PDF'],
+    ['NAMA_SEKOLAH', 'SMK Negeri FYJ Channel', 'Nama satuan pendidikan pada kop & PDF'],
     ['ALAMAT_SEKOLAH', 'Jl. Pendidikan No. 1, Indonesia', 'Alamat sekolah pada laporan PDF'],
     ['TELEPON_EMAIL', 'Telp. (021) 555-0199 | info@sekolah.sch.id', 'Kontak resmi sekolah'],
     ['SEMESTER_AKTIF', 'Genap', 'Semester berjalan (Ganjil / Genap)'],
@@ -786,6 +789,28 @@ function seedDefaultSettingsIfEmpty_() {
         Keterangan: item[2],
         UpdatedAt: now
       });
+    }
+  });
+}
+
+function migrateLegacyDefaultSettings_() {
+  var rows = readSheetRows_(SHEETS.PENGATURAN);
+  var now = nowIso_();
+  rows.forEach(function (r) {
+    if (r.Key === 'NAMA_SEKOLAH') {
+      var curName = String(r.Value || '').trim();
+      if (!curName || curName === 'SMK Negeri Teknologi & Vokasi') {
+        r.Value = 'SMK Negeri FYJ Channel';
+        r.UpdatedAt = now;
+        updateSheetRow_(SHEETS.PENGATURAN, r._rowIndex, r);
+      }
+    } else if (r.Key === 'TTD_KEPSEK_FILE_ID') {
+      var curTtd = String(r.Value || '').trim();
+      if (!curTtd || curTtd === '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS') {
+        r.Value = CONFIG.DEFAULT_TTD_KEPSEK_ID;
+        r.UpdatedAt = now;
+        updateSheetRow_(SHEETS.PENGATURAN, r._rowIndex, r);
+      }
     }
   });
 }
@@ -1117,7 +1142,7 @@ function getPublicBootstrap() {
     ok: true,
     version: getDataVersion_(),
     settings: {
-      namaSekolah: settings.NAMA_SEKOLAH || 'Sekolah',
+      namaSekolah: settings.NAMA_SEKOLAH || 'SMK Negeri FYJ Channel',
       alamatSekolah: settings.ALAMAT_SEKOLAH || '',
       teleponEmail: settings.TELEPON_EMAIL || '',
       semesterAktif: settings.SEMESTER_AKTIF || 'Genap',
@@ -2894,9 +2919,124 @@ function updateProfile(token, payload) {
 }
 
 function clearServerCache(token) {
-  requireRole_(token, ['Admin']);
+  requireAuth_(token);
   var ver = bumpDataVersion_();
-  return { ok: true, version: ver, message: 'Cache server dibersihkan.' };
+  return { ok: true, version: ver, settings: getSettingsMap_(), message: 'Cache server dibersihkan.' };
+}
+
+function clearSheetKeepHeader_(ss, sheetName) {
+  var sh = ensureSheet_(ss, sheetName);
+  var lastRow = sh.getLastRow();
+  var lastCol = sh.getLastColumn();
+  if (lastRow <= 1 || lastCol < 1) return 0;
+  var deletedCount = lastRow - 1;
+  var headers = sh.getRange(1, 1, 1, lastCol).getValues();
+  sh.clearContents();
+  sh.getRange(1, 1, 1, lastCol).setValues(headers).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  return deletedCount;
+}
+
+function resetDataExceptAdmin(token, payload) {
+  var actor = requireRole_(token, ['Admin']);
+  var t = (payload && payload.targets) || {};
+  var anySelected = !!(t.murid || t.biodata || t.absensi || t.kejadian || t.jurnal || t.guru || t.jurusan || t.mapel || t.usersNonAdmin);
+  if (!anySelected) {
+    return { ok: false, error: 'Pilih minimal satu jenis data yang akan dihapus.' };
+  }
+
+  return withScriptLock_(function () {
+    var ss = getSpreadsheet_();
+    var settings = getSettingsMap_();
+    var rootFolderId = settings.UPLOAD_FOLDER_ID || CONFIG.UPLOAD_FOLDER_ID;
+    var protectedIds = {};
+    [
+      extractDriveFileId_(settings.LOGO_FILE_ID || CONFIG.DEFAULT_LOGO_ID),
+      extractDriveFileId_(settings.KOP_FILE_ID || CONFIG.DEFAULT_KOP_ID),
+      extractDriveFileId_(settings.TTD_KEPSEK_FILE_ID || CONFIG.DEFAULT_TTD_KEPSEK_ID)
+    ].forEach(function (id) { if (id) protectedIds[id] = true; });
+
+    var driveTrashed = 0;
+    function safeTrashId_(rawIdOrUrl) {
+      var fid = extractDriveFileId_(rawIdOrUrl);
+      if (!fid || protectedIds[fid]) return;
+      try {
+        var f = DriveApp.getFileById(fid);
+        if (isFileInsideUploadFolder_(f, rootFolderId, 0)) {
+          f.setTrashed(true);
+          driveTrashed++;
+        }
+      } catch (e) {}
+    }
+
+    if (t.includeDriveFiles) {
+      if (t.biodata) {
+        readSheetRows_(SHEETS.BIODATA).forEach(function (b) {
+          safeTrashId_(b.PasFotoFileId || b.PasFotoUrl);
+        });
+      }
+      var collectBuktiFromSheet = function (sheetName) {
+        readSheetRows_(sheetName).forEach(function (r) {
+          if (!r.BuktiJson) return;
+          try {
+            var arr = JSON.parse(r.BuktiJson);
+            if (Array.isArray(arr)) {
+              arr.forEach(function (item) {
+                safeTrashId_((item && (item.fileId || item.url)) || '');
+              });
+            }
+          } catch (e) {}
+        });
+      };
+      if (t.absensi) collectBuktiFromSheet(SHEETS.ABSENSI_BUKTI);
+      if (t.kejadian) collectBuktiFromSheet(SHEETS.KEJADIAN);
+      if (t.jurnal) collectBuktiFromSheet(SHEETS.JURNAL);
+    }
+
+    var summary = {};
+    var totalRowsDeleted = 0;
+    var addCount = function (label, count) {
+      summary[label] = count;
+      totalRowsDeleted += count;
+    };
+
+    if (t.murid) addCount('Data_Murid', clearSheetKeepHeader_(ss, SHEETS.MURID));
+    if (t.biodata) addCount('Biodata_Murid', clearSheetKeepHeader_(ss, SHEETS.BIODATA));
+    if (t.absensi) {
+      addCount('Absensi_Harian', clearSheetKeepHeader_(ss, SHEETS.ABSENSI));
+      addCount('Absensi_Bukti', clearSheetKeepHeader_(ss, SHEETS.ABSENSI_BUKTI));
+    }
+    if (t.kejadian) addCount('Kejadian_Bimbingan', clearSheetKeepHeader_(ss, SHEETS.KEJADIAN));
+    if (t.jurnal) addCount('Jurnal_Mengajar', clearSheetKeepHeader_(ss, SHEETS.JURNAL));
+    if (t.guru) addCount('Data_Guru', clearSheetKeepHeader_(ss, SHEETS.GURU));
+    if (t.jurusan) addCount('Data_Jurusan', clearSheetKeepHeader_(ss, SHEETS.JURUSAN));
+    if (t.mapel) addCount('Data_Mapel', clearSheetKeepHeader_(ss, SHEETS.MAPEL));
+
+    if (t.usersNonAdmin) {
+      var shUsers = ensureSheet_(ss, SHEETS.USERS);
+      var delUsers = deleteRowsBatch_(shUsers, function (r) {
+        var isRoleAdmin = String(r.Role || '').trim().toLowerCase() === 'admin';
+        var isMainAdmin = String(r.Username || '').trim().toLowerCase() === 'admin';
+        return !isRoleAdmin && !isMainAdmin && r.UserID !== actor.userId;
+      });
+      addCount('Users_NonAdmin', delUsers);
+
+      var shSessions = ensureSheet_(ss, SHEETS.SESSIONS);
+      deleteRowsBatch_(shSessions, function (r) {
+        return String(r.Role || '').trim().toLowerCase() !== 'admin' && r.Token !== token;
+      });
+    }
+
+    var ver = bumpDataVersion_();
+    return {
+      ok: true,
+      version: ver,
+      totalRowsDeleted: totalRowsDeleted,
+      driveFilesTrashed: driveTrashed,
+      summary: summary,
+      message: 'Berhasil menghapus ' + totalRowsDeleted + ' baris data terpilih' + (driveTrashed ? (' & ' + driveTrashed + ' file Drive') : '') + '. Akun Admin & Pengaturan Sistem tetap aman.'
+    };
+  });
 }
 
 function stripRowMeta_(row) {

@@ -24,6 +24,13 @@
           var k = sessionStorage.key(i);
           if (k && k.indexOf('sip_apicache_') === 0) sessionStorage.removeItem(k);
         }
+        try {
+          Object.keys(localStorage).forEach(function (lk) {
+            if (lk.indexOf(CACHE_PREFIX) === 0 || lk === 'sipmurid_settings_cache') {
+              localStorage.removeItem(lk);
+            }
+          });
+        } catch (e2) {}
         if (dbId && dbId !== prevDb) {
           ['sipmurid_auth_token', 'sipmurid_auth_user', 'sipmurid_settings_cache', 'sipmurid_webapp_url_override'].forEach(function (legacyKey) {
             localStorage.removeItem(legacyKey);
@@ -290,6 +297,52 @@
     } catch (e) {}
   }
 
+  function clearLocalDataCachesOnly() {
+    invalidateApiCache();
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf(CACHE_PREFIX) === 0 || k === 'sipmurid_settings_cache') {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch (e) {}
+  }
+
+  async function clearAllWebCacheAndReload(btnEl) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      var svg = btnEl.querySelector('svg');
+      if (svg) svg.classList.add('animate-spin');
+    }
+    var freshSettings = null;
+    try {
+      if (getAuthToken()) {
+        var res = await apiCall('clearCache', {}, { bypassCache: true, timeoutMs: 8000 });
+        if (res && res.ok && res.settings) freshSettings = res.settings;
+      }
+    } catch (e) {}
+
+    clearLocalDataCachesOnly();
+    try {
+      if (freshSettings) {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(freshSettings));
+      } else {
+        localStorage.removeItem(SETTINGS_KEY);
+      }
+      localStorage.removeItem('sipmurid_app_ver');
+    } catch (e) {}
+
+    try {
+      if (global.caches && typeof global.caches.keys === 'function') {
+        var cacheNames = await global.caches.keys();
+        await Promise.all(cacheNames.map(function (name) { return global.caches.delete(name); }));
+      }
+    } catch (e) {}
+
+    try { sessionStorage.setItem('sip_cache_just_cleared', '1'); } catch (e) {}
+    global.location.reload();
+  }
+
   function handleUnauthorized() {
     clearAuthSession();
     var file = getCurrentPageFile();
@@ -414,7 +467,8 @@
       check: '<polyline points="20 6 9 17 4 12"/>',
       copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
       download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
-      book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'
+      book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'
     };
     return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.dashboard) + '</svg>';
   }
@@ -571,7 +625,7 @@
     var settings = getCachedSettings();
     var logoId = settings.LOGO_FILE_ID || cfg.DEFAULT_LOGO_ID;
     var logoSrc = getDriveThumbUrl(logoId);
-    var sekolah = settings.NAMA_SEKOLAH || 'Portal Kesiswaan';
+    var sekolah = settings.NAMA_SEKOLAH || cfg.DEFAULT_NAMA_SEKOLAH || 'SMK Negeri FYJ Channel';
     var currentFile = getCurrentPageFile();
     var groups = cfg.ADMIN_MENU_GROUPS || [];
 
@@ -653,8 +707,11 @@
             (opts.subtitle ? '<p class="text-xs text-slate-500 hidden sm:block">' + escapeHtml(opts.subtitle) + '</p>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="flex items-center gap-2.5">' +
-          '<span class="hidden md:inline-flex flat-badge badge-neutral">' + escapeHtml(settings.SEMESTER_AKTIF || 'Genap') + ' · ' + escapeHtml(settings.TAHUN_AJARAN_AKTIF || '2025/2026') + '</span>' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="hidden sm:inline-flex flat-badge badge-neutral">' + escapeHtml(settings.SEMESTER_AKTIF || 'Genap') + ' · ' + escapeHtml(settings.TAHUN_AJARAN_AKTIF || '2025/2026') + '</span>' +
+          '<button type="button" id="btn-header-clear-cache" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 transition cursor-pointer shrink-0" title="Hapus Cache Web &amp; Muat Ulang" aria-label="Hapus Cache Web &amp; Muat Ulang">' +
+            iconSvg('refresh', 'w-4 h-4') +
+          '</button>' +
           '<a href="profil.html" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 no-underline">' +
             '<span class="w-6 h-6 rounded-full bg-teal-700 text-white flex items-center justify-center text-[11px] font-bold">' + escapeHtml((user.namaLengkap || 'U').charAt(0).toUpperCase()) + '</span>' +
             '<span class="hidden sm:inline max-w-[140px] truncate">' + escapeHtml(user.namaLengkap) + '</span>' +
@@ -694,6 +751,18 @@
         pageContent.classList.remove('hidden');
       }
       bindVersionModal();
+      var btnHeaderCache = document.getElementById('btn-header-clear-cache');
+      if (btnHeaderCache) {
+        btnHeaderCache.addEventListener('click', function () {
+          clearAllWebCacheAndReload(btnHeaderCache);
+        });
+      }
+      try {
+        if (sessionStorage.getItem('sip_cache_just_cleared') === '1') {
+          sessionStorage.removeItem('sip_cache_just_cleared');
+          showToast('Cache web & server berhasil dibersihkan. Halaman dimuat ulang dengan data terbaru.', 'success');
+        }
+      } catch (e) {}
 
       // Accordion sidebar: klik satu grup otomatis menutup grup lainnya
       shellContainer.querySelectorAll('[data-acc-idx]').forEach(function (btn) {
@@ -995,7 +1064,7 @@
     var cfg = global.APP_CONFIG || {};
     var ver = cfg.APP_VERSION || 'v2.4.0';
     var settings = getCachedSettings();
-    var sekolah = settings.NAMA_SEKOLAH || 'Portal Kesiswaan';
+    var sekolah = settings.NAMA_SEKOLAH || cfg.DEFAULT_NAMA_SEKOLAH || 'SMK Negeri FYJ Channel';
     return '<footer class="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">' +
       '<div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">' +
         '<div class="flex items-center gap-2">' +
@@ -1050,6 +1119,18 @@
       el.className = 'mt-auto w-full';
       el.innerHTML = buildFooterHtml();
       bindVersionModal();
+      var btnHeaderCache = document.getElementById('btn-header-clear-cache');
+      if (btnHeaderCache) {
+        btnHeaderCache.addEventListener('click', function () {
+          clearAllWebCacheAndReload(btnHeaderCache);
+        });
+      }
+      try {
+        if (sessionStorage.getItem('sip_cache_just_cleared') === '1') {
+          sessionStorage.removeItem('sip_cache_just_cleared');
+          showToast('Cache web & server berhasil dibersihkan. Halaman dimuat ulang dengan data terbaru.', 'success');
+        }
+      } catch (e) {}
     }
   }
 
@@ -1187,6 +1268,8 @@
     setWebAppUrlOverride: setWebAppUrlOverride,
     apiCall: apiCall,
     invalidateApiCache: invalidateApiCache,
+    clearLocalDataCachesOnly: clearLocalDataCachesOnly,
+    clearAllWebCacheAndReload: clearAllWebCacheAndReload,
     swrFetch: swrFetch,
     readSwr: readSwr,
     writeSwr: writeSwr,

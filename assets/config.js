@@ -2,18 +2,20 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.13',
+  APP_VERSION: 'v2.8.14',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Auto-sinkronisasi & pemulihan otomatis sheet Data_Murid (ensureStudentsSheetAndHeal_): mendeteksi tab siswa dengan nama/header bervariasi (Nama Murid, Jenis Kelamin, Rombel, Sheet1, dsb.), mengisi MuridID/StatusAktif otomatis, serta mencegah cache server/SWR kosong mengunci tampilan database',
-    'Hardening Import & Template Excel Data Murid: mendukung alias kolom (Nama Murid, Nama Lengkap, Rombel, L/P, Status/StatusAktif) dan deteksi baris header otomatis'
+    'Tombol ikon Hapus Cache di header (sebelah badge Semester & Tahun) yang membersihkan cache server/browser lalu otomatis memuat ulang halaman dengan data terbaru',
+    'Menu Hapus Data Database (Kecuali Data Admin & Pengaturan Sistem) lengkap dengan pilihan dataset dan popup peringatan konfirmasi di Pengaturan Sistem',
+    'Pembaruan default TTD Kepala Sekolah ke file Drive 1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc- dan default Nama Sekolah ke SMK Negeri FYJ Channel'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
   UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
+  DEFAULT_NAMA_SEKOLAH: 'SMK Negeri FYJ Channel',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
-  DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',
+  DEFAULT_TTD_KEPSEK_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
 
   ADMIN_MENU_GROUPS: [
     {

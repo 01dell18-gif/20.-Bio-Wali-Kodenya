@@ -1,4 +1,4 @@
-# Teknik Pembuatan & Arsitektur Dual-Host (`BioWali` v2.8.13)
+# Teknik Pembuatan & Arsitektur Dual-Host (`BioWali` v2.8.14)
 
 Dokumen ini merangkum pola arsitektur dan teknik implementasi yang dipakai pada aplikasi **Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan (`BioWali`)** agar berjalan mulus di **hosting eksternal statis (GitHub Pages / Google Sites)** sekaligus terkoneksi aman dengan **Google Apps Script (`backend/Code.gs`) + Google Spreadsheet (12 Sheet) + Google Drive**.
 
@@ -42,7 +42,7 @@ Di sisi `Code.gs`, `doPost(e)` membaca body JSON lewat `JSON.parse(e.postData.co
 ## 3. Keamanan, Konkurensi & Integritas Database Spreadsheet
 
 1. **Perlindungan Konkurensi (`LockService`) & Header-Mapped Row Builder**:
-   - Semua penulisan data memakai `withScriptLock_()` (`tryLock(15000)` + `SpreadsheetApp.flush()`).
+   - Semua penulisan data memakai `withScriptLock_()` (`tryLock(20000)` + `SpreadsheetApp.flush()`).
    - Penulisan & pembaruan baris memakai `buildRowArray_()` berbasis nama header aktual sheet, mencegah pergeseran kolom saat penambahan kolom baru (seperti `KonteksKegiatan` atau `TtdDataUrl`).
 2. **Normalisasi Kolom Teks (`TEXT_COLUMNS` + Prefix `'`)**:
    - Kolom sensitif (`NISN`, `NIS`, `NIP`, `NIK`, `NoWA`, `Tanggal`, `TahunAjaran`, `JamKe`, `PertemuanKe`) otomatis diprefiks `'` saat ditulis ke Google Sheets agar angka `0` di depan (`0092240484`) atau format seperti `2026/2027` dan `1-12` tidak diubah otomatis menjadi angka/tanggal oleh Sheets.

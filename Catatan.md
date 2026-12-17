@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.13` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.14` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE`
@@ -16,6 +16,8 @@
   * Folder Upload Bukti & Pas Foto: `1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu`
   * Logo Default: `1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`
   * Kop Surat Default: `1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-`
+  * TTD Kepala Sekolah Default: `1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`
+  * Nama Sekolah Default: `SMK Negeri FYJ Channel`
 
 ---
 
@@ -32,7 +34,7 @@
 ### B. Shared Frontend Assets (`assets/`)
 * `assets/config.js` — `APP_VERSION`, `VERSION_NOTES`, `DEFAULT_WEB_APP_URL`, ID Drive default, struktur grup menu desktop (`ADMIN_MENU_GROUPS`), dan navigasi bawah mobile per role (`MOBILE_NAV_BY_ROLE`).
 * `assets/app-theme.css` — Tema *Minimalist Flat Design + Morph Animation*, pola *dot-grid* edukasi (`.edu-hero-surface`), input ramah buta warna (latar `#F8FAFC`, border kontras tinggi, aksen kiri biru `#0284C7` / amber `#D97706` untuk kolom wajib), `.combo-wrap` / `.combo-dropdown`, `.app-main-wrap` *sticky footer*, dan `.mobile-bottom-nav`.
-* `assets/app-core.js` — Klien API *Dual-Mode* (`Content-Type: text/plain;charset=utf-8`, `redirect: 'follow'`, anti-cache `&_t=`, `AbortController`), SWR *cache* `localStorage`, *Auth Guard*, renderer Sidebar Akordion (otomatis menutup grup lain) + *Sticky Footer* + modal info versi, `createComboBox()`, `createEvidenceManager()` (switch URL Drive vs Upload >1), `compressImageFile()`, `padNisn10()`, `normalizeGender()`, dan `exportToExcel()`.
+* `assets/app-core.js` — Klien API *Dual-Mode* (`Content-Type: text/plain;charset=utf-8`, `redirect: 'follow'`, anti-cache `&_t=`, `AbortController`), SWR *cache* `localStorage`, *Auth Guard*, renderer Sidebar Akordion (otomatis menutup grup lain) + tombol ikon **Hapus Cache & Muat Ulang** di header sebelah badge Semester/Tahun + *Sticky Footer* + modal info versi, `createComboBox()`, `createEvidenceManager()` (switch URL Drive vs Upload >1), `compressImageFile()`, `padNisn10()`, `normalizeGender()`, dan `exportToExcel()`.
 * `assets/pdf-engine.js` — Generator PDF vektor (`jsPDF 2.5.1` + `autoTable 3.8.2`) dengan Kop Surat & Logo Drive melalui proxy `getAssetDataUrl` (bebas CORS). Mendukung mode `preview` di tab baru untuk seluruh rekap admin dan mode auto-download `.PDF` untuk pengiriman biodata murid publik.
 
 ### C. Halaman Publik (3 File HTML)
@@ -53,7 +55,7 @@
 10. `rekap-absensi.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Semester/Tahun Ajaran + Tab Rekap Per Murid (`H/S/I/A/%`), Tab Laporan Per Hari, & Riwayat Harian (Edit/Hapus sesi) + Galeri Bukti + Preview PDF di tab baru + Excel + tombol aksi ikon.
 11. `rekap-jurnal.html` — Grup **Hasil Data**: Filter Semester/Tahun Ajaran/Kelas/Guru/Mapel/Tanggal + Kartu Efektivitas KBM (Target Pertemuan, Total Jurnal, %) + Modal Detail & TTD + Edit/Hapus + Cetak/Ekspor PDF (dengan bukti foto & TTD Kiri Kepsek / Kanan Guru) + Excel.
 12. `rekap-kejadian.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Lokasi/Status Penanganan + Modal Detail & Bukti + Ubah Status Penanganan cepat, Edit & Hapus + Preview PDF di tab baru + Excel + tombol aksi ikon.
-13. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo, Kop Surat Default & TTD Kepsek, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
+13. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo, Kop Surat Default & TTD Kepsek, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`, serta menu **Hapus Data Database (Kecuali Data Admin)** lengkap dengan popup peringatan konfirmasi.
 14. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password dengan ikon mata tampil/sembunyikan + TTD Digital Guru.
 15. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), kolom tabel **Password** dengan tombol mata lihat/sembunyikan (`PasswordEnc`), serta ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
 
@@ -121,3 +123,4 @@
 * **`v2.8.11`**: Pembaruan sistem peringatan, informasi, dan pemberitahuan (`AppCore.showToast` & `AppCore.confirmPopup`) menjadi **Popup Modal** terpusat dengan animasi morph, ikon status ramah buta warna, tombol `OK` / `Batal` / `Ya, Hapus`, serta penggantian seluruh 13 dialog `confirm()` bawaan browser.
 * **`v2.8.12`**: Pemindahan koneksi Database Spreadsheet (`1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE`), Apps Script (`1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO`), Folder Drive Upload (`1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu`), Web App `/exec` (`AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw`), dan GitHub `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git`; serta penambahan tombol popup **Kelola Status Aktif/Nonaktif** berdasarkan Kelas & Nama Murid (`setStudentsActiveStatus` batch write di `Code.gs`), pil filter status cepat, dan kolom toggle cepat Status `AKTIF`/`NONAKTIF` pada tabel `data-murid.html`.
 * **`v2.8.13`**: Perbaikan otomatis pembacaan database `Data_Murid` melalui `ensureStudentsSheetAndHeal_()` (migrasi otomatis tab data siswa bila tab berbeda, normalisasi alias header seperti `Nama Murid`/`Jenis Kelamin`/`Rombel`, auto-pengisian `MuridID` & `StatusAktif` baris tempel manual), pencegahan cache kosong di `readSheetCached_` & `getPublicBootstrap`, hardening `Import Excel` (`data-murid.html` mendukung alias `Nama Murid`/`Rombel`/`StatusAktif` & deteksi baris header otomatis + `StatusAktif` pada Template Excel), serta tombol `Muat Ulang` pada `data-murid.html` yang menembus cache langsung ke database.
+* **`v2.8.14`**: Penambahan tombol ikon **Hapus Cache & Muat Ulang Web** di header tepat di sebelah badge Semester & Tahun Ajaran (`clearAllWebCacheAndReload` + akses `clearServerCache` untuk seluruh role login), penambahan menu **Hapus Data Database (Kecuali Data Admin)** pada `pengaturan-sistem.html` (`resetDataExceptAdmin` di `Code.gs` dengan pilihan dataset & popup peringatan konfirmasi sebelum menghapus sambil menjaga akun Admin & Pengaturan Sistem tetap aman), pembaruan default **TTD Kepala Sekolah** (`1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`), dan pembaruan default **Nama Sekolah** ke **`SMK Negeri FYJ Channel`** beserta migrasi otomatis pengaturan default lama via `migrateLegacyDefaultSettings_()`.
