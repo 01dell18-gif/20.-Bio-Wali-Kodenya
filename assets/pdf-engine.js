@@ -19,6 +19,7 @@
 
   async function fetchAssetBase64(fileIdOrUrl) {
     if (!fileIdOrUrl) return null;
+    if (String(fileIdOrUrl).indexOf('data:image/') === 0) return fileIdOrUrl;
     if (assetCache[fileIdOrUrl]) return assetCache[fileIdOrUrl];
     try {
       var res = await global.AppCore.apiCall('getAssetDataUrl', { fileId: fileIdOrUrl }, { method: 'GET', timeoutMs: 18000 });
@@ -45,11 +46,22 @@
     var kopData = await fetchAssetBase64(kopId);
     if (kopData) {
       try {
-        doc.addImage(kopData, detectImageFormat(kopData), 14, 10, pageW - 28, 28, undefined, 'FAST');
+        var fmtKop = detectImageFormat(kopData);
+        var propsKop = typeof doc.getImageProperties === 'function' ? doc.getImageProperties(kopData) : null;
+        var natWKop = (propsKop && propsKop.width) ? propsKop.width : 1200;
+        var natHKop = (propsKop && propsKop.height) ? propsKop.height : 240;
+        var maxWKop = Math.min(pageW - 28, 182);
+        var maxHKop = 30;
+        var scaleKop = Math.min(maxWKop / natWKop, maxHKop / natHKop);
+        var drawWKop = natWKop * scaleKop;
+        var drawHKop = natHKop * scaleKop;
+        var drawXKop = (pageW - drawWKop) / 2;
+        doc.addImage(kopData, fmtKop, drawXKop, 10, drawWKop, drawHKop, undefined, 'FAST');
+        var lineY = 10 + drawHKop + 2.5;
         doc.setDrawColor(15, 118, 110);
         doc.setLineWidth(0.6);
-        doc.line(14, 40, pageW - 14, 40);
-        return 45;
+        doc.line(14, lineY, pageW - 14, lineY);
+        return lineY + 5;
       } catch (e) {}
     }
 
@@ -378,6 +390,13 @@
       doc.text(toPdfSafeText(g.heading), margin, y);
       y += 3;
 
+      var rawGroupDate = g.tanggal || '';
+      if (!rawGroupDate && g.heading) {
+        var dm = String(g.heading).match(/\d{4}-\d{2}-\d{2}/);
+        if (dm) rawGroupDate = dm[0];
+      }
+      var dateCaption = formatBuktiDateCaption(rawGroupDate);
+
       var colIdx = 0;
       for (var bi = 0; bi < g.bukti.length; bi++) {
         var b = g.bukti[bi];
@@ -390,7 +409,8 @@
           }
         }
         var x = margin + colIdx * (cardW + gap);
-        doc.setDrawColor(203, 213, 225);
+        var linkUrl = resolveBuktiUrl(b);
+        doc.setDrawColor(linkUrl ? 14 : 203, linkUrl ? 116 : 213, linkUrl ? 144 : 225);
         doc.setFillColor(248, 250, 252);
         doc.rect(x, y, cardW, cardH, 'FD');
 
@@ -404,19 +424,45 @@
             doc.setTextColor(100, 116, 139);
             doc.text('Lampiran tidak dapat dirender', x + cardW / 2, y + imgH / 2, { align: 'center' });
           }
+        } else if (linkUrl) {
+          doc.setFillColor(239, 246, 255);
+          doc.rect(x + 2, y + 2, cardW - 4, imgH - 3, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.6);
+          doc.setTextColor(3, 105, 161);
+          var ctaLabel = 'Buka Tautan Bukti';
+          var ctaY = y + 9;
+          doc.text(ctaLabel, x + cardW / 2, ctaY, { align: 'center' });
+          var ctaW = doc.getTextWidth(ctaLabel);
+          doc.setDrawColor(3, 105, 161);
+          doc.setLineWidth(0.28);
+          doc.line(x + (cardW - ctaW) / 2, ctaY + 0.9, x + (cardW + ctaW) / 2, ctaY + 0.9);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(6.3);
+          doc.setTextColor(71, 85, 105);
+          // Hilangkan skema http/https di teks tampilan agar PDF viewer tidak memotong tautan multi-baris menjadi 404
+          var displayUrl = linkUrl.replace(/^https?:\/\//i, '');
+          var urlLines = doc.splitTextToSize(toPdfSafeText(displayUrl), cardW - 6);
+          doc.text(urlLines.slice(0, 3), x + 3, y + 15.5);
         } else {
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(6.8);
           doc.setTextColor(71, 85, 105);
-          var urlText = doc.splitTextToSize('URL: ' + toPdfSafeText(b.url || b.name || '-'), cardW - 4);
-          doc.text(urlText.slice(0, 4), x + 2, y + 8);
+          var fallbackText = doc.splitTextToSize(toPdfSafeText(b.name || '-'), cardW - 4);
+          doc.text(fallbackText.slice(0, 4), x + 2, y + 8);
+        }
+
+        if (linkUrl && typeof doc.link === 'function') {
+          doc.link(x, y, cardW, cardH, { url: linkUrl });
         }
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.2);
         doc.setTextColor(15, 23, 42);
-        var cap = toPdfSafeText((b.name ? b.name : 'Bukti ' + (bi + 1))).slice(0, 28);
-        doc.text(cap, x + cardW / 2, y + imgH + 5.5, { align: 'center' });
+        var capBase = dateCaption ? ('Bukti ' + dateCaption) : toPdfSafeText(b.name || 'Bukti');
+        if (dateCaption && g.bukti.length > 1) capBase += ' (' + (bi + 1) + ')';
+        doc.text(toPdfSafeText(capBase).slice(0, 30), x + cardW / 2, y + imgH + 5.5, { align: 'center' });
         colIdx++;
       }
       y += cardH + 6;
@@ -424,7 +470,25 @@
     return y;
   }
 
-  function drawProportionalImage(doc, imgData, x, y, maxW, maxH) {
+  function resolveBuktiUrl(b) {
+    if (!b) return '';
+    var u = String(b.url || '').trim();
+    if (/^https?:\/\//i.test(u)) return u;
+    var fid = String(b.fileId || '').trim();
+    if (fid && !/^https?:/i.test(fid)) return 'https://drive.google.com/file/d/' + fid + '/view';
+    return '';
+  }
+
+  function formatBuktiDateCaption(raw) {
+    var s = String(raw || '').trim().slice(0, 10);
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return toPdfSafeText(s);
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    var mo = parseInt(m[2], 10);
+    return Number(m[3]) + ' ' + (months[mo - 1] || m[2]) + ' ' + m[1];
+  }
+
+  function drawProportionalImage(doc, imgData, x, y, maxW, maxH, centerX) {
     if (!imgData || String(imgData).indexOf('data:image/') !== 0) return;
     try {
       var fmt = detectImageFormat(imgData);
@@ -434,8 +498,9 @@
       var scale = Math.min(maxW / natW, maxH / natH);
       var w = natW * scale;
       var h = natH * scale;
+      var drawX = centerX ? (x + Math.max(0, (maxW - w) / 2)) : x;
       var drawY = y + Math.max(0, (maxH - h) / 2);
-      doc.addImage(imgData, fmt, x, drawY, w, h, undefined, 'FAST');
+      doc.addImage(imgData, fmt, drawX, drawY, w, h, undefined, 'FAST');
     } catch (e) {}
   }
 
@@ -587,6 +652,7 @@
 
       var groups = sessions.map(function (s) {
         return {
+          tanggal: String(s.Tanggal || '').slice(0, 10),
           heading: toPdfSafeText(String(s.Tanggal || '').slice(0, 10)) + ' | ' + toPdfSafeText(s.Kelas) + ' (' + toPdfSafeText(s.KonteksKegiatan || 'Sekolah') + ')',
           bukti: parseBuktiArray(s.BuktiJson)
         };
@@ -668,6 +734,7 @@
     var bukti = parseBuktiArray(session.BuktiJson);
     if (bukti.length) {
       fy = await drawEvidenceImagesGrid(doc, fy, [{
+        tanggal: String(session.Tanggal || '').slice(0, 10),
         heading: 'Bukti Foto Kehadiran (' + toPdfSafeText(String(session.Tanggal || '').slice(0, 10)) + ' · ' + toPdfSafeText(session.Kelas) + ')',
         bukti: bukti
       }], 'LAMPIRAN BUKTI FOTO HARIAN');
@@ -724,6 +791,7 @@
 
     var groups = rows.map(function (r) {
       return {
+        tanggal: String(r.Tanggal || '').slice(0, 10),
         heading: toPdfSafeText(String(r.Tanggal || '').slice(0, 10)) + ' | ' + toPdfSafeText(r.NamaMurid) + ' (' + toPdfSafeText(r.Kelas) + ') - ' + toPdfSafeText(r.KategoriMasalah),
         bukti: parseBuktiArray(r.BuktiJson)
       };
@@ -751,15 +819,48 @@
     if (effInfo) subText += '  |  ' + toPdfSafeText(effInfo);
     doc.text(subText, 148.5, y + 6, { align: 'center' });
 
+    var sigMap = (teacherInfo && teacherInfo.signaturesMap) || {};
+    var rowMeta = await Promise.all(rows.map(async function (r) {
+      var bArr = parseBuktiArray(r.BuktiJson);
+      var linkUrl = bArr.length ? resolveBuktiUrl(bArr[0]) : '';
+      var guruKey = String(r.NamaGuru || '').trim().toLowerCase();
+      var ttdRef = r.TtdDataUrl || sigMap[guruKey] || (teacherInfo && teacherInfo.name && guruKey === String(teacherInfo.name).trim().toLowerCase() ? (teacherInfo.ttdDataUrl || '') : '');
+      var ttdImg = null;
+      if (ttdRef) {
+        ttdImg = String(ttdRef).indexOf('data:image/') === 0 ? ttdRef : await fetchAssetBase64(ttdRef);
+      }
+      return { bArr: bArr, linkUrl: linkUrl, ttdImg: (ttdImg && String(ttdImg).indexOf('data:image/') === 0) ? ttdImg : null };
+    }));
+
     doc.autoTable({
       startY: y + 10,
       margin: { left: 14, right: 14 },
       theme: 'grid',
-      headStyles: { fillColor: [15, 118, 110], textColor: 255, fontSize: 7.8 },
-      styles: { fontSize: 7.5, cellPadding: 1.8 },
-      head: [['No', 'Tanggal', 'Mata Pelajaran', 'Kelas', 'Jam', 'Pert.', 'Model Pembelajaran', 'Materi Pembelajaran', 'Murid Tdk Hadir', 'Ketuntasan', 'Nama Guru', 'Bukti']],
+      headStyles: { fillColor: [15, 118, 110], textColor: 255, fontSize: 7.4 },
+      styles: { fontSize: 7.2, cellPadding: 1.5, minCellHeight: 11, valign: 'middle' },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 19 },
+        2: { cellWidth: 28 },
+        3: { cellWidth: 16 },
+        4: { cellWidth: 12 },
+        5: { cellWidth: 10, halign: 'center' },
+        6: { cellWidth: 24 },
+        7: { cellWidth: 34 },
+        8: { cellWidth: 34 },
+        9: { cellWidth: 20 },
+        10: { cellWidth: 26 },
+        11: { cellWidth: 17, halign: 'center' },
+        12: { cellWidth: 21, halign: 'center' }
+      },
+      head: [['No', 'Tanggal', 'Mata Pelajaran', 'Kelas', 'Jam', 'Pert.', 'Model Pembelajaran', 'Materi Pembelajaran', 'Murid Tdk Hadir', 'Ketuntasan', 'Nama Guru', 'Bukti', 'TTD']],
       body: rows.map(function (r, idx) {
-        var bArr = parseBuktiArray(r.BuktiJson);
+        var meta = rowMeta[idx] || {};
+        var bArr = meta.bArr || [];
+        var buktiLabel = '-';
+        if (bArr.length) {
+          buktiLabel = meta.linkUrl ? (bArr.length > 1 ? ('Buka (' + bArr.length + ')') : 'Buka Link') : (bArr.length + ' file');
+        }
         return [
           idx + 1,
           toPdfSafeText(String(r.Tanggal || '').slice(0, 10)),
@@ -769,16 +870,38 @@
           toPdfSafeText(r.PertemuanKe),
           toPdfSafeText(r.ModelPembelajaran),
           toPdfSafeText(r.MateriPembelajaran),
-          toPdfSafeText(r.MuridTidakHadir || 'Nihil'),
+          toPdfSafeText(r.MuridTidakHadir || 'Hadir Semua'),
           toPdfSafeText(r.KetuntasanMateri),
           toPdfSafeText(r.NamaGuru),
-          bArr.length ? (bArr.length + ' file') : '-'
+          buktiLabel,
+          meta.ttdImg ? '' : '-'
         ];
-      })
+      }),
+      didParseCell: function (data) {
+        if (data.section === 'body' && data.column.index === 11) {
+          var meta = rowMeta[data.row.index];
+          if (meta && meta.linkUrl) {
+            data.cell.styles.textColor = [3, 105, 161];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+      didDrawCell: function (data) {
+        if (data.section !== 'body') return;
+        var meta = rowMeta[data.row.index];
+        if (!meta) return;
+        if (data.column.index === 11 && meta.linkUrl && typeof doc.link === 'function') {
+          doc.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: meta.linkUrl });
+        }
+        if (data.column.index === 12 && meta.ttdImg) {
+          drawProportionalImage(doc, meta.ttdImg, data.cell.x + 1.5, data.cell.y + 1.2, data.cell.width - 3, data.cell.height - 2.4, true);
+        }
+      }
     });
 
     var groups = rows.map(function (r) {
       return {
+        tanggal: String(r.Tanggal || '').slice(0, 10),
         heading: toPdfSafeText(String(r.Tanggal || '').slice(0, 10)) + ' | ' + toPdfSafeText(r.MataPelajaran) + ' (' + toPdfSafeText(r.Kelas) + ') - ' + toPdfSafeText(r.NamaGuru),
         bukti: parseBuktiArray(r.BuktiJson)
       };

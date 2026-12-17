@@ -2,12 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.3',
+  APP_VERSION: 'v2.8.4',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Menu Admin Data Guru, Data Jurusan & Data Mata Pelajaran kini lengkap dengan Template Excel, Import Excel & Export Excel',
-    'Perbaikan bug Rekap Jurnal kosong akibat cache server (ROWCACHE_Data_Mapel & ROWCACHE_Jurnal_Mengajar) + auto-fallback filter Tahun Ajaran',
-    'Penyempurnaan layout TTD & Stempel Kepala Sekolah di PDF agar proporsional (stempel bulat tidak gepeng) + nama tebal bergaris bawah & NIP rapi sesuai contoh'
+    'Tautan bukti pada cetak/ekspor PDF kini memakai anotasi link penuh (doc.link) yang langsung dapat diklik tanpa terpotong baris (bebas error 404)',
+    'Penambahan kolom TTD Guru langsung di sebelah kolom Bukti pada tabel PDF Rekap Jurnal Mengajar, serta label bukti otomatis berformat "Bukti <Tanggal>" (bukan "Bukti 1")',
+    'Penyesuaian proporsi Kop Surat di seluruh dokumen PDF & Preview A4 agar presisi, proporsional, dan tidak melebar saat orientasi Landscape'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

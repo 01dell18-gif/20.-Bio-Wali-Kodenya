@@ -454,7 +454,8 @@
           roleLabel: 'Guru Mata Pelajaran / Pengajar,',
           name: guruName,
           nip: (guruName === user.namaLengkap && user.nip) ? user.nip : '',
-          ttdDataUrl: entryTtd || profTtd || ''
+          ttdDataUrl: entryTtd || profTtd || '',
+          signaturesMap: teacherSignatures
         };
 
         btn.disabled = true;
