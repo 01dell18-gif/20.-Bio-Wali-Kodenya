@@ -21,10 +21,12 @@ var SHEETS = {
   MURID: 'Data_Murid',
   GURU: 'Data_Guru',
   JURUSAN: 'Data_Jurusan',
+  MAPEL: 'Data_Mapel',
   BIODATA: 'Biodata_Murid',
   ABSENSI: 'Absensi_Harian',
   ABSENSI_BUKTI: 'Absensi_Bukti',
   KEJADIAN: 'Kejadian_Bimbingan',
+  JURNAL: 'Jurnal_Mengajar',
   SESSIONS: 'Sessions'
 };
 
@@ -34,6 +36,7 @@ var HEADERS = {
   Data_Murid: ['MuridID', 'NISN', 'NIS', 'Nama', 'JenisKelamin', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Guru: ['GuruID', 'NamaGuru', 'NIP', 'WaliKelas', 'NoWA', 'Jabatan', 'StatusAktif', 'UpdatedAt'],
   Data_Jurusan: ['JurusanID', 'KodeJurusan', 'NamaJurusan', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
+  Data_Mapel: ['MapelID', 'KodeMapel', 'NamaMapel', 'Kelompok', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
   Biodata_Murid: [
     'BiodataID', 'MuridID', 'Kelas', 'NamaLengkap', 'NamaPanggilan', 'NISN', 'NIS', 'NIK',
     'TempatLahir', 'TanggalLahir', 'JenisKelamin', 'Agama', 'Kewarganegaraan', 'AlamatLengkap',
@@ -50,6 +53,7 @@ var HEADERS = {
   Absensi_Harian: ['AbsensiID', 'SesiKey', 'Tanggal', 'Kelas', 'WaliKelas', 'Semester', 'TahunAjaran', 'MuridID', 'NISN', 'NIS', 'NamaMurid', 'Status', 'Keterangan', 'DiinputOleh', 'UpdatedAt'],
   Absensi_Bukti: ['SesiKey', 'Tanggal', 'Kelas', 'WaliKelas', 'Semester', 'TahunAjaran', 'TotalHadir', 'TotalSakit', 'TotalIjin', 'TotalAlpa', 'BuktiMode', 'BuktiJson', 'DiinputOleh', 'UpdatedAt', 'KonteksKegiatan'],
   Kejadian_Bimbingan: ['KejadianID', 'Tanggal', 'Kelas', 'Semester', 'TahunAjaran', 'MuridID', 'NISN', 'NamaMurid', 'KonteksLokasi', 'KategoriMasalah', 'TingkatUrgensi', 'UraianMasalah', 'Penanganan', 'TindakLanjut', 'BuktiMode', 'BuktiJson', 'Pelapor', 'PenanganOleh', 'TanggalSelesai', 'CreatedAt', 'UpdatedAt'],
+  Jurnal_Mengajar: ['JurnalID', 'Tanggal', 'NamaGuru', 'Semester', 'TahunAjaran', 'MataPelajaran', 'JamKe', 'Kelas', 'PertemuanKe', 'ModelPembelajaran', 'MateriPembelajaran', 'MuridTidakHadir', 'KetuntasanMateri', 'BuktiMode', 'BuktiJson', 'TtdDataUrl', 'DiinputOleh', 'CreatedAt', 'UpdatedAt'],
   Sessions: ['Token', 'UserID', 'Username', 'NamaLengkap', 'Role', 'WaliKelas', 'ExpiresAt', 'CreatedAt']
 };
 
@@ -60,7 +64,8 @@ var TEXT_COLUMNS = {
   Biodata_Murid: ['NISN', 'NIS', 'NIK', 'KodePos', 'NoWA', 'NoHPOrtu', 'BansosNomor', 'TahunMasukSMK'],
   Absensi_Harian: ['Tanggal', 'NISN', 'NIS'],
   Absensi_Bukti: ['Tanggal'],
-  Kejadian_Bimbingan: ['Tanggal', 'NISN', 'TanggalSelesai']
+  Kejadian_Bimbingan: ['Tanggal', 'NISN', 'TanggalSelesai'],
+  Jurnal_Mengajar: ['Tanggal', 'JamKe', 'PertemuanKe']
 };
 
 function getSpreadsheet_() {
@@ -188,6 +193,20 @@ function handleApiRaw_(action, payload) {
         return upsertMajor(payload.token, payload);
       case 'deleteMajor':
         return deleteMajor(payload.token, payload);
+      case 'getSubjects':
+        return getSubjects(payload.token);
+      case 'upsertSubject':
+        return upsertSubject(payload.token, payload);
+      case 'bulkImportSubjects':
+        return bulkImportSubjects(payload.token, payload);
+      case 'deleteSubject':
+        return deleteSubject(payload.token, payload);
+      case 'getJournals':
+        return getJournals(payload.token, payload);
+      case 'saveJournal':
+        return saveJournal(payload.token, payload);
+      case 'deleteJournal':
+        return deleteJournal(payload.token, payload);
       case 'getAttendanceSession':
         return getAttendanceSession(payload.token, payload);
       case 'saveAttendanceSession':
@@ -1176,6 +1195,7 @@ function getAdminBootstrap(token) {
   var settings = getSettingsMap_();
   var students = readSheetCached_(SHEETS.MURID);
   var teachers = readSheetCached_(SHEETS.GURU);
+  var subjects = readSheetCached_(SHEETS.MAPEL);
   var biodata = readSheetCached_(SHEETS.BIODATA);
   var absBukti = readSheetCached_(SHEETS.ABSENSI_BUKTI);
   var absRows = readSheetRows_(SHEETS.ABSENSI);
@@ -1247,6 +1267,7 @@ function getAdminBootstrap(token) {
     settings: settings,
     kelasList: kelasList,
     teachers: teachers.map(stripRowMeta_),
+    subjects: subjects.map(stripRowMeta_),
     kpi: {
       totalMurid: students.filter(function (s) { return s.StatusAktif !== 'NONAKTIF'; }).length,
       totalGuru: teachers.filter(function (t) { return t.StatusAktif !== 'NONAKTIF'; }).length,
@@ -1521,6 +1542,198 @@ function deleteMajor(token, payload) {
       }
     }
     return { ok: false, error: 'Data jurusan tidak ditemukan.' };
+  });
+}
+
+/* ==================== DATA MATA PELAJARAN ==================== */
+
+function getSubjects(token) {
+  requireAuth_(token);
+  return { ok: true, version: getDataVersion_(), rows: readSheetCached_(SHEETS.MAPEL).map(stripRowMeta_) };
+}
+
+function upsertSubject(token, payload) {
+  requireRole_(token, ['Admin']);
+  var d = payload.subject || payload;
+  if (!d.NamaMapel) return { ok: false, error: 'Nama Mata Pelajaran wajib diisi.' };
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.MAPEL);
+    var target = null;
+    if (d.MapelID) {
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].MapelID === d.MapelID) { target = rows[i]; break; }
+      }
+    }
+    var obj = {
+      MapelID: target ? target.MapelID : ('MPL-' + generateRandomCode_(6)),
+      KodeMapel: String(d.KodeMapel || '').trim().toUpperCase(),
+      NamaMapel: String(d.NamaMapel || '').trim(),
+      Kelompok: String(d.Kelompok || 'Umum').trim(),
+      Keterangan: String(d.Keterangan || '').trim(),
+      StatusAktif: String(d.StatusAktif || 'AKTIF').trim(),
+      UpdatedAt: nowIso_()
+    };
+    if (target) updateSheetRow_(SHEETS.MAPEL, target._rowIndex, obj);
+    else appendSheetRow_(SHEETS.MAPEL, obj);
+    bumpDataVersion_();
+    return { ok: true, subject: obj };
+  });
+}
+
+function bulkImportSubjects(token, payload) {
+  requireRole_(token, ['Admin']);
+  var list = payload.subjects || [];
+  if (!Array.isArray(list) || !list.length) {
+    return { ok: false, error: 'Daftar mata pelajaran kosong.' };
+  }
+  return withScriptLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.MAPEL);
+    var existing = readSheetRows_(SHEETS.MAPEL);
+    var nameMap = {};
+    existing.forEach(function (r) {
+      if (r.NamaMapel) nameMap[String(r.NamaMapel).trim().toLowerCase()] = true;
+    });
+    var now = nowIso_();
+    var toAdd = [];
+    list.forEach(function (item) {
+      var nama = String(item.NamaMapel || '').trim();
+      if (!nama || nameMap[nama.toLowerCase()]) return;
+      nameMap[nama.toLowerCase()] = true;
+      toAdd.push(buildRowArray_(SHEETS.MAPEL, {
+        MapelID: 'MPL-' + generateRandomCode_(6),
+        KodeMapel: String(item.KodeMapel || '').trim().toUpperCase(),
+        NamaMapel: nama,
+        Kelompok: String(item.Kelompok || 'Umum').trim(),
+        Keterangan: String(item.Keterangan || '').trim(),
+        StatusAktif: 'AKTIF',
+        UpdatedAt: now
+      }));
+    });
+    if (toAdd.length) {
+      sh.getRange(sh.getLastRow() + 1, 1, toAdd.length, toAdd[0].length).setValues(toAdd);
+      bumpDataVersion_();
+    }
+    return { ok: true, inserted: toAdd.length };
+  });
+}
+
+function deleteSubject(token, payload) {
+  requireRole_(token, ['Admin']);
+  var id = payload.mapelId;
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.MAPEL);
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.MAPEL);
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].MapelID === id) {
+        sh.deleteRow(rows[i]._rowIndex);
+        bumpDataVersion_();
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: 'Data mata pelajaran tidak ditemukan.' };
+  });
+}
+
+/* ==================== JURNAL MENGAJAR ==================== */
+
+function getJournals(token, params) {
+  var user = requireAuth_(token);
+  var lockedKelas = getLockedKelas_(user);
+  var rows = readSheetCached_(SHEETS.JURNAL).map(stripRowMeta_);
+  if (lockedKelas) {
+    rows = rows.filter(function (r) { return r.Kelas === lockedKelas; });
+  }
+  if (params) {
+    if (!lockedKelas && params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
+    if (params.semester) rows = rows.filter(function (r) { return r.Semester === params.semester; });
+    if (params.tahunAjaran) rows = rows.filter(function (r) { return r.TahunAjaran === params.tahunAjaran; });
+    if (params.namaGuru) rows = rows.filter(function (r) { return r.NamaGuru === params.namaGuru; });
+    if (params.mataPelajaran) rows = rows.filter(function (r) { return r.MataPelajaran === params.mataPelajaran; });
+    if (params.startDate) rows = rows.filter(function (r) { return r.Tanggal >= params.startDate; });
+    if (params.endDate) rows = rows.filter(function (r) { return r.Tanggal <= params.endDate; });
+  }
+  rows.sort(function (a, b) {
+    return String((b.Tanggal || '') + '|' + (b.CreatedAt || '')).localeCompare(String((a.Tanggal || '') + '|' + (a.CreatedAt || '')));
+  });
+  var mapelRows = readSheetCached_(SHEETS.MAPEL).filter(function (m) {
+    return String(m.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  }).map(stripRowMeta_);
+  var guruRows = readSheetCached_(SHEETS.GURU).filter(function (g) {
+    return String(g.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  }).map(stripRowMeta_);
+
+  return {
+    ok: true,
+    kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(),
+    subjects: mapelRows,
+    teachers: guruRows,
+    teacherSignatures: getTeacherSignaturesMap_(),
+    rows: rows
+  };
+}
+
+function saveJournal(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var d = payload.journal || payload;
+  if (!d.Tanggal || !d.NamaGuru || !d.MataPelajaran || !d.Kelas || !d.MateriPembelajaran) {
+    return { ok: false, error: 'Tanggal, Nama Guru, Mata Pelajaran, Kelas, dan Materi Pembelajaran wajib diisi.' };
+  }
+  assertKelasAllowed_(user, d.Kelas);
+
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.JURNAL);
+    var existing = null;
+    if (d.JurnalID) {
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].JurnalID === d.JurnalID) { existing = rows[i]; break; }
+      }
+    }
+    var now = nowIso_();
+    var obj = {
+      JurnalID: existing ? existing.JurnalID : ('JRN-' + generateRandomCode_(6)),
+      Tanggal: String(d.Tanggal).trim(),
+      NamaGuru: String(d.NamaGuru).trim(),
+      Semester: String(d.Semester || '').trim(),
+      TahunAjaran: String(d.TahunAjaran || '').trim(),
+      MataPelajaran: String(d.MataPelajaran).trim(),
+      JamKe: String(d.JamKe || '').trim(),
+      Kelas: String(d.Kelas).trim(),
+      PertemuanKe: String(d.PertemuanKe || '').trim(),
+      ModelPembelajaran: String(d.ModelPembelajaran || '').trim(),
+      MateriPembelajaran: String(d.MateriPembelajaran || '').trim(),
+      MuridTidakHadir: String(d.MuridTidakHadir || 'Nihil').trim(),
+      KetuntasanMateri: String(d.KetuntasanMateri || 'Tuntas').trim(),
+      BuktiMode: String(d.BuktiMode || 'UPLOAD').trim(),
+      BuktiJson: typeof d.BuktiJson === 'string' ? d.BuktiJson : JSON.stringify(d.buktiList || []),
+      TtdDataUrl: String(d.TtdDataUrl || (existing ? existing.TtdDataUrl : '') || ''),
+      DiinputOleh: existing ? existing.DiinputOleh : user.namaLengkap,
+      CreatedAt: existing ? existing.CreatedAt : now,
+      UpdatedAt: now
+    };
+    if (existing) updateSheetRow_(SHEETS.JURNAL, existing._rowIndex, obj);
+    else appendSheetRow_(SHEETS.JURNAL, obj);
+    bumpDataVersion_();
+    return { ok: true, journal: obj };
+  });
+}
+
+function deleteJournal(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var id = payload.jurnalId;
+  if (!id) return { ok: false, error: 'JurnalID wajib diisi.' };
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.JURNAL);
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.JURNAL);
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].JurnalID === id) {
+        assertKelasAllowed_(user, rows[i].Kelas);
+        trashDriveFilesFromBuktiJson_(rows[i].BuktiJson);
+        sh.deleteRow(rows[i]._rowIndex);
+        bumpDataVersion_();
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: 'Catatan jurnal tidak ditemukan.' };
   });
 }
 

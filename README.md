@@ -10,10 +10,13 @@ Aplikasi web dual-host (GitHub Pages / Google Sites / Google Apps Script) berbas
 - `data-murid.html` — Grup Database: Data Murid (CRUD NISN 10 digit + Import/Export Excel)
 - `data-guru.html` — Grup Database: Data Guru (CRUD + ComboBox Wali Kelas + Import/Export Excel)
 - `data-jurusan.html` — Grup Database: Data Jurusan / Kompetensi Keahlian
+- `data-mapel.html` — Grup Database: Data Mata Pelajaran (CRUD + Impor Massal)
 - `absensi-harian.html` — Grup Input Wali: Absensi Harian (default Hadir + 1-ketuk H/S/I/A, ComboBox Konteks, bukti foto switch URL Drive / Upload >1 + hapus Drive)
+- `jurnal-mengajar.html` — Grup Input Wali: Jurnal Mengajar (agenda KBM, Cek Data Absen otomatis, bukti kegiatan Drive & TTD Elektronik)
 - `kejadian-bimbingan.html` — Grup Input Wali: Kejadian / Bimbingan (ComboBox Lokasi/Kategori, penanganan Belum/Berlanjut/Sudah, bukti foto switch URL Drive / Upload >1 + hapus Drive)
 - `rekap-biodata.html` — Grup Hasil Data: Rekap Biodata Murid + Aksi Ikon (Detail, PDF, Edit, Buka Edit, Hapus) & Excel
-- `rekap-absensi.html` — Grup Hasil Data: Rekap Absen + Galeri Bukti + Aksi Ikon (Edit & Hapus Sesi) + Preview PDF tab baru & Excel
+- `rekap-absensi.html` — Grup Hasil Data: Rekap Absen + Laporan Per Hari + Galeri Bukti + Aksi Ikon + Preview PDF tab baru & Excel
+- `rekap-jurnal.html` — Grup Hasil Data: Rekap Jurnal Mengajar + Efektivitas KBM + Ekspor PDF ber-TTD & Excel
 - `rekap-kejadian.html` — Grup Hasil Data: Rekap Kejadian / Bimbingan + Aksi Ikon (Detail, Edit, Hapus) + Preview PDF tab baru & Excel
 - `pengaturan-sistem.html` — Grup Pengaturan: Pengaturan Sistem + Preview & Toggle URL/Upload Logo & Kop Surat (Khusus Admin)
 - `profil.html` — Grup Pengaturan: Profil Pengguna

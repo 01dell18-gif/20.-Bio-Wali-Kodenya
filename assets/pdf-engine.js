@@ -704,11 +704,67 @@
     outputPdf(doc, 'Rekap_Kejadian_Bimbingan.pdf', true, previewWin);
   }
 
+  /* ==================== 5. PDF REKAP JURNAL MENGAJAR ==================== */
+  async function generateRekapJurnalPdf(rows, filterInfo, settings, teacherInfo, effInfo) {
+    var previewWin = openPendingPreviewTab('Rekap Jurnal Mengajar');
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    var y = await drawKopSurat(doc, settings);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('REKAPITULASI JURNAL MENGAJAR GURU', 148.5, y + 1, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    var subText = toPdfSafeText(filterInfo || 'Semua Data');
+    if (effInfo) subText += '  |  ' + toPdfSafeText(effInfo);
+    doc.text(subText, 148.5, y + 6, { align: 'center' });
+
+    doc.autoTable({
+      startY: y + 10,
+      margin: { left: 14, right: 14 },
+      theme: 'grid',
+      headStyles: { fillColor: [15, 118, 110], textColor: 255, fontSize: 7.8 },
+      styles: { fontSize: 7.5, cellPadding: 1.8 },
+      head: [['No', 'Tanggal', 'Mata Pelajaran', 'Kelas', 'Jam', 'Pert.', 'Model Pembelajaran', 'Materi Pembelajaran', 'Murid Tdk Hadir', 'Ketuntasan', 'Nama Guru', 'Bukti']],
+      body: rows.map(function (r, idx) {
+        var bArr = parseBuktiArray(r.BuktiJson);
+        return [
+          idx + 1,
+          toPdfSafeText(String(r.Tanggal || '').slice(0, 10)),
+          toPdfSafeText(r.MataPelajaran),
+          toPdfSafeText(r.Kelas),
+          toPdfSafeText(r.JamKe),
+          toPdfSafeText(r.PertemuanKe),
+          toPdfSafeText(r.ModelPembelajaran),
+          toPdfSafeText(r.MateriPembelajaran),
+          toPdfSafeText(r.MuridTidakHadir || 'Nihil'),
+          toPdfSafeText(r.KetuntasanMateri),
+          toPdfSafeText(r.NamaGuru),
+          bArr.length ? (bArr.length + ' file') : '-'
+        ];
+      })
+    });
+
+    var groups = rows.map(function (r) {
+      return {
+        heading: toPdfSafeText(String(r.Tanggal || '').slice(0, 10)) + ' | ' + toPdfSafeText(r.MataPelajaran) + ' (' + toPdfSafeText(r.Kelas) + ') - ' + toPdfSafeText(r.NamaGuru),
+        bukti: parseBuktiArray(r.BuktiJson)
+      };
+    });
+    var fy = await drawEvidenceImagesGrid(doc, doc.lastAutoTable.finalY + 4, groups, 'LAMPIRAN BUKTI KEGIATAN MENGAJAR');
+    await drawKepsekAndTeacherSignatures(doc, fy, settings, teacherInfo || { roleLabel: 'Guru Mata Pelajaran,' });
+
+    addFooterPageNumbers(doc);
+    outputPdf(doc, 'Rekap_Jurnal_Mengajar.pdf', true, previewWin);
+  }
+
   global.PdfEngine = {
     generateStudentBiodataPdf: generateStudentBiodataPdf,
     generateRekapBiodataPdf: generateRekapBiodataPdf,
     generateRekapAbsensiPdf: generateRekapAbsensiPdf,
     generateDailyAttendancePdf: generateDailyAttendancePdf,
-    generateRekapKejadianPdf: generateRekapKejadianPdf
+    generateRekapKejadianPdf: generateRekapKejadianPdf,
+    generateRekapJurnalPdf: generateRekapJurnalPdf
   };
 })(window);

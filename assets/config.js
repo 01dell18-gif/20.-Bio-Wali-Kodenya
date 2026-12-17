@@ -2,13 +2,13 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.7.3',
-  VERSION_DATE: '16 Des 2026',
+  APP_VERSION: 'v2.8.0',
+  VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'TTD Kepala Sekolah di Pengaturan Sistem (preview + toggle Tautan URL / Upload File, default Drive terpasang)',
-    'TTD Digital Guru di menu Profil (kanvas gambar langsung atau upload file gambar TTD)',
-    'Dokumen PDF Laporan Absen & Kejadian kini menampilkan TTD Kiri Kepala Sekolah dan TTD Kanan Guru/Wali Kelas',
-    'Performa cepat: cache baca sessionStorage, upload foto paralel, batch delete, dan perbaikan PDF Harian'
+    'Menu baru Jurnal Mengajar & Rekap Jurnal (dengan filter lengkap, Efektivitas KBM, Bukti Foto Drive, TTD Elektronik & Ekspor PDF)',
+    'Database baru Data Mata Pelajaran (CRUD + Impor Massal, terhubung otomatis ke Jurnal Mengajar)',
+    'Penyesuaian tombol publik menjadi "LogIn" dan peningkatan navigasi Mode Mobile per role (akses cepat Jurnal & Menu Drawer)',
+    'TTD Kepala Sekolah & TTD Digital Guru otomatis tercetak di Rekap Absensi, Kejadian & Rekap Jurnal'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
@@ -29,13 +29,15 @@ window.APP_CONFIG = {
       items: [
         { label: 'Data Murid', href: 'data-murid.html', icon: 'students', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
         { label: 'Data Guru', href: 'data-guru.html', icon: 'teachers', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
-        { label: 'Data Jurusan', href: 'data-jurusan.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK'] }
+        { label: 'Data Jurusan', href: 'data-jurusan.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
+        { label: 'Data Mata Pelajaran', href: 'data-mapel.html', icon: 'book', roles: ['Admin', 'Wali Kelas', 'Guru BK'] }
       ]
     },
     {
       group: 'Input Wali',
       items: [
         { label: 'Absensi Harian', href: 'absensi-harian.html', icon: 'attendance', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
+        { label: 'Jurnal Mengajar', href: 'jurnal-mengajar.html', icon: 'book', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Kejadian / Bimbingan', href: 'kejadian-bimbingan.html', icon: 'incident', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] }
       ]
     },
@@ -44,6 +46,7 @@ window.APP_CONFIG = {
       items: [
         { label: 'Rekap Biodata Murid', href: 'rekap-biodata.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Rekap Absen', href: 'rekap-absensi.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
+        { label: 'Rekap Jurnal', href: 'rekap-jurnal.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Rekap Kejadian / Bimbingan', href: 'rekap-kejadian.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] }
       ]
     },
@@ -62,29 +65,29 @@ window.APP_CONFIG = {
       { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard' },
       { label: 'Murid', href: 'data-murid.html', icon: 'students' },
       { label: 'Absen', href: 'absensi-harian.html', icon: 'attendance' },
-      { label: 'Rekap', href: 'rekap-absensi.html', icon: 'recap' },
+      { label: 'Jurnal', href: 'jurnal-mengajar.html', icon: 'book' },
       { label: 'Menu', action: 'drawer', icon: 'menu' }
     ],
     'Wali Kelas': [
       { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard' },
       { label: 'Absensi', href: 'absensi-harian.html', icon: 'attendance' },
-      { label: 'Kejadian', href: 'kejadian-bimbingan.html', icon: 'incident' },
-      { label: 'Rekap', href: 'rekap-absensi.html', icon: 'recap' },
-      { label: 'Profil', href: 'profil.html', icon: 'profile' }
+      { label: 'Jurnal', href: 'jurnal-mengajar.html', icon: 'book' },
+      { label: 'Rekap', href: 'rekap-jurnal.html', icon: 'recap' },
+      { label: 'Menu', action: 'drawer', icon: 'menu' }
     ],
     'Guru BK': [
       { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard' },
       { label: 'Bimbingan', href: 'kejadian-bimbingan.html', icon: 'incident' },
+      { label: 'Jurnal', href: 'jurnal-mengajar.html', icon: 'book' },
       { label: 'Rekap BK', href: 'rekap-kejadian.html', icon: 'recap' },
-      { label: 'Biodata', href: 'rekap-biodata.html', icon: 'students' },
-      { label: 'Profil', href: 'profil.html', icon: 'profile' }
+      { label: 'Menu', action: 'drawer', icon: 'menu' }
     ],
     'Instruktur PKL': [
       { label: 'Dashboard', href: 'dashboard.html', icon: 'dashboard' },
       { label: 'Absen PKL', href: 'absensi-harian.html', icon: 'attendance' },
+      { label: 'Jurnal', href: 'jurnal-mengajar.html', icon: 'book' },
       { label: 'Kejadian', href: 'kejadian-bimbingan.html', icon: 'incident' },
-      { label: 'Rekap', href: 'rekap-kejadian.html', icon: 'recap' },
-      { label: 'Profil', href: 'profil.html', icon: 'profile' }
+      { label: 'Menu', action: 'drawer', icon: 'menu' }
     ]
   }
 };

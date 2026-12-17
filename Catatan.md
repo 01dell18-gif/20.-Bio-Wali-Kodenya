@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.7.3` (16 Desember 2026)
+* **Versi Aktif**: `v2.8.0` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -40,33 +40,38 @@
 2. `form-murid.html` — Form Biodata Murid Publik: Pilih Kelas & Nama Murid (hanya yang belum `FINAL`/masih `DRAF`), verifikasi kode draf/4 digit NISN, *Toggle Switch* fokus **Mengisi Biodata** vs **Preview Dokumen Biodata (A4)** ber-kop surat resmi, Pas Foto (bisa hapus dari Drive), Perkiraan Penghasilan *ComboBox*, Dropdown Jurusan, Bansos YA/TIDAK, **TTD Digital Murid** (kanvas gambar atau upload gambar, tanpa kolom TTD Orang Tua/Wali), Simpan Draf lokal & *cloud*, Kirim & auto-download `.PDF`.
 3. `login.html` — Halaman Login Admin/Staf (tanpa panel konfigurasi URL `/exec` demi keamanan).
 
-### D. Halaman Dashboard Admin & Staf (12 File HTML)
+### D. Halaman Dashboard Admin & Staf (15 File HTML)
 1. `dashboard.html` — Ringkasan KPI, *Welcome Hero Banner* edukasi, progres biodata per kelas, *Early Warning* Alpa ≥ 2, dan log kejadian terbaru.
 2. `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit, `NIS`, `Nama`, `JenisKelamin`, `Kelas`), *auto-filter* kelas binaan untuk `Wali Kelas`, ComboBox kelas, Import/Export & Template Excel.
 3. `data-guru.html` — Grup **Database**: CRUD Data Guru (`NamaGuru`, `NIP`, `WaliKelas` ComboBox dari `Data_Murid`, `Jabatan`, `NoWA`), otomatis menampilkan data guru sesuai akun/kelas untuk non-Admin (dengan tombol toggle "Tampilkan Semua Guru").
 4. `data-jurusan.html` — Grup **Database**: CRUD Data Jurusan (`KodeJurusan`, `NamaJurusan`, `Keterangan`, `StatusAktif`) yang terhubung langsung ke dropdown Jurusan di `form-murid.html`.
-5. `absensi-harian.html` — Grup **Input Wali**: Input Absensi Harian (Tanggal, Kelas auto-fill Wali Kelas, Konteks KBM Sekolah / PKL DUDI, Semester, Tahun Ajaran, dropdown `Hadir`[default]/`Sakit`/`Ijin`/`Alpa` + tombol 1-ketuk `H/S/I/A`, bukti foto *switch* Tautan URL Drive >1 vs Upload File >1).
-6. `kejadian-bimbingan.html` — Grup **Input Wali**: Pencatatan Kejadian/Bimbingan (Tanggal, Kelas, 1 atau >1 Murid sekaligus, Konteks Lokasi Sekolah/PKL/Luar, Kategori, Urgensi, Uraian Masalah, Penanganan `Belum`/`Sudah`, Tindak Lanjut, bukti foto *switch* URL Drive vs Upload >1).
-7. `rekap-biodata.html` — Grup **Hasil Data**: Filter Kelas/Status (`FINAL`, `DRAF`, `BELUM MENGISI`)/Bansos/Cari + Modal Detail, Edit & Hapus + Preview PDF Individual/Rekap di tab baru + Excel + tombol aksi ikon.
-8. `rekap-absensi.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Semester/Tahun Ajaran + Tab Rekap Per Murid (`H/S/I/A/%`) & Riwayat Harian (Edit/Hapus sesi) + Galeri Bukti + Preview PDF di tab baru + Excel + tombol aksi ikon.
-9. `rekap-kejadian.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Lokasi/Status Penanganan + Modal Detail & Bukti + Ubah Status Penanganan cepat, Edit & Hapus + Preview PDF di tab baru + Excel + tombol aksi ikon.
-10. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo & Kop Surat Default, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
-11. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password.
-12. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
+5. `data-mapel.html` — Grup **Database**: CRUD + Impor Massal Data Mata Pelajaran (`KodeMapel`, `NamaMapel`, `Kelompok`, `Keterangan`, `StatusAktif`) yang terhubung ke `jurnal-mengajar.html` & `rekap-jurnal.html`.
+6. `absensi-harian.html` — Grup **Input Wali**: Input Absensi Harian (Tanggal, Kelas auto-fill Wali Kelas, Konteks KBM Sekolah / PKL DUDI, Semester, Tahun Ajaran, dropdown `Hadir`[default]/`Sakit`/`Ijin`/`Alpa` + tombol 1-ketuk `H/S/I/A`, bukti foto *switch* Tautan URL Drive >1 vs Upload File >1).
+7. `jurnal-mengajar.html` — Grup **Input Wali**: Input Jurnal Mengajar (Tanggal, Nama Guru, Semester, Tahun Ajaran, Mata Pelajaran ComboBox, Kelas, Jam Ke, Pertemuan Ke, Model Pembelajaran, Materi Pembelajaran, Murid Tidak Hadir + Cek Data Absen otomatis, Ketuntasan Materi, Bukti Kegiatan Drive, serta TTD Elektronik kanvas/profil/upload).
+8. `kejadian-bimbingan.html` — Grup **Input Wali**: Pencatatan Kejadian/Bimbingan (Tanggal, Kelas, 1 atau >1 Murid sekaligus, Konteks Lokasi Sekolah/PKL/Luar, Kategori, Urgensi, Uraian Masalah, Penanganan `Belum`/`Sudah`, Tindak Lanjut, bukti foto *switch* URL Drive vs Upload >1).
+9. `rekap-biodata.html` — Grup **Hasil Data**: Filter Kelas/Status (`FINAL`, `DRAF`, `BELUM MENGISI`)/Bansos/Cari + Modal Detail, Edit & Hapus + Preview PDF Individual/Rekap di tab baru + Excel + tombol aksi ikon.
+10. `rekap-absensi.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Semester/Tahun Ajaran + Tab Rekap Per Murid (`H/S/I/A/%`), Tab Laporan Per Hari, & Riwayat Harian (Edit/Hapus sesi) + Galeri Bukti + Preview PDF di tab baru + Excel + tombol aksi ikon.
+11. `rekap-jurnal.html` — Grup **Hasil Data**: Filter Semester/Tahun Ajaran/Kelas/Guru/Mapel/Tanggal + Kartu Efektivitas KBM (Target Pertemuan, Total Jurnal, %) + Modal Detail & TTD + Edit/Hapus + Cetak/Ekspor PDF (dengan bukti foto & TTD Kiri Kepsek / Kanan Guru) + Excel.
+12. `rekap-kejadian.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Lokasi/Status Penanganan + Modal Detail & Bukti + Ubah Status Penanganan cepat, Edit & Hapus + Preview PDF di tab baru + Excel + tombol aksi ikon.
+13. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo, Kop Surat Default & TTD Kepsek, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
+14. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password + TTD Digital Guru.
+15. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
 
 ---
 
-## 3. Struktur Database Google Spreadsheet (10 Sheet)
+## 3. Struktur Database Google Spreadsheet (12 Sheet)
 1. `Pengaturan` — Konfigurasi key-value sekolah & sistem.
-2. `Users` — Akun staf (`UserID`, `Username`, `PasswordHash`, `Salt`, `NamaLengkap`, `Role`, `NIP`, `WaliKelas`, `NoWA`, `Status`, `CreatedAt`, `LastLogin`).
+2. `Users` — Akun staf (`UserID`, `Username`, `PasswordHash`, `Salt`, `NamaLengkap`, `Role`, `NIP`, `WaliKelas`, `NoWA`, `Status`, `CreatedAt`, `LastLogin`, `TtdDataUrl`).
 3. `Data_Murid` — Master murid (`MuridID`, `NISN`, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`, `UpdatedAt`).
 4. `Data_Guru` — Master guru (`GuruID`, `NamaGuru`, `NIP`, `WaliKelas`, `NoWA`, `Jabatan`, `StatusAktif`, `UpdatedAt`).
 5. `Data_Jurusan` — Master jurusan (`JurusanID`, `KodeJurusan`, `NamaJurusan`, `Keterangan`, `StatusAktif`, `UpdatedAt`).
-6. `Biodata_Murid` — Data lengkap 4 bagian formulir + pas foto + `TtdDataUrl` (TTD digital murid) + status `DRAF`/`FINAL` + `KodeDraf`.
-7. `Absensi_Harian` — Baris absensi per murid per sesi.
-8. `Absensi_Bukti` — Ringkasan sesi absensi (`H/S/I/A`, `KonteksKegiatan`, `BuktiMode`, `BuktiJson`).
-9. `Kejadian_Bimbingan` — Catatan kasus, tindak lanjut, penanganan, dan bukti foto.
-10. `Sessions` — Token login aktif staf.
+6. `Data_Mapel` — Master mata pelajaran (`MapelID`, `KodeMapel`, `NamaMapel`, `Kelompok`, `Keterangan`, `StatusAktif`, `UpdatedAt`).
+7. `Biodata_Murid` — Data lengkap 4 bagian formulir + pas foto + `TtdDataUrl` (TTD digital murid) + status `DRAF`/`FINAL` + `KodeDraf`.
+8. `Absensi_Harian` — Baris absensi per murid per sesi.
+9. `Absensi_Bukti` — Ringkasan sesi absensi (`H/S/I/A`, `KonteksKegiatan`, `BuktiMode`, `BuktiJson`).
+10. `Kejadian_Bimbingan` — Catatan kasus, tindak lanjut, penanganan, dan bukti foto.
+11. `Jurnal_Mengajar` — Log kegiatan mengajar (`JurnalID`, `Tanggal`, `NamaGuru`, `Semester`, `TahunAjaran`, `MataPelajaran`, `JamKe`, `Kelas`, `PertemuanKe`, `ModelPembelajaran`, `MateriPembelajaran`, `MuridTidakHadir`, `KetuntasanMateri`, `BuktiMode`, `BuktiJson`, `TtdDataUrl`, `DiinputOleh`, `CreatedAt`, `UpdatedAt`).
+12. `Sessions` — Token login aktif staf.
 
 ---
 
@@ -98,3 +103,4 @@
 * **`v2.7.1`**: Penambahan tab **Laporan Per Hari** di `rekap-absensi.html` (tabel harian jumlah hadir/tidak hadir, PDF khusus harian, popup modal edit absensi & bukti foto, serta hapus semua absen hari itu beserta file bukti di Drive); serta penyertaan gambar file bukti foto pada ekspor/cetak PDF di `rekap-absensi.html` dan `rekap-kejadian.html`.
 * **`v2.7.2`**: Akselerasi performa baca/upload/hapus (`sessionStorage` cache + auto-invalidasi mutasi di `app-core.js`, upload foto paralel, `deleteRowsBatch_` & cache folder Drive di `Code.gs`); perbaikan popup preview PDF sinkron (`openPendingPreviewTab`) & fetch gambar bukti paralel di `pdf-engine.js` agar Ekspor PDF Laporan Harian selalu tampil; serta pemberian aksen warna per grup pada navbar sidebar (`app-theme.css`).
 * **`v2.7.3`**: Penambahan **TTD Kepala Sekolah** (`TTD_KEPSEK_FILE_ID`, default `12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS`) di `pengaturan-sistem.html` dengan preview + toggle Tautan/Upload; penambahan **TTD Digital Guru** (`TtdDataUrl` di sheet `Users`) pada `profil.html` (kanvas gambar / upload file); serta pencetakan blok TTD **Kiri: Kepala Sekolah** & **Kanan: Guru/Wali Kelas** pada seluruh PDF Laporan Absen dan Kejadian.
+* **`v2.8.0`**: Penambahan menu **Data Mata Pelajaran** (`data-mapel.html`, sheet `Data_Mapel`), input **Jurnal Mengajar** (`jurnal-mengajar.html`, sheet `Jurnal_Mengajar` + Cek Data Absen otomatis + Bukti Kegiatan Drive + TTD Elektronik), **Rekap Jurnal** (`rekap-jurnal.html` + Kartu Efektivitas KBM + Ekspor PDF ber-TTD Kepsek/Guru + Excel), pengubahan tombol Login publik menjadi **LogIn**, dan penyesuaian navigasi & tampilan responsif **Mode Mobile** (bottom nav berikon Jurnal & Menu Drawer di semua role).
