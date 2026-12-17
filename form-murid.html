@@ -973,6 +973,9 @@
         fd.forEach(function (val, key) {
           obj[key] = String(val || '').trim();
         });
+        if (obj.AlamatMode !== 'MAP') {
+          obj.AlamatMapUrl = '';
+        }
         return obj;
       }
 
