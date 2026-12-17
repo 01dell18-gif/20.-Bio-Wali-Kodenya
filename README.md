@@ -47,3 +47,56 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.8.9`) untuk manajemen keseharian seko
 2. Pilih fungsi **`setupSheets`** di toolbar atas lalu klik **Run** satu kali, dan berikan izin akses (*Allow*) ke Google Sheets & Google Drive.
 3. Pastikan Web App di-deploy dengan **Execute as: Me** dan **Who has access: Anyone**.
 4. Login awal di web memakai akun Admin default (`admin` / `Admin@2026`), lalu segera ubah password di menu **Profil Saya**.
+
+---
+
+## Panduan Lengkap Jika Ingin Mengganti Database, Apps Script, Drive & GitHub Baru
+
+Bagian ini menjelaskan langkah sederhana apabila di kemudian hari Anda ingin menyalin atau memindahkan aplikasi ini ke **Google Spreadsheet baru**, **Folder Drive baru**, **Apps Script baru**, maupun **repositori GitHub baru**.
+
+### 1. Siapkan ID / Link Proyek Baru
+Salin masing-masing kode ID dari URL Google Anda:
+- **ID Spreadsheet**: Bagian tengah dari `https://docs.google.com/spreadsheets/d/`**`[ID_SPREADSHEET]`**`/edit`
+- **ID Folder Drive Upload**: Bagian akhir dari `https://drive.google.com/drive/folders/`**`[ID_FOLDER_DRIVE]`**
+- **ID Proyek Apps Script**: Bagian tengah dari `https://script.google.com/u/0/home/projects/`**`[ID_SCRIPT]`**`/edit`
+- **URL Deploy `/exec`**: Link Web App yang berakhiran `/exec` (`https://script.google.com/macros/s/`**`[ID_DEPLOY]`**`/exec`)
+- **URL GitHub Baru**: Alamat `.git` repo baru Anda (misalnya `https://github.com/username/nama-repo.git`)
+
+### 2. File Kode yang Perlu Diubah (Cukup 3 File Utama)
+
+1. **`backend/Code.gs`** *(Pengaturan Database di Server Apps Script)*
+   Buka bagian paling atas `var CONFIG = { ... }` lalu ganti:
+   - `SPREADSHEET_ID`: isi dengan **`ID Spreadsheet baru`** Anda.
+   - `UPLOAD_FOLDER_ID`: isi dengan **`ID Folder Drive baru`** untuk menyimpan foto upload.
+   - *(Opsional)* `DEFAULT_LOGO_ID`, `DEFAULT_KOP_ID`, `DEFAULT_TTD_KEPSEK_ID`: ganti jika ingin memakai gambar Logo, Kop Surat, atau TTD Kepala Sekolah yang berbeda (jika tetap, biarkan seperti semula).
+
+2. **`assets/config.js`** *(Penghubung Halaman Web ke Server Apps Script)*
+   Buka bagian atas `window.APP_CONFIG = { ... }` lalu ganti:
+   - `DEFAULT_WEB_APP_URL`: isi lengkap dengan **URL `/exec` baru** dari hasil deploy Apps Script Anda.
+   - `SPREADSHEET_ID`: isi dengan **`ID Spreadsheet baru`** (harus sama persis dengan yang di `Code.gs`; sistem memakai ID ini untuk memisahkan sesi login dan cache browser agar tidak bentrok dengan proyek lama).
+   - `UPLOAD_FOLDER_ID`: isi dengan **`ID Folder Drive baru`** (harus sama persis dengan `Code.gs`).
+   - *(Opsional)* `DEFAULT_LOGO_ID`, `DEFAULT_KOP_ID`, `DEFAULT_TTD_KEPSEK_ID` bila aset default ikut diganti.
+
+3. **`backend/.clasp.json`** *(Khusus bila memakai CLI `clasp` atau `push-otomatis.cmd`)*
+   - Ganti nilai `"scriptId"` dengan **`ID Proyek Apps Script baru`** (atau cukup tempel URL proyek Apps Script saat menjalankan `push-otomatis.cmd`, file ini otomatis terisi).
+
+*(Catatan: File dokumentasi `Catatan.md` & `README.md` dapat ikut disesuaikan sebagai catatan proyek, namun kode aplikasi tidak bergantung pada dua file `.md` ini.)*
+
+### 3. Urutan Langkah Aktivasi Setelah Mengubah File
+1. **Pastikan Izin Aset Drive**: Pastikan akun Google pemilik Apps Script baru memiliki akses ke file Spreadsheet baru, Folder Upload Drive baru, serta file gambar Logo/Kop/TTD Default (minimal akses *Viewer* untuk gambar default dan *Editor* untuk Folder Upload & Spreadsheet).
+2. **Masukkan Kode ke Apps Script**:
+   - **Cara Otomatis**: Jalankan **`push-otomatis.cmd`**, masukkan URL Apps Script & GitHub baru bila diminta.
+   - **Cara Manual**: Salin seluruh isi `backend/Code.gs` ke file `Code.gs` di editor Apps Script baru Anda (dan aktifkan tampilan file manifes `appsscript.json` di *Project Settings* lalu samakan isinya dengan `backend/appsscript.json`).
+3. **Buat 12 Sheet Otomatis di Spreadsheet Baru**:
+   - Di editor Apps Script, pilih fungsi **`setupSheets`** di bagian atas lalu klik **Run** satu kali.
+   - Klik **Review Permissions → Allow** jika muncul jendela otorisasi Google. Langkah ini otomatis membuat 12 tab sheet beserta header lengkap dan akun awal `admin` (`Admin@2026`).
+4. **Deploy Apps Script sebagai Web App**:
+   - Klik **Deploy → New deployment** (atau **Manage deployments** → ikon pensil → **New version**).
+   - Pilih tipe **Web app**, atur **Execute as: Me**, dan **Who has access: Anyone** *(penting agar halaman publik & GitHub Pages bisa terhubung)*.
+   - Salin URL `/exec` yang muncul dan pastikan sudah terpasang pada `DEFAULT_WEB_APP_URL` di `assets/config.js`.
+5. **Upload ke GitHub & Aktifkan GitHub Pages**:
+   - Push seluruh file proyek ke repositori GitHub baru Anda (bisa lewat `push-otomatis.cmd` atau `git remote set-url origin <URL_REPO_BARU>` lalu `git push -u origin main`).
+   - Di GitHub buka **Settings → Pages**, pada bagian **Source** pilih **Deploy from a branch**, pilih branch **`main`** folder **`/ (root)`**, lalu klik **Save**.
+6. **Uji Login & Cek Pengaturan**:
+   - Buka website GitHub Pages baru Anda, klik **LogIn**, masuk dengan `admin` / `Admin@2026`.
+   - Buka menu **Pengaturan Sistem** untuk mengecek identitas sekolah, logo, kop surat, TTD Kepsek, dan folder Drive sudah tampil normal, lalu segera ganti password admin di menu **Profil Saya**.
