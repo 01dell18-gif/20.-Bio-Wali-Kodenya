@@ -2,13 +2,13 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.0',
+  APP_VERSION: 'v2.8.1',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Menu baru Jurnal Mengajar & Rekap Jurnal (dengan filter lengkap, Efektivitas KBM, Bukti Foto Drive, TTD Elektronik & Ekspor PDF)',
-    'Database baru Data Mata Pelajaran (CRUD + Impor Massal, terhubung otomatis ke Jurnal Mengajar)',
-    'Penyesuaian tombol publik menjadi "LogIn" dan peningkatan navigasi Mode Mobile per role (akses cepat Jurnal & Menu Drawer)',
-    'TTD Kepala Sekolah & TTD Digital Guru otomatis tercetak di Rekap Absensi, Kejadian & Rekap Jurnal'
+    'Perbaikan Bug Login ("Akun dinonaktifkan") akibat pergeseran kolom TtdDataUrl & auto-repair baris Users/Biodata di database Spreadsheet',
+    'Sinkronisasi otomatis 12 sheet database (termasuk sheet baru Data_Mapel & Jurnal_Mengajar) dan penulisan kolom berbasis nama header agar tidak bisa bergeser',
+    'Jurnal Mengajar kini mendukung pengajaran lintas kelas untuk guru pengampu, tombol validasi TTD, serta pembersihan cache otomatis antar akun/rilis',
+    'Halaman LogIn dilengkapi tombol Lihat/Sembunyikan Password & label konsisten "LogIn"'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

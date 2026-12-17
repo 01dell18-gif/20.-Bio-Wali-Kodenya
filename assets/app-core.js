@@ -12,6 +12,20 @@
   var USER_KEY = 'sipmurid_auth_user';
   var SETTINGS_KEY = 'sipmurid_settings_cache';
 
+  (function purgeStaleCacheOnDeploy() {
+    try {
+      var ver = (global.APP_CONFIG && global.APP_CONFIG.APP_VERSION) || '';
+      var prev = localStorage.getItem('sipmurid_app_ver') || '';
+      if (ver && ver !== prev) {
+        for (var i = sessionStorage.length - 1; i >= 0; i--) {
+          var k = sessionStorage.key(i);
+          if (k && k.indexOf('sip_apicache_') === 0) sessionStorage.removeItem(k);
+        }
+        localStorage.setItem('sipmurid_app_ver', ver);
+      }
+    } catch (e) {}
+  })();
+
   function isRunningInsideGas() {
     return typeof google !== 'undefined' && google.script && google.script.run;
   }
@@ -235,12 +249,14 @@
   }
 
   function setAuthSession(token, user, settings) {
+    invalidateApiCache();
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     if (settings) localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   }
 
   function clearAuthSession() {
+    invalidateApiCache();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     try {

@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.0` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.1` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -104,3 +104,4 @@
 * **`v2.7.2`**: Akselerasi performa baca/upload/hapus (`sessionStorage` cache + auto-invalidasi mutasi di `app-core.js`, upload foto paralel, `deleteRowsBatch_` & cache folder Drive di `Code.gs`); perbaikan popup preview PDF sinkron (`openPendingPreviewTab`) & fetch gambar bukti paralel di `pdf-engine.js` agar Ekspor PDF Laporan Harian selalu tampil; serta pemberian aksen warna per grup pada navbar sidebar (`app-theme.css`).
 * **`v2.7.3`**: Penambahan **TTD Kepala Sekolah** (`TTD_KEPSEK_FILE_ID`, default `12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS`) di `pengaturan-sistem.html` dengan preview + toggle Tautan/Upload; penambahan **TTD Digital Guru** (`TtdDataUrl` di sheet `Users`) pada `profil.html` (kanvas gambar / upload file); serta pencetakan blok TTD **Kiri: Kepala Sekolah** & **Kanan: Guru/Wali Kelas** pada seluruh PDF Laporan Absen dan Kejadian.
 * **`v2.8.0`**: Penambahan menu **Data Mata Pelajaran** (`data-mapel.html`, sheet `Data_Mapel`), input **Jurnal Mengajar** (`jurnal-mengajar.html`, sheet `Jurnal_Mengajar` + Cek Data Absen otomatis + Bukti Kegiatan Drive + TTD Elektronik), **Rekap Jurnal** (`rekap-jurnal.html` + Kartu Efektivitas KBM + Ekspor PDF ber-TTD Kepsek/Guru + Excel), pengubahan tombol Login publik menjadi **LogIn**, dan penyesuaian navigasi & tampilan responsif **Mode Mobile** (bottom nav berikon Jurnal & Menu Drawer di semua role).
+* **`v2.8.1`**: Evaluasi skeptis & perbaikan bug kritis: perbaikan pergeseran kolom `Users`/`Biodata_Murid` melalui `buildRowArray_` berbasis nama header aktual + `ensureSheet_` berbasis nama kolom, `autoSyncSchemaAndHeal_()` yang otomatis membuat 12 sheet & memperbaiki baris `Users` yang sempat tergeser (`Status` kosong/`Akun dinonaktifkan`), guru pengampu dapat mengisi/mereview `Jurnal Mengajar` lintas kelas miliknya, pembersihan `sip_apicache_*` otomatis saat login/logout/upgrade versi, serta tombol tampil/sembunyikan password di `login.html`.

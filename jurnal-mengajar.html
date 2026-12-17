@@ -479,11 +479,10 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             selK.innerHTML = html;
-            if (user.role === 'Wali Kelas' && user.waliKelas) {
-              selK.value = user.waliKelas;
-              selK.disabled = true;
-            } else if (curK) {
+            if (curK) {
               selK.value = curK;
+            } else if (user.role === 'Wali Kelas' && user.waliKelas) {
+              selK.value = user.waliKelas;
             }
 
             var guruSet = {};
@@ -514,6 +513,9 @@
 
       document.getElementById('jurnal-form').addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (!ttdDataUrl && !confirm('TTD Elektronik masih kosong. Lanjutkan menyimpan tanpa tanda tangan?')) {
+          return;
+        }
         var ev = evidenceMgr.getValue();
         var btn = document.getElementById('btn-save-jurnal');
         btn.disabled = true;

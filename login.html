@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login Admin &amp; Staf — Portal Kesiswaan</title>
+  <title>LogIn — Portal Kesiswaan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="assets/app-theme.css">
 </head>
@@ -15,7 +15,7 @@
       <div class="flex items-center gap-2">
         <a href="index.html" class="flat-btn flat-btn-secondary text-xs sm:text-sm py-2 px-3 no-underline">Beranda</a>
         <a href="form-murid.html" class="flat-btn flat-btn-secondary text-xs sm:text-sm py-2 px-3 no-underline">Form Murid</a>
-        <a href="login.html" class="flat-btn flat-btn-soft text-xs sm:text-sm py-2 px-3 no-underline">Login</a>
+        <a href="login.html" class="flat-btn flat-btn-soft text-xs sm:text-sm py-2 px-3 no-underline">LogIn</a>
       </div>
     </div>
   </header>
@@ -57,7 +57,7 @@
           <div class="flex items-center gap-3">
             <img id="login-logo" src="" alt="Logo" class="w-12 h-12 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1 hidden">
             <div>
-              <h1 class="text-xl font-extrabold text-slate-900">Login Dashboard Admin</h1>
+              <h1 class="text-xl font-extrabold text-slate-900">LogIn Portal Staf</h1>
               <p class="text-xs text-slate-500">Admin, Wali Kelas, Guru BK &amp; Instruktur PKL</p>
             </div>
           </div>
@@ -71,9 +71,14 @@
             </div>
             <div>
               <label class="flat-label" for="inp-pass">Password</label>
-              <input id="inp-pass" type="password" required autocomplete="current-password" class="flat-input" placeholder="••••••••">
+              <div class="relative">
+                <input id="inp-pass" type="password" required autocomplete="current-password" class="flat-input pr-10" placeholder="••••••••">
+                <button type="button" id="btn-toggle-pass" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-teal-700" title="Tampilkan / Sembunyikan Password" aria-label="Toggle Password">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
             </div>
-            <button type="submit" id="btn-login" class="w-full flat-btn flat-btn-primary py-2.5 text-sm">Masuk ke Dashboard</button>
+            <button type="submit" id="btn-login" class="w-full flat-btn flat-btn-primary py-2.5 text-sm">LogIn</button>
           </form>
         </div>
       </div>
@@ -127,6 +132,11 @@
         logo.classList.remove('hidden');
       }
 
+      document.getElementById('btn-toggle-pass').addEventListener('click', function () {
+        var inp = document.getElementById('inp-pass');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
       document.getElementById('login-form').addEventListener('submit', async function (e) {
         e.preventDefault();
         alertEl.classList.add('hidden');
@@ -147,7 +157,7 @@
           alertEl.classList.remove('hidden');
         } finally {
           btn.disabled = false;
-          btn.textContent = 'Masuk ke Dashboard';
+          btn.textContent = 'LogIn';
         }
       });
     })();

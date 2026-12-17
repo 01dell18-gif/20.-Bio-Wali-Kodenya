@@ -6,6 +6,7 @@
  */
 
 var CONFIG = {
+  SCHEMA_VERSION: '2.8.1',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
   UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
@@ -136,9 +137,11 @@ function handleApiRaw_(action, payload) {
   try {
     switch (action) {
       case 'health':
+        autoSyncSchemaAndHeal_(false);
         return {
           ok: true,
           service: 'SIP-MURID GAS API',
+          schemaVersion: CONFIG.SCHEMA_VERSION,
           version: getDataVersion_(),
           timestamp: nowIso_(),
           spreadsheetId: CONFIG.SPREADSHEET_ID
@@ -417,6 +420,8 @@ function unsanitizeCell_(val) {
   return s;
 }
 
+var SHEET_HDR_CACHE_ = {};
+
 function ensureSheet_(ss, name) {
   var sh = ss.getSheetByName(name);
   var headers = HEADERS[name];
@@ -425,24 +430,42 @@ function ensureSheet_(ss, name) {
     if (headers && headers.length) {
       sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
       sh.setFrozenRows(1);
+      SHEET_HDR_CACHE_[name] = headers.slice();
     }
   } else if (sh.getLastRow() === 0 && headers && headers.length) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     sh.setFrozenRows(1);
+    SHEET_HDR_CACHE_[name] = headers.slice();
   } else if (headers && headers.length) {
     var existingCols = sh.getLastColumn();
-    if (existingCols < headers.length) {
-      var curHeaders = sh.getRange(1, 1, 1, existingCols).getValues()[0];
-      var missing = [];
-      for (var i = existingCols; i < headers.length; i++) {
-        missing.push(headers[i]);
-      }
-      if (missing.length) {
-        sh.getRange(1, existingCols + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
-      }
+    var curHeaders = existingCols > 0
+      ? sh.getRange(1, 1, 1, existingCols).getValues()[0].map(function (h) { return String(h || '').trim(); })
+      : [];
+    var curMap = {};
+    curHeaders.forEach(function (h) { if (h) curMap[h] = true; });
+    var missing = [];
+    for (var i = 0; i < headers.length; i++) {
+      if (!curMap[headers[i]]) missing.push(headers[i]);
     }
+    if (missing.length) {
+      sh.getRange(1, existingCols + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
+      curHeaders = curHeaders.concat(missing);
+    }
+    SHEET_HDR_CACHE_[name] = curHeaders;
   }
   return sh;
+}
+
+function getSheetActualHeaders_(sheetName) {
+  if (SHEET_HDR_CACHE_[sheetName] && SHEET_HDR_CACHE_[sheetName].length) {
+    return SHEET_HDR_CACHE_[sheetName];
+  }
+  var ss = getSpreadsheet_();
+  var sh = ensureSheet_(ss, sheetName);
+  if (SHEET_HDR_CACHE_[sheetName] && SHEET_HDR_CACHE_[sheetName].length) {
+    return SHEET_HDR_CACHE_[sheetName];
+  }
+  return HEADERS[sheetName] || [];
 }
 
 function readSheetRows_(sheetName) {
@@ -470,11 +493,15 @@ function readSheetRows_(sheetName) {
 }
 
 function buildRowArray_(sheetName, obj) {
-  var hdr = HEADERS[sheetName];
+  var hdr = getSheetActualHeaders_(sheetName);
   var textCols = TEXT_COLUMNS[sheetName] || [];
   var arr = [];
   for (var i = 0; i < hdr.length; i++) {
-    var col = hdr[i];
+    var col = String(hdr[i] || '').trim();
+    if (!col) {
+      arr.push('');
+      continue;
+    }
     var isText = textCols.indexOf(col) !== -1;
     arr.push(sanitizeCellForSheet_(obj[col] !== undefined ? obj[col] : '', isText));
   }
@@ -495,6 +522,87 @@ function updateSheetRow_(sheetName, rowIndex, obj) {
   sh.getRange(rowIndex, 1, 1, arr.length).setValues([arr]);
 }
 
+function repairCorruptedUsersRows_() {
+  var rows = readSheetRows_(SHEETS.USERS);
+  var fixed = 0;
+  rows.forEach(function (u) {
+    var st = String(u.Status || '').trim().toUpperCase();
+    var cAt = String(u.CreatedAt || '').trim().toUpperCase();
+    var lLog = String(u.LastLogin || '').trim().toUpperCase();
+    if (st !== 'AKTIF' && st !== 'NONAKTIF') {
+      var realStatus = (cAt === 'AKTIF' || cAt === 'NONAKTIF')
+        ? cAt
+        : ((lLog === 'AKTIF' || lLog === 'NONAKTIF') ? lLog : 'AKTIF');
+      var realTtd = (String(u.Status || '').indexOf('data:image/') === 0) ? u.Status : (String(u.TtdDataUrl || '').indexOf('data:image/') === 0 ? u.TtdDataUrl : '');
+      var realCreatedAt = (lLog !== 'AKTIF' && lLog !== 'NONAKTIF' && String(u.LastLogin || '').indexOf('T') !== -1)
+        ? u.LastLogin
+        : (String(u.CreatedAt || '').indexOf('T') !== -1 ? u.CreatedAt : nowIso_());
+      var realLastLogin = (String(u.TtdDataUrl || '').indexOf('data:image/') !== 0 && String(u.TtdDataUrl || '').indexOf('T') !== -1)
+        ? u.TtdDataUrl
+        : '';
+      u.Status = realStatus;
+      u.CreatedAt = realCreatedAt;
+      u.LastLogin = realLastLogin;
+      u.TtdDataUrl = realTtd;
+      updateSheetRow_(SHEETS.USERS, u._rowIndex, u);
+      fixed++;
+    } else if (String(u.Status || '').trim() !== u.Status) {
+      u.Status = st;
+      updateSheetRow_(SHEETS.USERS, u._rowIndex, u);
+      fixed++;
+    }
+  });
+  return fixed;
+}
+
+function repairCorruptedBiodataRows_() {
+  var rows = readSheetRows_(SHEETS.BIODATA);
+  var fixed = 0;
+  rows.forEach(function (b) {
+    var st = String(b.Status || '').trim().toUpperCase();
+    var td = String(b.TokenDraf || '').trim().toUpperCase();
+    if (st !== 'FINAL' && st !== 'DRAF' && (td === 'FINAL' || td === 'DRAF')) {
+      var realTtd = String(b.Status || '').indexOf('data:image/') === 0 ? b.Status : (b.TtdDataUrl || '');
+      b.TtdDataUrl = realTtd;
+      b.Status = td;
+      b.TokenDraf = b.KodeDraf || '';
+      b.KodeDraf = b.CreatedAt || generateRandomCode_(6);
+      b.CreatedAt = b.UpdatedAt || nowIso_();
+      b.UpdatedAt = b.SubmittedAt || nowIso_();
+      b.SubmittedAt = td === 'FINAL' ? b.UpdatedAt : '';
+      updateSheetRow_(SHEETS.BIODATA, b._rowIndex, b);
+      fixed++;
+    }
+  });
+  return fixed;
+}
+
+function autoSyncSchemaAndHeal_(forceRun) {
+  var props = PropertiesService.getScriptProperties();
+  if (!forceRun && props.getProperty('SCHEMA_VERSION') === CONFIG.SCHEMA_VERSION) {
+    return false;
+  }
+  return withScriptLock_(function () {
+    if (!forceRun && props.getProperty('SCHEMA_VERSION') === CONFIG.SCHEMA_VERSION) {
+      return false;
+    }
+    var ss = getSpreadsheet_();
+    var created = [];
+    Object.keys(HEADERS).forEach(function (name) {
+      var existed = !!ss.getSheetByName(name);
+      ensureSheet_(ss, name);
+      if (!existed) created.push(name);
+    });
+    seedDefaultSettingsIfEmpty_();
+    seedDefaultAdminIfEmpty_();
+    repairCorruptedUsersRows_();
+    repairCorruptedBiodataRows_();
+    props.setProperty('SCHEMA_VERSION', CONFIG.SCHEMA_VERSION);
+    bumpDataVersion_();
+    return created;
+  });
+}
+
 function setupSheets(token) {
   var ss = getSpreadsheet_();
   var usersSheet = ss.getSheetByName(SHEETS.USERS);
@@ -503,26 +611,14 @@ function setupSheets(token) {
     requireRole_(token, ['Admin']);
   }
 
-  return withScriptLock_(function () {
-    var created = [];
-    Object.keys(HEADERS).forEach(function (name) {
-      var existed = !!ss.getSheetByName(name);
-      ensureSheet_(ss, name);
-      if (!existed) created.push(name);
-    });
-
-    seedDefaultSettingsIfEmpty_();
-    seedDefaultAdminIfEmpty_();
-    var ver = bumpDataVersion_();
-
-    return {
-      ok: true,
-      message: 'Setup sheet selesai (non-destruktif).',
-      createdSheets: created,
-      totalSheets: Object.keys(HEADERS).length,
-      version: ver
-    };
-  });
+  var created = autoSyncSchemaAndHeal_(true) || [];
+  return {
+    ok: true,
+    message: 'Setup & sinkronisasi sheet selesai (non-destruktif).',
+    createdSheets: created,
+    totalSheets: Object.keys(HEADERS).length,
+    version: getDataVersion_()
+  };
 }
 
 function seedDefaultSettingsIfEmpty_() {
@@ -626,6 +722,7 @@ function loginUser(payload) {
     return { ok: false, error: 'Username dan password wajib diisi.' };
   }
 
+  autoSyncSchemaAndHeal_(false);
   seedDefaultAdminIfEmpty_();
   var users = readSheetRows_(SHEETS.USERS);
   var found = null;
@@ -638,7 +735,20 @@ function loginUser(payload) {
   if (!found) {
     return { ok: false, error: 'Username atau password salah.' };
   }
-  if (String(found.Status || '').toUpperCase() !== 'AKTIF') {
+  var rawStatus = String(found.Status || '').trim().toUpperCase();
+  if (rawStatus !== 'AKTIF' && rawStatus !== 'NONAKTIF') {
+    // Self-heal baris user bila kolom Status pernah tergeser atau kosong
+    repairCorruptedUsersRows_();
+    users = readSheetRows_(SHEETS.USERS);
+    for (var r = 0; r < users.length; r++) {
+      if (String(users[r].Username || '').trim().toLowerCase() === username) {
+        found = users[r];
+        break;
+      }
+    }
+    rawStatus = String(found.Status || '').trim().toUpperCase();
+  }
+  if (rawStatus !== 'AKTIF') {
     return { ok: false, error: 'Akun dinonaktifkan. Hubungi Administrator.' };
   }
   var calcHash = hashPassword_(password, found.Salt);
@@ -1641,10 +1751,14 @@ function getJournals(token, params) {
   var lockedKelas = getLockedKelas_(user);
   var rows = readSheetCached_(SHEETS.JURNAL).map(stripRowMeta_);
   if (lockedKelas) {
-    rows = rows.filter(function (r) { return r.Kelas === lockedKelas; });
+    // Guru / Wali Kelas dapat melihat jurnal kelas binaannya ATAU jurnal mata pelajaran yang diajar oleh dirinya sendiri
+    var myName = String(user.namaLengkap || '').trim().toLowerCase();
+    rows = rows.filter(function (r) {
+      return r.Kelas === lockedKelas || (myName && String(r.NamaGuru || '').trim().toLowerCase() === myName);
+    });
   }
   if (params) {
-    if (!lockedKelas && params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
+    if (params.kelas) rows = rows.filter(function (r) { return r.Kelas === params.kelas; });
     if (params.semester) rows = rows.filter(function (r) { return r.Semester === params.semester; });
     if (params.tahunAjaran) rows = rows.filter(function (r) { return r.TahunAjaran === params.tahunAjaran; });
     if (params.namaGuru) rows = rows.filter(function (r) { return r.NamaGuru === params.namaGuru; });
@@ -1664,7 +1778,8 @@ function getJournals(token, params) {
 
   return {
     ok: true,
-    kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(),
+    kelasList: getAllKelasList_(),
+    defaultKelas: lockedKelas || '',
     subjects: mapelRows,
     teachers: guruRows,
     teacherSignatures: getTeacherSignaturesMap_(),
@@ -1678,7 +1793,14 @@ function saveJournal(token, payload) {
   if (!d.Tanggal || !d.NamaGuru || !d.MataPelajaran || !d.Kelas || !d.MateriPembelajaran) {
     return { ok: false, error: 'Tanggal, Nama Guru, Mata Pelajaran, Kelas, dan Materi Pembelajaran wajib diisi.' };
   }
-  assertKelasAllowed_(user, d.Kelas);
+  var lockedKelas = getLockedKelas_(user);
+  if (lockedKelas && String(d.Kelas).trim() !== lockedKelas) {
+    var myName = String(user.namaLengkap || '').trim().toLowerCase();
+    var entryTeacher = String(d.NamaGuru || '').trim().toLowerCase();
+    if (!myName || entryTeacher !== myName) {
+      throw new Error('Akses ditolak: Untuk kelas di luar kelas binaan Anda, Nama Guru harus sesuai akun Anda.');
+    }
+  }
 
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.JURNAL);
@@ -1726,7 +1848,13 @@ function deleteJournal(token, payload) {
     var sh = ensureSheet_(getSpreadsheet_(), SHEETS.JURNAL);
     for (var i = rows.length - 1; i >= 0; i--) {
       if (rows[i].JurnalID === id) {
-        assertKelasAllowed_(user, rows[i].Kelas);
+        var lockedKelas = getLockedKelas_(user);
+        if (lockedKelas && rows[i].Kelas !== lockedKelas) {
+          var myName = String(user.namaLengkap || '').trim().toLowerCase();
+          if (!myName || String(rows[i].NamaGuru || '').trim().toLowerCase() !== myName) {
+            throw new Error('Akses ditolak untuk menghapus jurnal kelas lain.');
+          }
+        }
         trashDriveFilesFromBuktiJson_(rows[i].BuktiJson);
         sh.deleteRow(rows[i]._rowIndex);
         bumpDataVersion_();

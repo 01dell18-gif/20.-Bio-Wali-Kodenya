@@ -211,7 +211,10 @@
             (res.kelasList || []).forEach(function (k) { if (k) kelasMap[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) kelasMap[r.Kelas] = true; });
             var lockedKelas = (user.role === 'Wali Kelas' && user.waliKelas) ? user.waliKelas : '';
-            populateDropdown('fil-kelas', '-- Semua Kelas --', Object.keys(kelasMap).sort(), lockedKelas);
+            populateDropdown('fil-kelas', '-- Semua Kelas --', Object.keys(kelasMap).sort(), '');
+            if (lockedKelas && !document.getElementById('fil-kelas').value) {
+              document.getElementById('fil-kelas').value = lockedKelas;
+            }
 
             var guruMap = {};
             (res.teachers || []).forEach(function (t) { if (t.NamaGuru) guruMap[t.NamaGuru] = true; });
