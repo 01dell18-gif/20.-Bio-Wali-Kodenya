@@ -299,11 +299,17 @@
         tb.innerHTML = shown.map(function (r) {
           var bukti = [];
           try { bukti = JSON.parse(r.BuktiJson || '[]'); } catch (e) {}
+          var dateLbl = AppCore.formatDateId(r.Tanggal);
           var buktiBadges = bukti.length
             ? bukti.map(function (b, i) {
-                return '<a href="' + AppCore.escapeHtml(b.url || '#') + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold no-underline hover:bg-sky-100">File ' + (i + 1) + '</a>';
+                var lbl = 'Bukti ' + dateLbl + (bukti.length > 1 ? (' #' + (i + 1)) : '');
+                return '<a href="' + AppCore.escapeHtml(b.url || '#') + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold no-underline hover:bg-sky-100">' + AppCore.escapeHtml(lbl) + '</a>';
               }).join(' ')
             : '<span class="text-[11px] text-slate-400">-</span>';
+          var guruTtd = r.TtdDataUrl || teacherSignatures[String(r.NamaGuru || '').trim().toLowerCase()] || '';
+          var ttdMini = guruTtd
+            ? '<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-teal-200 bg-teal-50/70"><img src="' + AppCore.escapeHtml(guruTtd) + '" alt="TTD" class="h-6 max-w-[70px] object-contain"><span class="text-[10px] font-bold text-teal-800">TTD</span></div>'
+            : '<span class="text-[10px] text-slate-400">-</span>';
 
           return '<tr class="hover:bg-slate-50 align-top">' +
             '<td class="py-2.5 px-3 whitespace-nowrap font-mono-code text-xs">' + AppCore.escapeHtml(String(r.Tanggal || '').slice(0, 10)) + '</td>' +
@@ -316,13 +322,13 @@
                 'Guru: <strong>' + AppCore.escapeHtml(r.NamaGuru) + '</strong>' +
                 (r.PertemuanKe ? ' · Pertemuan: ' + AppCore.escapeHtml(r.PertemuanKe) : '') +
                 (r.ModelPembelajaran ? ' · Model: ' + AppCore.escapeHtml(r.ModelPembelajaran) : '') +
-                ' · Tdk Hadir: ' + AppCore.escapeHtml(r.MuridTidakHadir || 'Nihil') +
+                ' · Tdk Hadir: ' + AppCore.escapeHtml(r.MuridTidakHadir || 'Hadir Semua') +
                 (r.KetuntasanMateri ? ' · <span class="text-emerald-700 font-semibold">' + AppCore.escapeHtml(r.KetuntasanMateri) + '</span>' : '') +
               '</div>' +
             '</td>' +
             '<td class="py-2.5 px-3 space-y-1">' +
               '<div class="flex flex-wrap gap-1">' + buktiBadges + '</div>' +
-              (r.TtdDataUrl ? '<div class="text-[10px] font-bold text-teal-700">✓ TTD Elektronik</div>' : '') +
+              '<div>' + ttdMini + '</div>' +
             '</td>' +
             '<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">' +
               '<button type="button" data-det="' + AppCore.escapeHtml(r.JurnalID) + '" class="flat-btn flat-btn-soft p-1.5" title="Lihat Detail &amp; TTD" aria-label="Detail">' + AppCore.iconSvg('eye', 'w-4 h-4') + '</button>' +
@@ -335,9 +341,11 @@
         mob.innerHTML = shown.map(function (r) {
           var bukti = [];
           try { bukti = JSON.parse(r.BuktiJson || '[]'); } catch (e) {}
+          var dateLbl = AppCore.formatDateId(r.Tanggal);
           var buktiLinks = bukti.length
             ? bukti.map(function (b, i) {
-                return '<a href="' + AppCore.escapeHtml(b.url || '#') + '" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold no-underline">File ' + (i + 1) + '</a>';
+                var lbl = 'Bukti ' + dateLbl + (bukti.length > 1 ? (' #' + (i + 1)) : '');
+                return '<a href="' + AppCore.escapeHtml(b.url || '#') + '" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold no-underline">' + AppCore.escapeHtml(lbl) + '</a>';
               }).join(' ')
             : '';
           return '<div class="p-4 space-y-2">' +

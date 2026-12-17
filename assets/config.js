@@ -2,12 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.4',
+  APP_VERSION: 'v2.8.5',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Tautan bukti pada cetak/ekspor PDF kini memakai anotasi link penuh (doc.link) yang langsung dapat diklik tanpa terpotong baris (bebas error 404)',
-    'Penambahan kolom TTD Guru langsung di sebelah kolom Bukti pada tabel PDF Rekap Jurnal Mengajar, serta label bukti otomatis berformat "Bukti <Tanggal>" (bukan "Bukti 1")',
-    'Penyesuaian proporsi Kop Surat di seluruh dokumen PDF & Preview A4 agar presisi, proporsional, dan tidak melebar saat orientasi Landscape'
+    'Perbaikan kritis CSS .hidden di app-theme.css agar class responsif (md:block, sm:block, md:inline-flex, sm:table-cell, lg:block) tampil normal di desktop dan tidak menimpa breakpoint Tailwind',
+    'Menu Data Mata Pelajaran kini menampilkan tabel database secara langsung (konsisten dengan Data Murid & Data Guru)',
+    'Tabel Rekap Jurnal Mengajar kini tampil lengkap di desktop maupun mobile lengkap dengan tautan "Bukti <Tanggal>" & pratinjau TTD guru per baris'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

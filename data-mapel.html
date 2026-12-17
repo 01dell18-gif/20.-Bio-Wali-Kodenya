@@ -41,8 +41,8 @@
         <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
       </div>
 
-      <!-- Desktop Table -->
-      <div class="hidden md:block overflow-x-auto">
+      <!-- Tabel Data Mata Pelajaran (Konsisten dengan Data Murid & Data Guru) -->
+      <div class="overflow-x-auto">
         <table class="w-full text-left text-xs sm:text-sm border-collapse">
           <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
             <tr>
@@ -59,11 +59,6 @@
             <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data mata pelajaran...</td></tr>
           </tbody>
         </table>
-      </div>
-
-      <!-- Mobile Card List -->
-      <div id="mobile-list" class="md:hidden divide-y divide-slate-100">
-        <div class="p-6 text-center text-xs text-slate-400">Memuat data mata pelajaran...</div>
       </div>
     </section>
   </div>
@@ -193,10 +188,8 @@
         document.getElementById('lbl-count').textContent = filtered.length;
 
         var tb = document.getElementById('table-body');
-        var mob = document.getElementById('mobile-list');
         if (!filtered.length) {
           tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data mata pelajaran.</td></tr>';
-          mob.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Belum ada data mata pelajaran.</div>';
           return;
         }
 
@@ -217,32 +210,7 @@
           '</tr>';
         }).join('');
 
-        mob.innerHTML = filtered.map(function (r) {
-          var st = r.StatusAktif === 'NONAKTIF' ? '<span class="flat-badge badge-danger">NONAKTIF</span>' : '<span class="flat-badge badge-ok">AKTIF</span>';
-          var aksi = isAdmin
-            ? '<div class="flex items-center gap-1">' +
-                '<button type="button" data-edit="' + AppCore.escapeHtml(r.MapelID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
-                '<button type="button" data-del="' + AppCore.escapeHtml(r.MapelID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
-              '</div>'
-            : '';
-          return '<div class="p-4 space-y-1.5">' +
-            '<div class="flex items-start justify-between gap-2">' +
-              '<div class="min-w-0">' +
-                '<div class="font-bold text-sm text-slate-900">' + AppCore.escapeHtml(r.NamaMapel) + '</div>' +
-                '<div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">' +
-                  (r.KodeMapel ? '<span class="font-mono-code font-bold text-teal-800">' + AppCore.escapeHtml(r.KodeMapel) + '</span>·' : '') +
-                  '<span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelompok || 'Umum') + '</span>' +
-                  st +
-                '</div>' +
-              '</div>' +
-              aksi +
-            '</div>' +
-            (r.Keterangan ? '<div class="text-xs text-slate-500">' + AppCore.escapeHtml(r.Keterangan) + '</div>' : '') +
-          '</div>';
-        }).join('');
-
         bindRowActions(tb);
-        bindRowActions(mob);
       }
 
       function openModal(row) {

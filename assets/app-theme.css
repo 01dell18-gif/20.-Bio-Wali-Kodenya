@@ -32,7 +32,32 @@
 }
 
 * { box-sizing: border-box; }
-.hidden { display: none !important; }
+.hidden { display: none; }
+.flex.hidden, .grid.hidden, .inline-flex.hidden, .block.hidden, .flat-btn.hidden, .flat-badge.hidden {
+  display: none;
+}
+@media (min-width: 640px) {
+  .sm\:hidden.sm\:hidden { display: none; }
+  .sm\:block.sm\:block { display: block; }
+  .sm\:inline.sm\:inline { display: inline; }
+  .sm\:inline-flex.sm\:inline-flex { display: inline-flex; }
+  .sm\:flex.sm\:flex { display: flex; }
+  .sm\:table-cell.sm\:table-cell { display: table-cell; }
+}
+@media (min-width: 768px) {
+  .md\:hidden.md\:hidden { display: none; }
+  .md\:block.md\:block { display: block; }
+  .md\:inline.md\:inline { display: inline; }
+  .md\:inline-flex.md\:inline-flex { display: inline-flex; }
+  .md\:flex.md\:flex { display: flex; }
+  .md\:table-cell.md\:table-cell { display: table-cell; }
+}
+@media (min-width: 1024px) {
+  .lg\:hidden.lg\:hidden { display: none; }
+  .lg\:block.lg\:block { display: block; }
+  .lg\:inline-flex.lg\:inline-flex { display: inline-flex; }
+  .lg\:flex.lg\:flex { display: flex; }
+}
 
 html, body {
   margin: 0;
