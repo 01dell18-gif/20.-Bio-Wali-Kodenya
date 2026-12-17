@@ -2,15 +2,14 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.9',
+  APP_VERSION: 'v2.8.10',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Migrasi koneksi penuh ke Database Spreadsheet baru (1y40yUNGl1...), Folder Drive Upload baru (1XuHYpCX...), Web App Apps Script baru (AKfycbxNw15...), dan Repositori GitHub 20.-Bio-Wali-Kodenya.git',
-    'Isolasi otomatis kunci sesi, cache SWR, dan pengaturan per ID Database (localStorage scope) agar sesi database lama tidak terbaca di instance baru'
+    'Pengaturan koneksi kembali ke Database Spreadsheet (1DDeF2...), Folder Drive (1XV1vNg...), Apps Script (AKfycbxFYy4...), dan GitHub 20.-BioWali-dipakai.git dengan seluruh pembaruan fitur v2.8.8-v2.8.9 (ikon mata password, tabel password admin, isolasi cache per DB)'
   ],
-  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
-  SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
-  UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
+  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
+  SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
+  UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
   DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',
