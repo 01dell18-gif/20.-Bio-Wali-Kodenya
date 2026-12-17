@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.5` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.6` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -56,6 +56,9 @@
 13. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo, Kop Surat Default & TTD Kepsek, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
 14. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password + TTD Digital Guru.
 15. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
+
+### E. Utilitas Deployment (`root`)
+* `push-otomatis.cmd` — Script Windows CMD interaktif yang meminta tautan URL proyek/deployment Google Apps Script dan URL repositori GitHub, memperbarui `backend/.clasp.json` / remote Git bila diperlukan, lalu menjalankan `clasp push --force`, `clasp deploy`, serta `git commit` & `git push` otomatis.
 
 ---
 
@@ -109,3 +112,4 @@
 * **`v2.8.3`**: Penambahan tombol **Template Excel** khusus Admin pada `data-guru.html`, serta **Template Excel**, **Import Excel**, dan **Export Excel** khusus Admin pada `data-jurusan.html` (`bulkImportMajors` di `Code.gs`) dan `data-mapel.html`; perbaikan bug `Rekap Jurnal` kosong melalui invalidasi menyeluruh `ROWCACHE_*` per sheet di `bumpDataVersion_()`, kolom teks `TahunAjaran`, dan auto-fallback filter Tahun Ajaran di `rekap-jurnal.html`; serta penyempurnaan blok **TTD Kepala Sekolah & Stempel** di `pdf-engine.js` menggunakan proporsi gambar alami (`getImageProperties`), garis bawah nama tebal, dan penyembunyian NIP kosong/`-`.
 * **`v2.8.4`**: Perbaikan tautan bukti pada PDF (`drawEvidenceImagesGrid` & tabel `Rekap Jurnal Mengajar`) agar selalu aktif diklik tanpa terpotong ke URL utuh menggunakan `doc.link()`, penambahan kolom **TTD** guru tepat di sebelah kolom **Bukti** pada PDF `Rekap Jurnal Mengajar`, penggantian judul kartu lampiran dari `"Bukti 1"` menjadi `"Bukti <Tanggal>"` (`formatBuktiDateCaption`) di semua PDF bukti, serta penyesuaian proporsi **Kop Surat** di `drawKopSurat` (`getImageProperties`) & `form-murid.html` agar tidak melebar pada halaman *Landscape* maupun *Portrait*.
 * **`v2.8.5`**: Perbaikan bug kritis `.hidden { display: none !important; }` di `assets/app-theme.css` yang sebelumnya menyembunyikan kontainer responsif `hidden md:block`, `hidden sm:block`, `hidden md:inline-flex`, dan `hidden sm:table-cell` di desktop (mengembalikan tabel `rekap-jurnal.html` dan header info pengguna/semester di topbar); penyelarasan tampilan tabel `data-mapel.html` agar tampil langsung seperti `data-murid.html` dan `data-guru.html`; serta penambahan tautan berlabel `Bukti <Tanggal>` dan pratinjau mini TTD pada baris tabel `rekap-jurnal.html`.
+* **`v2.8.6`**: Penambahan peta NIP guru (`getTeacherNipsMap_()` dari `Users` & `Data_Guru` pada `getJournals`, `getAttendanceRecap`, dan `getIncidents`) serta kewajiban cetak **`NIP. <nomor>`** atau **`NIP. -`** pada TTD Kepala Sekolah dan Guru di seluruh dokumen PDF (`drawKepsekAndTeacherSignatures`); perbaikan audit database (`upsertUser` kini mempertahankan `TtdDataUrl` & `NoWA`, `bumpDataVersion_()` pada mutasi akun/profil, serta *hoisting* `openIncidentForEdit` pada `kejadian-bimbingan.html` agar fitur Edit dari Rekap Kejadian berjalan); penambahan script interaktif **`push-otomatis.cmd`** untuk deploy ke Apps Script & GitHub; serta sinkronisasi seluruh file `.md` (`Catatan.md`, `README.md`, `Teknik Pembuatan.md`).

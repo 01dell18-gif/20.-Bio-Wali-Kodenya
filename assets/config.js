@@ -2,12 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.5',
+  APP_VERSION: 'v2.8.6',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Perbaikan kritis CSS .hidden di app-theme.css agar class responsif (md:block, sm:block, md:inline-flex, sm:table-cell, lg:block) tampil normal di desktop dan tidak menimpa breakpoint Tailwind',
-    'Menu Data Mata Pelajaran kini menampilkan tabel database secara langsung (konsisten dengan Data Murid & Data Guru)',
-    'Tabel Rekap Jurnal Mengajar kini tampil lengkap di desktop maupun mobile lengkap dengan tautan "Bukti <Tanggal>" & pratinjau TTD guru per baris'
+    'Seluruh dokumen PDF Kepala Sekolah & Guru kini selalu menyertakan baris NIP (otomatis menarik NIP dari Data Guru/Users atau menampilkan "NIP. -" bila kosong)',
+    'Audit penuh Dashboard Admin & Database: perbaikan upsertUser agar tidak menghapus TtdDataUrl/NoWA saat edit akun, invalidasi cache profil/pengguna, serta perbaikan edit Kejadian via tautan ?edit=',
+    'Penambahan script push-otomatis.cmd (interaktif meminta URL Apps Script & GitHub) serta pembaruan lengkap seluruh dokumentasi Markdown (Catatan.md, README.md, Teknik Pembuatan.md)'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

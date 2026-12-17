@@ -1817,6 +1817,7 @@ function getJournals(token, params) {
     subjects: mapelRows,
     teachers: guruRows,
     teacherSignatures: getTeacherSignaturesMap_(),
+    teacherNips: getTeacherNipsMap_(),
     rows: rows
   };
 }
@@ -2096,6 +2097,21 @@ function getTeacherSignaturesMap_() {
   return map;
 }
 
+function getTeacherNipsMap_() {
+  var map = {};
+  readSheetRows_(SHEETS.USERS).forEach(function (u) {
+    var k = String(u.NamaLengkap || '').trim().toLowerCase();
+    var nip = String(u.NIP || '').trim();
+    if (k && nip && nip !== '-') map[k] = nip;
+  });
+  readSheetCached_(SHEETS.GURU).forEach(function (g) {
+    var k = String(g.NamaGuru || '').trim().toLowerCase();
+    var nip = String(g.NIP || '').trim();
+    if (k && nip && nip !== '-') map[k] = nip;
+  });
+  return map;
+}
+
 function getAttendanceRecap(token, params) {
   var user = requireAuth_(token);
   var lockedKelas = getLockedKelas_(user);
@@ -2153,7 +2169,8 @@ function getAttendanceRecap(token, params) {
     studentSummary: studentSummary,
     sessions: sessions.sort(function (a, b) { return String(b.Tanggal).localeCompare(String(a.Tanggal)); }),
     details: details,
-    teacherSignatures: getTeacherSignaturesMap_()
+    teacherSignatures: getTeacherSignaturesMap_(),
+    teacherNips: getTeacherNipsMap_()
   };
 }
 
@@ -2175,7 +2192,13 @@ function getIncidents(token, params) {
     if (params.endDate) rows = rows.filter(function (r) { return r.Tanggal <= params.endDate; });
   }
   rows.sort(function (a, b) { return String(b.Tanggal + b.CreatedAt).localeCompare(String(a.Tanggal + a.CreatedAt)); });
-  return { ok: true, kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(), rows: rows, teacherSignatures: getTeacherSignaturesMap_() };
+  return {
+    ok: true,
+    kelasList: lockedKelas ? [lockedKelas] : getAllKelasList_(),
+    rows: rows,
+    teacherSignatures: getTeacherSignaturesMap_(),
+    teacherNips: getTeacherNipsMap_()
+  };
 }
 
 function saveIncident(token, payload) {
@@ -2504,13 +2527,15 @@ function upsertUser(token, payload) {
       Role: String(d.Role).trim(),
       NIP: String(d.NIP || '').trim(),
       WaliKelas: String(d.WaliKelas || '').trim(),
-      NoWA: String(d.NoWA || '').trim(),
+      NoWA: d.NoWA !== undefined ? String(d.NoWA || '').trim() : (target ? (target.NoWA || '') : ''),
       Status: String(d.Status || 'AKTIF').trim(),
       CreatedAt: target ? target.CreatedAt : now,
-      LastLogin: target ? target.LastLogin : ''
+      LastLogin: target ? target.LastLogin : '',
+      TtdDataUrl: target ? (target.TtdDataUrl || '') : ''
     };
     if (target) updateSheetRow_(SHEETS.USERS, target._rowIndex, obj);
     else appendSheetRow_(SHEETS.USERS, obj);
+    bumpDataVersion_();
     return { ok: true };
   });
 }
@@ -2525,6 +2550,7 @@ function deleteUser(token, payload) {
     for (var i = rows.length - 1; i >= 0; i--) {
       if (rows[i].UserID === id) {
         sh.deleteRow(rows[i]._rowIndex);
+        bumpDataVersion_();
         return { ok: true };
       }
     }
@@ -2555,6 +2581,7 @@ function updateProfile(token, payload) {
           u.PasswordHash = hashPassword_(payload.newPassword, u.Salt);
         }
         updateSheetRow_(SHEETS.USERS, u._rowIndex, u);
+        bumpDataVersion_();
         try { CacheService.getScriptCache().remove('SESS_' + token); } catch (e) {}
         return {
           ok: true,

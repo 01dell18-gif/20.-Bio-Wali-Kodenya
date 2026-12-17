@@ -567,14 +567,13 @@
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
     doc.setTextColor(51, 65, 85);
-    var nipKepsek = settings && settings.NIP_KEPALA_SEKOLAH ? String(settings.NIP_KEPALA_SEKOLAH).trim() : '';
-    if (nipKepsek && nipKepsek !== '-') {
-      doc.text('NIP. ' + toPdfSafeText(nipKepsek), leftX, nameY + 4.6);
-    }
-    var nipGuru = tInfo.nip ? String(tInfo.nip).trim() : '';
-    if (nipGuru && nipGuru !== '-') {
-      doc.text('NIP. ' + toPdfSafeText(nipGuru), rightX, nameY + 4.6);
-    }
+    var nipKepsekRaw = settings && settings.NIP_KEPALA_SEKOLAH ? String(settings.NIP_KEPALA_SEKOLAH).trim() : '';
+    var nipKepsek = (nipKepsekRaw && nipKepsekRaw !== '-') ? toPdfSafeText(nipKepsekRaw) : '-';
+    doc.text('NIP. ' + nipKepsek, leftX, nameY + 4.8);
+
+    var nipGuruRaw = tInfo.nip ? String(tInfo.nip).trim() : '';
+    var nipGuru = (nipGuruRaw && nipGuruRaw !== '-') ? toPdfSafeText(nipGuruRaw) : '-';
+    doc.text('NIP. ' + nipGuru, rightX, nameY + 4.8);
     return nameY + 10;
   }
 

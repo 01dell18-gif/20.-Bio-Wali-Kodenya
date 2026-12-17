@@ -280,16 +280,19 @@
 
       function resolveTeacherInfo(session) {
         var sigMap = recapData.teacherSignatures || {};
+        var nipMap = recapData.teacherNips || {};
         var name = (session && session.WaliKelas) || '';
         if (!name && recapData.sessions && recapData.sessions.length) {
           name = recapData.sessions[0].WaliKelas || '';
         }
         if (!name) name = user.namaLengkap || 'Wali Kelas / Guru';
-        var sig = sigMap[String(name).trim().toLowerCase()] || (name === user.namaLengkap ? (user.ttdDataUrl || '') : '');
+        var key = String(name).trim().toLowerCase();
+        var sig = sigMap[key] || (name === user.namaLengkap ? (user.ttdDataUrl || '') : '');
+        var nip = nipMap[key] || (name === user.namaLengkap && user.nip ? user.nip : '');
         return {
           roleLabel: 'Wali Kelas / Guru,',
           name: name,
-          nip: (name === user.namaLengkap && user.nip) ? user.nip : '',
+          nip: nip || '-',
           ttdDataUrl: sig
         };
       }

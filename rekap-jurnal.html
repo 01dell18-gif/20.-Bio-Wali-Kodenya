@@ -174,6 +174,7 @@
       var allRows = [];
       var filteredRows = [];
       var teacherSignatures = {};
+      var teacherNips = {};
 
       function updateEffectiveness() {
         var total = filteredRows.length;
@@ -206,6 +207,11 @@
           if (res && res.ok) {
             allRows = res.rows || [];
             teacherSignatures = res.teacherSignatures || {};
+            teacherNips = res.teacherNips || {};
+            (res.teachers || []).forEach(function (t) {
+              var key = String(t.NamaGuru || '').trim().toLowerCase();
+              if (key && t.NIP && !teacherNips[key]) teacherNips[key] = String(t.NIP).trim();
+            });
 
             var kelasMap = {};
             (res.kelasList || []).forEach(function (k) { if (k) kelasMap[k] = true; });
@@ -457,11 +463,13 @@
 
         var guruName = guruFil || (filteredRows[0] && filteredRows[0].NamaGuru) || user.namaLengkap || 'Guru Pengajar';
         var entryTtd = (filteredRows.find(function (x) { return x.NamaGuru === guruName && x.TtdDataUrl; }) || {}).TtdDataUrl;
-        var profTtd = teacherSignatures[String(guruName).trim().toLowerCase()] || (guruName === user.namaLengkap ? (user.ttdDataUrl || '') : '');
+        var guruKey = String(guruName).trim().toLowerCase();
+        var profTtd = teacherSignatures[guruKey] || (guruName === user.namaLengkap ? (user.ttdDataUrl || '') : '');
+        var resolvedNip = teacherNips[guruKey] || (guruName === user.namaLengkap && user.nip ? user.nip : '');
         var tInfo = {
           roleLabel: 'Guru Mata Pelajaran / Pengajar,',
           name: guruName,
-          nip: (guruName === user.namaLengkap && user.nip) ? user.nip : '',
+          nip: resolvedNip || '-',
           ttdDataUrl: entryTtd || profTtd || '',
           signaturesMap: teacherSignatures
         };
