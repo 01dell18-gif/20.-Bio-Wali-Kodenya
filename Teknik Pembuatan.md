@@ -60,4 +60,5 @@ Di sisi `Code.gs`, `doPost(e)` membaca body JSON lewat `JSON.parse(e.postData.co
 
 - **Apps Script (`backend/`)**: Dikelola menggunakan `@google/clasp` (`backend/.clasp.json` & `backend/appsscript.json`). Setiap perubahan backend dipush via `clasp push --force` dan dibuatkan versi deployment aktif via `clasp deploy -i <DEPLOY_ID>`.
 - **GitHub Pages (`main`)**: Menggunakan file `.nojekyll` dan `index.html` huruf kecil di root repositori.
+- **Konfigurasi Terpusat (`Zero-HTML-Edit`)**: Seluruh 18 file `.html` membaca ID Spreadsheet, Folder Drive, Web App `/exec`, dan aset default dari **`assets/config.js`**. Saat berpindah ke database baru, tidak ada file `.html` yang perlu diubah—cukup sesuaikan `backend/Code.gs`, `assets/config.js`, dan `backend/.clasp.json`.
 - Gunakan **`push-otomatis.cmd`** di root proyek untuk memperbarui URL proyek Apps Script, URL Web App `/exec`, dan remote GitHub secara interaktif serta menjalankan push ke Apps Script dan GitHub dalam satu langkah.

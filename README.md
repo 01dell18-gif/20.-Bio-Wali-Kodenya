@@ -62,7 +62,11 @@ Salin masing-masing kode ID dari URL Google Anda:
 - **URL Deploy `/exec`**: Link Web App yang berakhiran `/exec` (`https://script.google.com/macros/s/`**`[ID_DEPLOY]`**`/exec`)
 - **URL GitHub Baru**: Alamat `.git` repo baru Anda (misalnya `https://github.com/username/nama-repo.git`)
 
-### 2. File Kode yang Perlu Diubah (Cukup 3 File Utama)
+### 2. File Kode yang Perlu Diubah (Hanya 3 File Konfigurasi — File `.html` Tidak Perlu Diubah!)
+
+> **Penting:** **Tidak ada satupun file `.html`** (`index.html`, `form-murid.html`, `dashboard.html`, dst.) yang perlu diubah saat mengganti database. Seluruh 18 halaman `.html` otomatis membaca konfigurasi dari `assets/config.js`.
+
+Cukup ubah 3 file berikut:
 
 1. **`backend/Code.gs`** *(Pengaturan Database di Server Apps Script)*
    Buka bagian paling atas `var CONFIG = { ... }` lalu ganti:

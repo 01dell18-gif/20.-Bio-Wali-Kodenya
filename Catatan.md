@@ -92,6 +92,7 @@
    * Jalankan validasi sintaks JS/HTML (`vm.Script` + cek link relatif + cek ID DOM).
    * Jika `backend/Code.gs` berubah: jalankan `npx.cmd --yes @google/clasp push --force` dan `npx.cmd --yes @google/clasp deploy -i AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw -d "<versi>"` (atau jalankan `push-otomatis.cmd`).
    * Selalu `git add -A && git commit && git push origin main` ke `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git`.
+9. **Migrasi Database / Apps Script / Drive Baru**: **Tidak ada file `.html`** yang perlu diedit saat mengganti database; seluruh halaman `.html` membaca pengaturan secara terpusat dari `assets/config.js`. Cukup perbarui `backend/Code.gs`, `assets/config.js`, `backend/.clasp.json`, serta dokumentasi `.md`.
 
 ---
 
