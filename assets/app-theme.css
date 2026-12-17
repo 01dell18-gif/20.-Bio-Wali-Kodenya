@@ -568,6 +568,7 @@ table thead th {
   .morph-backdrop.sheet-mobile .morph-modal {
     max-width: 100%;
     border-radius: 20px 20px 0 0;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
     transform: translateY(100%);
   }
   .morph-backdrop.sheet-mobile.open .morph-modal {
@@ -726,6 +727,59 @@ table thead th {
   box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.14);
 }
 
+/* Dropdown Menu Aksi (Excel / Ekspor agar toolbar tidak penuh) */
+.action-dd-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.action-dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 45;
+  min-width: 220px;
+  max-width: calc(100vw - 2rem);
+  background: #FFFFFF;
+  border: 1.5px solid #94A3B8;
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.98);
+  transition: opacity 0.16s var(--morph-ease), transform 0.16s var(--morph-ease);
+}
+.action-dd-menu.action-dd-left {
+  left: 0;
+  right: auto;
+}
+.action-dd-wrap.open .action-dd-menu {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.action-dd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0F172A;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s, color 0.14s;
+}
+.action-dd-item:hover {
+  background: #F0FDFA;
+  color: #0F766E;
+}
+
 /* Mobile Bottom Nav */
 .mobile-bottom-nav {
   display: none;
@@ -737,6 +791,7 @@ table thead th {
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06);
   z-index: 50;
   align-items: center;
   justify-content: space-around;
@@ -788,22 +843,54 @@ table thead th {
   }
   .app-main-wrap {
     margin-left: 0;
-    padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--bottom-nav-h) + 14px + env(safe-area-inset-bottom, 0px));
   }
   .app-content {
-    padding: 0.85rem;
+    padding: 0.75rem;
   }
   .app-topbar {
-    padding: 0 0.85rem;
+    padding: 0 0.75rem;
+    gap: 0.5rem;
   }
   .flat-input, .flat-select, .flat-textarea {
     font-size: 16px;
   }
   #pub-footer {
-    padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--bottom-nav-h) + 14px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-bottom-nav {
     display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .morph-pill-group {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .morph-pill-group::-webkit-scrollbar {
+    display: none;
+  }
+  .morph-pill-btn {
+    padding: 0.42rem 0.72rem;
+    font-size: 0.75rem;
+  }
+  table thead th, table tbody td {
+    padding: 0.55rem 0.6rem;
+    font-size: 0.75rem;
+  }
+  .action-dd-menu {
+    left: 0;
+    right: auto;
+  }
+  .mobile-nav-item {
+    font-size: 0.65rem;
+    padding: 5px 2px;
+  }
+  .mobile-nav-item .nav-pill-bg {
+    padding: 3px 10px;
   }
 }
 

@@ -12,16 +12,21 @@
   <div id="app-shell-root"></div>
 
   <div id="page-content" class="hidden space-y-4 morph-panel">
-    <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
-      <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Kode / Nama Jurusan...">
-      <div id="admin-actions" class="hidden flex flex-wrap items-center gap-2">
-        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
-        <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
-          Import Excel
-          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
-        </label>
-        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
-        <button type="button" id="btn-add-major" class="flat-btn flat-btn-primary text-xs">+ Tambah Jurusan</button>
+    <section class="flat-card p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+      <input id="inp-search" type="search" class="flat-input text-sm sm:col-span-6 lg:col-span-7" placeholder="Cari Kode / Nama Jurusan...">
+      <div id="admin-actions" class="hidden sm:col-span-6 lg:col-span-5 flex-wrap items-center justify-end gap-2">
+        <div class="action-dd-wrap">
+          <button type="button" data-dd-trigger class="flat-btn flat-btn-secondary text-xs py-2">Excel &amp; Impor &#9662;</button>
+          <div class="action-dd-menu">
+            <button type="button" id="btn-template" class="action-dd-item">Download Template Excel</button>
+            <label class="action-dd-item">
+              <span>Import Excel (.xlsx/.csv)</span>
+              <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+            </label>
+            <button type="button" id="btn-export-xlsx" class="action-dd-item">Export Data ke Excel</button>
+          </div>
+        </div>
+        <button type="button" id="btn-add-major" class="flat-btn flat-btn-primary text-xs py-2 flex-1 sm:flex-none">+ Tambah Jurusan</button>
       </div>
     </section>
 

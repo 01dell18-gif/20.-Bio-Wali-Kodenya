@@ -2,12 +2,11 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.14',
+  APP_VERSION: 'v2.8.15',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Tombol ikon Hapus Cache di header (sebelah badge Semester & Tahun) yang membersihkan cache server/browser lalu otomatis memuat ulang halaman dengan data terbaru',
-    'Menu Hapus Data Database (Kecuali Data Admin & Pengaturan Sistem) lengkap dengan pilihan dataset dan popup peringatan konfirmasi di Pengaturan Sistem',
-    'Pembaruan default TTD Kepala Sekolah ke file Drive 1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc- dan default Nama Sekolah ke SMK Negeri FYJ Channel'
+    'Penataan ulang toolbar Filter, Import/Export Excel, dan Ekspor PDF di seluruh halaman Database & Rekap agar lapang dan tidak penuh (menggunakan Dropdown Menu Excel & pemisahan baris filter vs aksi)',
+    'Penyempurnaan mode Mobile: header judul responsif anti-terpotong, tab morph scrollable, padding tabel & bottom-sheet aman, tombol grid 2 kolom di dashboard/rekap, dan jarak aman footer di atas bottom navigation bar'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',

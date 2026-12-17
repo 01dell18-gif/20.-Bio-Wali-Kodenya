@@ -23,7 +23,7 @@
         </div>
         <a href="jurnal-mengajar.html" class="flat-btn flat-btn-soft text-xs no-underline">+ Input Jurnal Baru</a>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div>
           <label class="flat-label text-xs" for="fil-semester">Semester</label>
           <select id="fil-semester" class="flat-select text-sm">
@@ -48,7 +48,7 @@
             <option value="">-- Semua Guru --</option>
           </select>
         </div>
-        <div>
+        <div class="col-span-2 lg:col-span-1">
           <label class="flat-label text-xs" for="fil-mapel">Mata Pelajaran</label>
           <select id="fil-mapel" class="flat-select text-sm">
             <option value="">-- Semua Mapel --</option>
@@ -62,12 +62,15 @@
           <label class="flat-label text-xs" for="fil-end">Sampai Tanggal</label>
           <input id="fil-end" type="date" class="flat-input text-sm">
         </div>
+        <div class="col-span-2 lg:col-span-1">
+          <label class="flat-label text-xs" for="inp-search">Kata Kunci</label>
+          <input id="inp-search" type="search" class="flat-input text-sm" placeholder="Materi / model / ketuntasan...">
+        </div>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <input id="inp-search" type="search" class="flat-input w-full sm:max-w-xs text-sm" placeholder="Cari materi / model / ketuntasan...">
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <button type="button" id="btn-reset-filter" class="flat-btn flat-btn-secondary text-xs">Reset</button>
-          <button type="button" id="btn-apply" class="flat-btn flat-btn-primary text-xs flex-1 sm:flex-none">Terapkan Filter Jurnal</button>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <button type="button" id="btn-reset-filter" class="flat-btn flat-btn-secondary text-xs py-2 px-4">Reset</button>
+          <button type="button" id="btn-apply" class="flat-btn flat-btn-primary text-xs py-2 px-4">Terapkan Filter</button>
         </div>
       </div>
     </section>
@@ -78,8 +81,8 @@
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
         <h3 class="text-sm font-bold text-slate-800">Efektivitas KBM &amp; Kehadiran Guru</h3>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2 sm:col-span-1">
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1" for="inp-target">Target Pertemuan Efektif</label>
           <input id="inp-target" type="number" min="1" value="16" class="flat-input font-bold text-base">
         </div>
@@ -107,9 +110,9 @@
           </select>
           <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline ml-1">Muat Ulang</button>
         </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-danger text-xs flex-1 sm:flex-none">Cetak / Ekspor PDF</button>
-          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">XLS</button>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-danger text-xs py-2 px-3">Cetak / PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs py-2 px-3">Export Excel</button>
         </div>
       </div>
 

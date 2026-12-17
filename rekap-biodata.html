@@ -16,7 +16,7 @@
   <div id="page-content" class="hidden space-y-4 morph-panel">
     <!-- Filter & Export -->
     <section class="flat-card p-4 space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <input id="inp-search" type="search" class="flat-input text-sm" placeholder="Cari Nama / NISN / NIK...">
         <select id="fil-kelas" class="flat-select text-sm">
           <option value="">Semua Kelas</option>
@@ -32,10 +32,15 @@
           <option value="YA">Penerima KIP/KKS/PKH (YA)</option>
           <option value="TIDAK">Non-Bansos (TIDAK)</option>
         </select>
-        <div class="flex flex-wrap gap-1.5 justify-end">
-          <button type="button" id="btn-copy-form-link" class="flat-btn flat-btn-soft p-2" title="Salin Link Form Murid untuk WA" aria-label="Salin Link Form"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs px-3" title="Export Rekap PDF">PDF</button>
-          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs px-3" title="Export Excel">XLS</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-copy-form-link" class="flat-btn flat-btn-soft text-xs py-2 w-full sm:w-auto" title="Salin Link Form Murid untuk WA" aria-label="Salin Link Form">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Salin Link Form Murid</span>
+        </button>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs py-2 px-4" title="Export Rekap PDF">Export PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs py-2 px-4" title="Export Excel">Export Excel</button>
         </div>
       </div>
     </section>

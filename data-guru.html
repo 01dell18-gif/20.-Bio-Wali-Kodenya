@@ -12,16 +12,21 @@
   <div id="app-shell-root"></div>
 
   <div id="page-content" class="hidden space-y-4 morph-panel">
-    <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
-      <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Nama Guru / NIP / Wali Kelas...">
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs hidden">Template Excel</button>
-        <label id="wrap-import" class="flat-btn flat-btn-soft text-xs cursor-pointer hidden">
-          Import Excel
-          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
-        </label>
-        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs hidden">Export Excel</button>
-        <button type="button" id="btn-add-teacher" class="flat-btn flat-btn-primary text-xs hidden">+ Tambah Guru</button>
+    <section class="flat-card p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+      <input id="inp-search" type="search" class="flat-input text-sm sm:col-span-6 lg:col-span-7" placeholder="Cari Nama Guru / NIP / Wali Kelas...">
+      <div class="sm:col-span-6 lg:col-span-5 flex flex-wrap items-center justify-end gap-2">
+        <div id="wrap-excel-dd" class="action-dd-wrap hidden">
+          <button type="button" data-dd-trigger class="flat-btn flat-btn-secondary text-xs py-2">Excel &amp; Impor &#9662;</button>
+          <div class="action-dd-menu">
+            <button type="button" id="btn-template" class="action-dd-item hidden">Download Template Excel</button>
+            <label id="wrap-import" class="action-dd-item hidden">
+              <span>Import Excel (.xlsx/.csv)</span>
+              <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+            </label>
+            <button type="button" id="btn-export-xlsx" class="action-dd-item hidden">Export Data ke Excel</button>
+          </div>
+        </div>
+        <button type="button" id="btn-add-teacher" class="flat-btn flat-btn-primary text-xs py-2 hidden flex-1 sm:flex-none">+ Tambah Guru</button>
       </div>
     </section>
 
@@ -114,6 +119,7 @@
 
       var isAdmin = user.role === 'Admin';
       if (isAdmin) {
+        document.getElementById('wrap-excel-dd').classList.remove('hidden');
         document.getElementById('btn-template').classList.remove('hidden');
         document.getElementById('btn-export-xlsx').classList.remove('hidden');
         document.getElementById('btn-add-teacher').classList.remove('hidden');

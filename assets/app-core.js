@@ -698,16 +698,16 @@
 
     var topbarHtml = '' +
       '<header class="app-topbar">' +
-        '<div class="flex items-center gap-3">' +
-          '<button type="button" id="btn-sidebar-toggle" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Buka Menu">' +
+        '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
+          '<button type="button" id="btn-sidebar-toggle" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 shrink-0" aria-label="Buka Menu">' +
             iconSvg('menu', 'w-5 h-5') +
           '</button>' +
-          '<div>' +
-            '<h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">' + escapeHtml(opts.title || 'Dashboard') + '</h1>' +
-            (opts.subtitle ? '<p class="text-xs text-slate-500 hidden sm:block">' + escapeHtml(opts.subtitle) + '</p>' : '') +
+          '<div class="min-w-0 flex-1">' +
+            '<h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">' + escapeHtml(opts.title || 'Dashboard') + '</h1>' +
+            (opts.subtitle ? '<p class="text-xs text-slate-500 hidden sm:block truncate">' + escapeHtml(opts.subtitle) + '</p>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="flex items-center gap-2">' +
+        '<div class="flex items-center gap-2 shrink-0">' +
           '<span class="hidden sm:inline-flex flat-badge badge-neutral">' + escapeHtml(settings.SEMESTER_AKTIF || 'Genap') + ' · ' + escapeHtml(settings.TAHUN_AJARAN_AKTIF || '2025/2026') + '</span>' +
           '<button type="button" id="btn-header-clear-cache" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 transition cursor-pointer shrink-0" title="Hapus Cache Web &amp; Muat Ulang" aria-label="Hapus Cache Web &amp; Muat Ulang">' +
             iconSvg('refresh', 'w-4 h-4') +
@@ -751,6 +751,7 @@
         pageContent.classList.remove('hidden');
       }
       bindVersionModal();
+      initActionDropdowns();
       var btnHeaderCache = document.getElementById('btn-header-clear-cache');
       if (btnHeaderCache) {
         btnHeaderCache.addEventListener('click', function () {
@@ -1119,6 +1120,7 @@
       el.className = 'mt-auto w-full';
       el.innerHTML = buildFooterHtml();
       bindVersionModal();
+      initActionDropdowns();
       var btnHeaderCache = document.getElementById('btn-header-clear-cache');
       if (btnHeaderCache) {
         btnHeaderCache.addEventListener('click', function () {
@@ -1250,6 +1252,49 @@
     };
   }
 
+  function initActionDropdowns(scopeEl) {
+    var root = scopeEl || document;
+    var wraps = Array.prototype.slice.call(root.querySelectorAll('.action-dd-wrap'));
+    wraps.forEach(function (w) {
+      if (w.dataset.ddBound) return;
+      w.dataset.ddBound = '1';
+      var trg = w.querySelector('[data-dd-trigger]');
+      if (!trg) return;
+      trg.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var willOpen = !w.classList.contains('open');
+        document.querySelectorAll('.action-dd-wrap.open').forEach(function (other) { other.classList.remove('open'); });
+        if (willOpen) w.classList.add('open');
+      });
+      var menu = w.querySelector('.action-dd-menu');
+      if (menu) {
+        menu.querySelectorAll('button, a').forEach(function (item) {
+          item.addEventListener('click', function () {
+            w.classList.remove('open');
+          });
+        });
+        menu.querySelectorAll('input[type="file"]').forEach(function (inp) {
+          inp.addEventListener('change', function () {
+            w.classList.remove('open');
+          });
+        });
+      }
+    });
+    if (!global.__sipActionDdGlobalBound) {
+      global.__sipActionDdGlobalBound = true;
+      document.addEventListener('click', function (e) {
+        if (!e.target || !e.target.closest('.action-dd-wrap')) {
+          document.querySelectorAll('.action-dd-wrap.open').forEach(function (w) { w.classList.remove('open'); });
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.action-dd-wrap.open').forEach(function (w) { w.classList.remove('open'); });
+        }
+      });
+    }
+  }
+
   function exportToExcel(filename, sheetName, rows) {
     if (typeof XLSX === 'undefined') {
       showToast('Library Excel belum termuat.', 'error');
@@ -1294,6 +1339,7 @@
     renderAdminShell: renderAdminShell,
     mountPublicFooter: mountPublicFooter,
     createComboBox: createComboBox,
+    initActionDropdowns: initActionDropdowns,
     compressImageFile: compressImageFile,
     createEvidenceManager: createEvidenceManager,
     initMorphPills: initMorphPills,

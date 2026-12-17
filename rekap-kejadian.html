@@ -15,8 +15,8 @@
 
   <div id="page-content" class="hidden space-y-4 morph-panel">
     <section class="flat-card p-4 space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
-        <input id="inp-search" type="search" class="flat-input text-sm" placeholder="Cari Murid / Uraian...">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <input id="inp-search" type="search" class="flat-input text-sm col-span-2 lg:col-span-1" placeholder="Cari Murid / Uraian...">
         <select id="fil-kelas" class="flat-select text-sm">
           <option value="">Semua Kelas</option>
         </select>
@@ -26,7 +26,7 @@
           <option value="Tempat PKL / DUDI">Tempat PKL / DUDI</option>
           <option value="Luar Sekolah">Luar Sekolah</option>
         </select>
-        <select id="fil-penanganan" class="flat-select text-sm">
+        <select id="fil-penanganan" class="flat-select text-sm col-span-2 lg:col-span-1">
           <option value="">Semua Penanganan</option>
           <option value="Belum">Belum Ditangani</option>
           <option value="Berlanjut">Berlanjut</option>
@@ -34,9 +34,12 @@
         </select>
         <input id="fil-start" type="date" class="flat-input text-sm" title="Dari Tanggal">
         <input id="fil-end" type="date" class="flat-input text-sm" title="Sampai Tanggal">
-        <div class="flex gap-2">
-          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs flex-1">Export PDF</button>
-          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">XLS</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <span class="text-xs text-slate-500">Pilih filter untuk menyaring rekap atau ekspor laporan.</span>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <button type="button" id="btn-export-pdf" class="flat-btn flat-btn-primary text-xs py-2 px-4">Export PDF</button>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs py-2 px-4">Export Excel</button>
         </div>
       </div>
     </section>

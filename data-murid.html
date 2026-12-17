@@ -12,27 +12,34 @@
   <div id="app-shell-root"></div>
 
   <div id="page-content" class="hidden space-y-4 morph-panel">
-    <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-        <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Nama / NISN / NIS...">
-        <select id="fil-kelas" class="flat-select max-w-[170px] text-sm">
+    <section class="flat-card p-4 space-y-3">
+      <div class="grid grid-cols-2 lg:grid-cols-12 gap-2.5">
+        <input id="inp-search" type="search" class="flat-input text-sm col-span-2 lg:col-span-6" placeholder="Cari Nama / NISN / NIS...">
+        <select id="fil-kelas" class="flat-select text-sm lg:col-span-3">
           <option value="">Semua Kelas</option>
         </select>
-        <select id="fil-status" class="flat-select max-w-[155px] text-sm">
+        <select id="fil-status" class="flat-select text-sm lg:col-span-3">
           <option value="">Semua Status</option>
           <option value="AKTIF">AKTIF</option>
           <option value="NONAKTIF">NONAKTIF</option>
         </select>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="btn-status-popup" class="flat-btn flat-btn-info text-xs">Kelola Status Aktif/Nonaktif</button>
-        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
-        <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
-          Import Excel
-          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
-        </label>
-        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
-        <button type="button" id="btn-add-student" class="flat-btn flat-btn-primary text-xs">+ Tambah Murid</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-status-popup" class="flat-btn flat-btn-info text-xs py-2">Kelola Status</button>
+          <div class="action-dd-wrap">
+            <button type="button" data-dd-trigger class="flat-btn flat-btn-secondary text-xs py-2">Excel &amp; Impor &#9662;</button>
+            <div class="action-dd-menu action-dd-left">
+              <button type="button" id="btn-template" class="action-dd-item">Download Template Excel</button>
+              <label class="action-dd-item">
+                <span>Import Excel (.xlsx/.csv)</span>
+                <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+              </label>
+              <button type="button" id="btn-export-xlsx" class="action-dd-item">Export Data ke Excel</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" id="btn-add-student" class="flat-btn flat-btn-primary text-xs py-2 w-full sm:w-auto">+ Tambah Murid</button>
       </div>
     </section>
 
