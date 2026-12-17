@@ -1,6 +1,6 @@
 # BioWali — Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan
 
-Aplikasi web **Dual-Host Multi-Page** (`v2.8.6`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
+Aplikasi web **Dual-Host Multi-Page** (`v2.8.7`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
 
 ---
 
@@ -16,7 +16,7 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.8.6`) untuk manajemen keseharian seko
 - `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit auto-pad, `NIS`, `Nama`, `JenisKelamin`, `Kelas`), Template/Import/Export Excel
 - `data-guru.html` — Grup **Database**: CRUD Data Guru (`NamaGuru`, `NIP`, `WaliKelas` ComboBox, `Jabatan`, `NoWA`), auto-filter role, Template/Import/Export Excel
 - `data-jurusan.html` — Grup **Database**: CRUD Data Jurusan / Kompetensi Keahlian, Template/Import/Export Excel
-- `data-mapel.html` — Grup **Database**: CRUD Data Mata Pelajaran, Template/Import Excel, Impor Teks & Export Excel
+- `data-mapel.html` — Grup **Database**: Data Mata Pelajaran (semua role bisa `+ Tambah Mapel`, kolom Aksi tetap Pelihat/Read-only untuk non-Admin; Edit/Hapus/Impor/Ekspor khusus Admin)
 - `absensi-harian.html` — Grup **Input Wali**: Absensi Harian (default Hadir + pil cepat `H/S/I/A`, kunci Wali Kelas & kelas sesuai role, ComboBox Konteks Kegiatan, bukti foto toggle Tautan URL Drive / Upload >1 + hapus langsung di Drive)
 - `jurnal-mengajar.html` — Grup **Input Wali**: Jurnal Mengajar Guru (sinkron Tahun Ajaran & Semester sistem, Jam Ke ketik bebas, Pertemuan Ke otomatis, sinkronisasi Murid Tidak Hadir dari Absensi, bukti kegiatan Drive & TTD Elektronik kanvas/profil/upload)
 - `kejadian-bimbingan.html` — Grup **Input Wali**: Pencatatan Kejadian/Bimbingan (1 atau multi murid, ComboBox Lokasi/Kategori, Penanganan `Belum`/`Berlanjut`/`Sudah`, bukti foto toggle URL Drive / Upload >1 + hapus langsung di Drive)

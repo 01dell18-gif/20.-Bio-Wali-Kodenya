@@ -23,14 +23,16 @@
           <option value="Muatan Lokal">Muatan Lokal / BK</option>
         </select>
       </div>
-      <div id="admin-actions" class="hidden flex flex-wrap items-center gap-2 w-full sm:w-auto">
-        <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
-        <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
-          Import Excel
-          <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
-        </label>
-        <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
-        <button type="button" id="btn-bulk-mapel" class="flat-btn flat-btn-secondary text-xs">Impor Teks</button>
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div id="admin-actions" class="hidden flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
+          <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
+            Import Excel
+            <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+          </label>
+          <button type="button" id="btn-export-xlsx" class="flat-btn flat-btn-secondary text-xs">Export Excel</button>
+          <button type="button" id="btn-bulk-mapel" class="flat-btn flat-btn-secondary text-xs">Impor Teks</button>
+        </div>
         <button type="button" id="btn-add-mapel" class="flat-btn flat-btn-primary text-xs flex-1 sm:flex-none">+ Tambah Mapel</button>
       </div>
     </section>
@@ -130,7 +132,7 @@
   <script src="assets/app-core.js"></script>
   <script>
     (async function () {
-      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK']);
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
       if (!user) return;
       AppCore.renderAdminShell({
         user: user,
@@ -198,7 +200,7 @@
           var aksi = isAdmin
             ? '<button type="button" data-edit="' + AppCore.escapeHtml(r.MapelID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Mapel" aria-label="Edit Mapel">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
               '<button type="button" data-del="' + AppCore.escapeHtml(r.MapelID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Mapel" aria-label="Hapus Mapel">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>'
-            : '<span class="text-xs text-slate-400">Read-only</span>';
+            : '<span class="flat-badge badge-neutral text-[11px]" title="Mode Pelihat (Edit &amp; Hapus khusus Admin)">Pelihat</span>';
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-4 text-slate-500">' + (i + 1) + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code font-bold text-teal-800">' + AppCore.escapeHtml(r.KodeMapel || '-') + '</td>' +
@@ -214,11 +216,14 @@
       }
 
       function openModal(row) {
+        if (row && !isAdmin) return;
         document.getElementById('modal-title').textContent = row ? 'Edit Mata Pelajaran' : 'Tambah Mata Pelajaran';
         document.getElementById('m-MapelID').value = row ? row.MapelID : '';
         document.getElementById('m-Kode').value = row ? (row.KodeMapel || '') : '';
         document.getElementById('m-Kelompok').value = row ? (row.Kelompok || 'Umum') : 'Umum';
-        document.getElementById('m-Status').value = row ? (row.StatusAktif || 'AKTIF') : 'AKTIF';
+        var stEl = document.getElementById('m-Status');
+        stEl.value = row ? (row.StatusAktif || 'AKTIF') : 'AKTIF';
+        stEl.disabled = !isAdmin;
         document.getElementById('m-Nama').value = row ? (row.NamaMapel || '') : '';
         document.getElementById('m-Ket').value = row ? (row.Keterangan || '') : '';
         document.getElementById('modal-mapel').classList.add('open');

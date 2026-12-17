@@ -2,12 +2,11 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.6',
+  APP_VERSION: 'v2.8.7',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Seluruh dokumen PDF Kepala Sekolah & Guru kini selalu menyertakan baris NIP (otomatis menarik NIP dari Data Guru/Users atau menampilkan "NIP. -" bila kosong)',
-    'Audit penuh Dashboard Admin & Database: perbaikan upsertUser agar tidak menghapus TtdDataUrl/NoWA saat edit akun, invalidasi cache profil/pengguna, serta perbaikan edit Kejadian via tautan ?edit=',
-    'Penambahan script push-otomatis.cmd (interaktif meminta URL Apps Script & GitHub) serta pembaruan lengkap seluruh dokumentasi Markdown (Catatan.md, README.md, Teknik Pembuatan.md)'
+    'Menu Data Mata Pelajaran kini mengizinkan semua role yang login (Admin, Wali Kelas, Guru BK, Instruktur PKL) untuk menambah Mapel baru (+ Tambah Mapel)',
+    'Kolom Aksi Data Mata Pelajaran tetap bersifat Pelihat (Read-only) bagi non-Admin, sedangkan Edit, Hapus & Impor/Ekspor Excel khusus Admin'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
@@ -29,7 +28,7 @@ window.APP_CONFIG = {
         { label: 'Data Murid', href: 'data-murid.html', icon: 'students', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
         { label: 'Data Guru', href: 'data-guru.html', icon: 'teachers', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
         { label: 'Data Jurusan', href: 'data-jurusan.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
-        { label: 'Data Mata Pelajaran', href: 'data-mapel.html', icon: 'book', roles: ['Admin', 'Wali Kelas', 'Guru BK'] }
+        { label: 'Data Mata Pelajaran', href: 'data-mapel.html', icon: 'book', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] }
       ]
     },
     {

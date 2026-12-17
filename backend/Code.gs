@@ -1699,24 +1699,36 @@ function getSubjects(token) {
 }
 
 function upsertSubject(token, payload) {
-  requireRole_(token, ['Admin']);
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
   var d = payload.subject || payload;
-  if (!d.NamaMapel) return { ok: false, error: 'Nama Mata Pelajaran wajib diisi.' };
+  var namaMapel = String(d.NamaMapel || '').trim();
+  if (!namaMapel) return { ok: false, error: 'Nama Mata Pelajaran wajib diisi.' };
+  var mapelId = String(d.MapelID || '').trim();
+  if (user.role !== 'Admin' && mapelId) {
+    return { ok: false, error: 'FORBIDDEN: Hanya Admin yang dapat mengubah data mata pelajaran.' };
+  }
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.MAPEL);
     var target = null;
-    if (d.MapelID) {
+    if (mapelId) {
       for (var i = 0; i < rows.length; i++) {
-        if (rows[i].MapelID === d.MapelID) { target = rows[i]; break; }
+        if (rows[i].MapelID === mapelId) { target = rows[i]; break; }
+      }
+    } else {
+      var lowNama = namaMapel.toLowerCase();
+      for (var j = 0; j < rows.length; j++) {
+        if (String(rows[j].NamaMapel || '').trim().toLowerCase() === lowNama) {
+          return { ok: false, error: 'Mata pelajaran "' + namaMapel + '" sudah terdaftar di database.' };
+        }
       }
     }
     var obj = {
       MapelID: target ? target.MapelID : ('MPL-' + generateRandomCode_(6)),
       KodeMapel: String(d.KodeMapel || '').trim().toUpperCase(),
-      NamaMapel: String(d.NamaMapel || '').trim(),
+      NamaMapel: namaMapel,
       Kelompok: String(d.Kelompok || 'Umum').trim(),
       Keterangan: String(d.Keterangan || '').trim(),
-      StatusAktif: String(d.StatusAktif || 'AKTIF').trim(),
+      StatusAktif: user.role === 'Admin' ? String(d.StatusAktif || 'AKTIF').trim() : 'AKTIF',
       UpdatedAt: nowIso_()
     };
     if (target) updateSheetRow_(SHEETS.MAPEL, target._rowIndex, obj);
