@@ -194,17 +194,29 @@
         items: []
       });
 
-      async function loadStudents() {
+      async function loadStudents(forceRefresh) {
         try {
-          await AppCore.swrFetch('students_list', function () {
-            return AppCore.apiCall('getStudents', {});
-          }, function (res) {
+          var fetchLive = function () {
+            return AppCore.apiCall('getStudents', forceRefresh ? { bypassCache: '1' } : {}, forceRefresh ? { bypassCache: true } : {});
+          };
+          if (forceRefresh) {
+            AppCore.invalidateApiCache();
+            var res = await fetchLive();
             if (res && res.ok) {
+              AppCore.writeSwr('students_list', res);
               allRows = res.rows || [];
               populateKelasFilter(res.kelasList);
               renderTable();
             }
-          });
+          } else {
+            await AppCore.swrFetch('students_list', fetchLive, function (res) {
+              if (res && res.ok) {
+                allRows = res.rows || [];
+                populateKelasFilter(res.kelasList);
+                renderTable();
+              }
+            });
+          }
         } catch (err) {
           AppCore.showToast(err.message, 'error');
         }
@@ -346,7 +358,7 @@
             var res = await AppCore.apiCall('deleteStudent', { muridId: id });
             if (res && res.ok) {
               AppCore.showToast('Murid dihapus.', 'success');
-              loadStudents();
+              loadStudents(true);
             } else AppCore.showToast((res && res.error) || 'Gagal hapus', 'error');
           });
         });
@@ -504,8 +516,7 @@
         });
       });
       document.getElementById('btn-refresh').addEventListener('click', function () {
-        AppCore.invalidateApiCache();
-        loadStudents();
+        loadStudents(true);
       });
 
       document.getElementById('f-NISN').addEventListener('blur', function () {
@@ -531,7 +542,7 @@
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
           AppCore.showToast('Data murid disimpan.', 'success');
           closeModal();
-          loadStudents();
+          loadStudents(true);
         } catch (err) {
           AppCore.showToast(err.message, 'error');
         } finally {
@@ -573,7 +584,7 @@
             var res = await AppCore.apiCall('bulkImportStudents', { students: mapped });
             if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import.');
             AppCore.showToast('Import selesai: ' + res.inserted + ' baru, ' + res.updated + ' diperbarui.', 'success');
-            loadStudents();
+            loadStudents(true);
           } catch (err) {
             AppCore.showToast(err.message, 'error');
           }

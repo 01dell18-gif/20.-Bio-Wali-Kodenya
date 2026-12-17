@@ -6,7 +6,7 @@
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.8.12',
+  SCHEMA_VERSION: '2.8.13',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
   UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
@@ -307,9 +307,9 @@ function bumpDataVersion_(keysToClear) {
 function readSheetCached_(sheetName) {
   var key = 'ROWCACHE_' + sheetName;
   var cached = cacheGetJson_(key);
-  if (cached && Array.isArray(cached)) return cached;
+  if (cached && Array.isArray(cached) && cached.length > 0) return cached;
   var rows = readSheetRows_(sheetName);
-  cachePutJson_(key, rows, CONFIG.CACHE_TTL_SEC);
+  if (rows.length > 0) cachePutJson_(key, rows, CONFIG.CACHE_TTL_SEC);
   return rows;
 }
 
@@ -579,6 +579,140 @@ function repairCorruptedBiodataRows_() {
   return fixed;
 }
 
+function normalizeStudentHeaderAlias_(rawHeader) {
+  var h = String(rawHeader || '').trim();
+  if (!h) return '';
+  var low = h.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (low === 'muridid' || low === 'idmurid' || low === 'idsiswa' || low === 'id') return 'MuridID';
+  if (low === 'nisn' || low === 'nonisn') return 'NISN';
+  if (low === 'nis' || low === 'nonis' || low === 'noinduk') return 'NIS';
+  if (low === 'nama' || low === 'namamurid' || low === 'namalengkap' || low === 'namasiswa') return 'Nama';
+  if (low === 'jeniskelamin' || low === 'jk' || low === 'kelamin' || low === 'gender' || low === 'lp') return 'JenisKelamin';
+  if (low === 'kelas' || low === 'rombel' || low === 'kelasrombel') return 'Kelas';
+  if (low === 'statusaktif' || low === 'status') return 'StatusAktif';
+  if (low === 'updatedat') return 'UpdatedAt';
+  return h;
+}
+
+function ensureStudentsSheetAndHeal_(forceScan) {
+  var ss = getSpreadsheet_();
+  var sh = ss.getSheetByName(SHEETS.MURID);
+  var hasRows = sh && sh.getLastRow() > 1 && sh.getLastColumn() > 0;
+
+  if (!hasRows) {
+    var candidateSheets = ss.getSheets();
+    for (var si = 0; si < candidateSheets.length; si++) {
+      var cand = candidateSheets[si];
+      var cName = cand.getName();
+      if (cName === SHEETS.MURID) continue;
+      if (Object.keys(HEADERS).some(function (k) { return k === cName; })) continue;
+      var cLastR = cand.getLastRow();
+      var cLastC = cand.getLastColumn();
+      if (cLastR < 2 || cLastC < 2) continue;
+      var preview = cand.getRange(1, 1, Math.min(3, cLastR), cLastC).getValues();
+      var headerRowIdx = -1;
+      for (var hr = 0; hr < preview.length; hr++) {
+        var mapped = preview[hr].map(normalizeStudentHeaderAlias_);
+        if (mapped.indexOf('Nama') !== -1 && (mapped.indexOf('Kelas') !== -1 || mapped.indexOf('NISN') !== -1 || mapped.indexOf('NIS') !== -1)) {
+          headerRowIdx = hr;
+          break;
+        }
+      }
+      if (headerRowIdx !== -1) {
+        var rawAll = cand.getRange(1, 1, cLastR, cLastC).getValues();
+        var colHdrs = rawAll[headerRowIdx].map(normalizeStudentHeaderAlias_);
+        sh = ensureSheet_(ss, SHEETS.MURID);
+        var now = nowIso_();
+        var toWrite = [];
+        for (var r = headerRowIdx + 1; r < rawAll.length; r++) {
+          var rec = {};
+          for (var c = 0; c < colHdrs.length; c++) {
+            if (colHdrs[c]) rec[colHdrs[c]] = unsanitizeCell_(rawAll[r][c]);
+          }
+          var nama = String(rec.Nama || '').trim();
+          var kelas = String(rec.Kelas || '').trim();
+          if (!nama) continue;
+          toWrite.push(buildRowArray_(SHEETS.MURID, {
+            MuridID: rec.MuridID || ('MRD-' + generateRandomCode_(6)),
+            NISN: padNisn10_(rec.NISN),
+            NIS: String(rec.NIS || '').trim(),
+            Nama: nama,
+            JenisKelamin: normalizeGender_(rec.JenisKelamin || 'Laki-laki'),
+            Kelas: kelas,
+            StatusAktif: String(rec.StatusAktif || 'AKTIF').trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF',
+            UpdatedAt: now
+          }));
+        }
+        if (toWrite.length) {
+          sh.getRange(sh.getLastRow() + 1, 1, toWrite.length, toWrite[0].length).setValues(toWrite);
+          bumpDataVersion_();
+          return toWrite.length;
+        }
+      }
+    }
+    sh = ensureSheet_(ss, SHEETS.MURID);
+    return 0;
+  }
+
+  // Sheet Data_Murid sudah ada datanya: normalkan header alias & lengkapi MuridID/StatusAktif yang kosong
+  var lastR = sh.getLastRow();
+  var lastC = sh.getLastColumn();
+  var allVals = sh.getRange(1, 1, lastR, lastC).getValues();
+  var rawHdr = allVals[0];
+  var normHdr = rawHdr.map(normalizeStudentHeaderAlias_);
+  var changedHdr = false;
+  for (var hc = 0; hc < rawHdr.length; hc++) {
+    if (String(rawHdr[hc] || '').trim() !== normHdr[hc] && normHdr[hc]) changedHdr = true;
+  }
+  if (changedHdr) {
+    sh.getRange(1, 1, 1, normHdr.length).setValues([normHdr]).setFontWeight('bold');
+    SHEET_HDR_CACHE_[SHEETS.MURID] = normHdr;
+  }
+  sh = ensureSheet_(ss, SHEETS.MURID);
+  normHdr = getSheetActualHeaders_(SHEETS.MURID);
+  var idxId = normHdr.indexOf('MuridID');
+  var idxStatus = normHdr.indexOf('StatusAktif');
+  var idxNisn = normHdr.indexOf('NISN');
+  var idxJk = normHdr.indexOf('JenisKelamin');
+  var idxNama = normHdr.indexOf('Nama');
+  var rowChanged = false;
+  var fullRange = sh.getRange(1, 1, lastR, normHdr.length);
+  var grid = fullRange.getValues();
+  for (var ri = 1; ri < grid.length; ri++) {
+    var namaCell = idxNama !== -1 ? String(unsanitizeCell_(grid[ri][idxNama]) || '').trim() : '';
+    if (!namaCell) continue;
+    if (idxId !== -1 && !String(unsanitizeCell_(grid[ri][idxId]) || '').trim()) {
+      grid[ri][idxId] = sanitizeCellForSheet_('MRD-' + generateRandomCode_(6), false);
+      rowChanged = true;
+    }
+    if (idxStatus !== -1 && !String(unsanitizeCell_(grid[ri][idxStatus]) || '').trim()) {
+      grid[ri][idxStatus] = 'AKTIF';
+      rowChanged = true;
+    }
+    if (idxNisn !== -1) {
+      var curNisn = String(unsanitizeCell_(grid[ri][idxNisn]) || '').trim();
+      var padN = padNisn10_(curNisn);
+      if (curNisn && padN !== curNisn) {
+        grid[ri][idxNisn] = sanitizeCellForSheet_(padN, true);
+        rowChanged = true;
+      }
+    }
+    if (idxJk !== -1) {
+      var curJk = String(unsanitizeCell_(grid[ri][idxJk]) || '').trim();
+      var normJk = normalizeGender_(curJk);
+      if (curJk && normJk !== curJk) {
+        grid[ri][idxJk] = normJk;
+        rowChanged = true;
+      }
+    }
+  }
+  if (rowChanged) {
+    fullRange.setValues(grid);
+    bumpDataVersion_();
+  }
+  return lastR - 1;
+}
+
 function autoSyncSchemaAndHeal_(forceRun) {
   var props = PropertiesService.getScriptProperties();
   if (!forceRun && props.getProperty('SCHEMA_VERSION') === CONFIG.SCHEMA_VERSION) {
@@ -597,6 +731,7 @@ function autoSyncSchemaAndHeal_(forceRun) {
     });
     seedDefaultSettingsIfEmpty_();
     seedDefaultAdminIfEmpty_();
+    ensureStudentsSheetAndHeal_(true);
     repairCorruptedUsersRows_();
     repairCorruptedBiodataRows_();
     props.setProperty('SCHEMA_VERSION', CONFIG.SCHEMA_VERSION);
@@ -932,12 +1067,18 @@ function logoutUser(token) {
 
 function getPublicBootstrap() {
   var cached = cacheGetJson_('PUB_BOOT');
-  if (cached) return cached;
+  if (cached && Array.isArray(cached.students) && cached.students.length > 0) return cached;
 
   var settings = getSettingsMap_();
   var students = readSheetRows_(SHEETS.MURID).filter(function (s) {
     return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
   });
+  if (!students.length) {
+    ensureStudentsSheetAndHeal_(true);
+    students = readSheetRows_(SHEETS.MURID).filter(function (s) {
+      return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+    });
+  }
   var majors = readSheetCached_(SHEETS.JURUSAN).filter(function (m) {
     return String(m.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
   }).map(stripRowMeta_);
@@ -1455,8 +1596,14 @@ function getAdminBootstrap(token) {
 function getStudents(token, params) {
   var user = requireAuth_(token);
   var lockedKelas = getLockedKelas_(user);
+  var forceFresh = !!(params && (params.bypassCache === '1' || params.bypassCache === true));
+  var rawRows = forceFresh ? readSheetRows_(SHEETS.MURID) : readSheetCached_(SHEETS.MURID);
+  if (!rawRows.length) {
+    ensureStudentsSheetAndHeal_(true);
+    rawRows = readSheetRows_(SHEETS.MURID);
+  }
   var classMap = {};
-  var rows = readSheetCached_(SHEETS.MURID).map(function (r) {
+  var rows = rawRows.map(function (r) {
     var obj = stripRowMeta_(r);
     obj.NISN = padNisn10_(obj.NISN);
     obj.JenisKelamin = normalizeGender_(obj.JenisKelamin);
