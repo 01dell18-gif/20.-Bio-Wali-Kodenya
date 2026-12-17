@@ -1,6 +1,6 @@
 # BioWali — Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan
 
-Aplikasi web **Dual-Host Multi-Page** (`v2.8.11`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
+Aplikasi web **Dual-Host Multi-Page** (`v2.8.12`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
 
 ---
 
@@ -13,7 +13,7 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.8.11`) untuk manajemen keseharian sek
 
 ### Halaman Dashboard Admin & Staf
 - `dashboard.html` — Ringkasan KPI, grafik/progres biodata per kelas, *Early Warning* Alpa, dan log kejadian terbaru
-- `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit auto-pad, `NIS`, `Nama`, `JenisKelamin`, `Kelas`), Template/Import/Export Excel
+- `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit auto-pad, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`), tombol popup **Kelola Status Aktif/Nonaktif** per Kelas & Nama, akses cepat filter/toggle Status tabel, Template/Import/Export Excel
 - `data-guru.html` — Grup **Database**: CRUD Data Guru (`NamaGuru`, `NIP`, `WaliKelas` ComboBox, `Jabatan`, `NoWA`), auto-filter role, Template/Import/Export Excel
 - `data-jurusan.html` — Grup **Database**: CRUD Data Jurusan / Kompetensi Keahlian, Template/Import/Export Excel
 - `data-mapel.html` — Grup **Database**: Data Mata Pelajaran (semua role bisa `+ Tambah Mapel`, kolom Aksi tetap Pelihat/Read-only untuk non-Admin; Edit/Hapus/Impor/Ekspor khusus Admin)
@@ -43,7 +43,7 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.8.11`) untuk manajemen keseharian sek
 4. Script otomatis melakukan `clasp push --force`, `clasp deploy`, `git add -A`, `git commit`, dan `git push`.
 
 ## Langkah Otorisasi Pertama Kali di Google Apps Script
-1. Buka proyek Apps Script: `https://script.google.com/u/0/home/projects/1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4/edit`
+1. Buka proyek Apps Script: `https://script.google.com/u/0/home/projects/1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO/edit`
 2. Pilih fungsi **`setupSheets`** di toolbar atas lalu klik **Run** satu kali, dan berikan izin akses (*Allow*) ke Google Sheets & Google Drive.
 3. Pastikan Web App di-deploy dengan **Execute as: Me** dan **Who has access: Anyone**.
 4. Login awal di web memakai akun Admin default (`admin` / `Admin@2026`), lalu segera ubah password di menu **Profil Saya**.

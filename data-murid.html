@@ -15,11 +15,17 @@
     <section class="flat-card p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
         <input id="inp-search" type="search" class="flat-input max-w-xs text-sm" placeholder="Cari Nama / NISN / NIS...">
-        <select id="fil-kelas" class="flat-select max-w-[180px] text-sm">
+        <select id="fil-kelas" class="flat-select max-w-[170px] text-sm">
           <option value="">Semua Kelas</option>
+        </select>
+        <select id="fil-status" class="flat-select max-w-[155px] text-sm">
+          <option value="">Semua Status</option>
+          <option value="AKTIF">AKTIF</option>
+          <option value="NONAKTIF">NONAKTIF</option>
         </select>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-status-popup" class="flat-btn flat-btn-info text-xs">Kelola Status Aktif/Nonaktif</button>
         <button type="button" id="btn-template" class="flat-btn flat-btn-secondary text-xs">Template Excel</button>
         <label class="flat-btn flat-btn-soft text-xs cursor-pointer">
           Import Excel
@@ -31,8 +37,15 @@
     </section>
 
     <section class="flat-card overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <span class="text-sm font-bold text-slate-800">Daftar Data Murid (<span id="lbl-count">0</span>)</span>
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-bold text-slate-800">Daftar Data Murid (<span id="lbl-count">0</span>)</span>
+          <div id="quick-status-pills" class="inline-flex flex-wrap items-center gap-1.5">
+            <button type="button" data-qstatus="" class="flat-badge badge-indigo cursor-pointer text-[11px]">Semua (<span id="cnt-all">0</span>)</button>
+            <button type="button" data-qstatus="AKTIF" class="flat-badge badge-ok cursor-pointer text-[11px] opacity-80 hover:opacity-100">Aktif (<span id="cnt-aktif">0</span>)</button>
+            <button type="button" data-qstatus="NONAKTIF" class="flat-badge badge-danger cursor-pointer text-[11px] opacity-80 hover:opacity-100">Nonaktif (<span id="cnt-nonaktif">0</span>)</button>
+          </div>
+        </div>
         <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
       </div>
       <div class="overflow-x-auto">
@@ -45,11 +58,12 @@
               <th class="py-2.5 px-4">Nama Murid</th>
               <th class="py-2.5 px-4">Jenis Kelamin</th>
               <th class="py-2.5 px-4">Kelas</th>
+              <th class="py-2.5 px-4">Status (Klik Ubah)</th>
               <th class="py-2.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-100">
-            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data murid...</td></tr>
+            <tr><td colspan="8" class="py-6 text-center text-slate-400">Memuat data murid...</td></tr>
           </tbody>
         </table>
       </div>
@@ -92,11 +106,72 @@
             <input id="f-Kelas" type="text" required class="flat-input" placeholder="Contoh: XI DKV 1">
           </div>
         </div>
+        <div>
+          <label class="flat-label" for="f-StatusAktif">Status Murid</label>
+          <select id="f-StatusAktif" class="flat-select">
+            <option value="AKTIF">AKTIF</option>
+            <option value="NONAKTIF">NONAKTIF</option>
+          </select>
+        </div>
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <button type="button" id="btn-cancel-modal" class="flat-btn flat-btn-secondary text-xs">Batal</button>
           <button type="submit" id="btn-save-student" class="flat-btn flat-btn-primary text-xs">Simpan Murid</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Popup Kelola Status Aktif / Nonaktif Murid -->
+  <div id="modal-status-murid" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Kelola Status Aktif / Nonaktif Murid</h3>
+          <p class="text-xs text-slate-500">Pilih kelas atau cari nama murid, centang data murid, lalu klik Aktifkan atau Nonaktifkan.</p>
+        </div>
+        <button type="button" id="btn-close-status-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label class="flat-label text-xs" for="st-kelas">Filter Kelas</label>
+          <select id="st-kelas" class="flat-select text-xs">
+            <option value="">-- Semua Kelas --</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="st-fil-status">Status Saat Ini</label>
+          <select id="st-fil-status" class="flat-select text-xs">
+            <option value="">Semua Status</option>
+            <option value="AKTIF">AKTIF</option>
+            <option value="NONAKTIF">NONAKTIF</option>
+          </select>
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="st-search">Cari Nama / NISN / NIS</label>
+          <input id="st-search" type="search" class="flat-input text-xs" placeholder="Ketik nama murid...">
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-st-select-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Pilih Semua Tampil</button>
+          <button type="button" id="btn-st-clear-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Lepas Pilihan</button>
+        </div>
+        <span id="st-selected-count" class="font-bold text-teal-800">0 murid dipilih</span>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-y-auto max-h-72 flex-1 divide-y divide-slate-100 bg-white" id="st-student-list">
+        <div class="p-6 text-center text-xs text-slate-400">Memuat daftar murid...</div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-close-status-modal-2" class="flat-btn flat-btn-secondary text-xs">Tutup</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-st-deactivate" class="flat-btn flat-btn-danger text-xs px-4">Nonaktifkan Terpilih</button>
+          <button type="button" id="btn-st-activate" class="flat-btn flat-btn-primary text-xs px-4">Aktifkan Terpilih</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -137,7 +212,9 @@
 
       function populateKelasFilter(serverKelasList) {
         var sel = document.getElementById('fil-kelas');
+        var stSel = document.getElementById('st-kelas');
         var cur = sel.value;
+        var stCur = stSel ? stSel.value : '';
         var map = {};
         (serverKelasList || []).forEach(function (k) { if (k) map[k] = true; });
         allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
@@ -148,44 +225,112 @@
           html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
         });
         sel.innerHTML = html;
+        if (stSel) stSel.innerHTML = html;
         if (user.role === 'Wali Kelas' && user.waliKelas) {
           sel.value = user.waliKelas;
           sel.disabled = true;
+          if (stSel) { stSel.value = user.waliKelas; stSel.disabled = true; }
           document.getElementById('f-Kelas').value = user.waliKelas;
           document.getElementById('f-Kelas').disabled = true;
-        } else if (cur) {
-          sel.value = cur;
+        } else {
+          if (cur) sel.value = cur;
+          if (stSel && stCur) stSel.value = stCur;
         }
+      }
+
+      function normalizeStatus(val) {
+        return String(val || 'AKTIF').trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+      }
+
+      function updateStatusCounters(kelasFilter, queryFilter) {
+        var base = allRows.filter(function (r) {
+          if (kelasFilter && r.Kelas !== kelasFilter) return false;
+          if (queryFilter && (String(r.Nama || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIS || '')).toLowerCase().indexOf(queryFilter) === -1) return false;
+          return true;
+        });
+        var aktif = 0, nonaktif = 0;
+        base.forEach(function (r) {
+          if (normalizeStatus(r.StatusAktif) === 'NONAKTIF') nonaktif++;
+          else aktif++;
+        });
+        document.getElementById('cnt-all').textContent = base.length;
+        document.getElementById('cnt-aktif').textContent = aktif;
+        document.getElementById('cnt-nonaktif').textContent = nonaktif;
+      }
+
+      function syncQuickPillsUI() {
+        var curSt = document.getElementById('fil-status').value;
+        document.querySelectorAll('#quick-status-pills [data-qstatus]').forEach(function (btn) {
+          var v = btn.getAttribute('data-qstatus');
+          if (v === curSt) {
+            btn.classList.remove('opacity-60');
+            btn.style.boxShadow = '0 0 0 2px #0F172A';
+          } else {
+            btn.classList.add('opacity-60');
+            btn.style.boxShadow = 'none';
+          }
+        });
       }
 
       function renderTable() {
         var q = document.getElementById('inp-search').value.trim().toLowerCase();
         var k = document.getElementById('fil-kelas').value;
+        var stFil = document.getElementById('fil-status').value;
+        updateStatusCounters(k, q);
+        syncQuickPillsUI();
+
         filteredRows = allRows.filter(function (r) {
           if (k && r.Kelas !== k) return false;
+          if (stFil && normalizeStatus(r.StatusAktif) !== stFil) return false;
           if (q && (String(r.Nama || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIS || '')).toLowerCase().indexOf(q) === -1) return false;
           return true;
         });
         document.getElementById('lbl-count').textContent = filteredRows.length;
         var tb = document.getElementById('table-body');
         if (!filteredRows.length) {
-          tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data murid sesuai filter.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data murid sesuai filter.</td></tr>';
           return;
         }
         tb.innerHTML = filteredRows.map(function (r, i) {
-          return '<tr class="hover:bg-slate-50">' +
+          var stVal = normalizeStatus(r.StatusAktif);
+          var isNon = stVal === 'NONAKTIF';
+          var statusBtn = isNon
+            ? '<button type="button" data-toggle-status="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-badge badge-danger cursor-pointer hover:opacity-85" title="Klik cepat untuk Aktifkan">&#9679; NONAKTIF</button>'
+            : '<button type="button" data-toggle-status="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-badge badge-ok cursor-pointer hover:opacity-85" title="Klik cepat untuk Nonaktifkan">&#10003; AKTIF</button>';
+          return '<tr class="hover:bg-slate-50 ' + (isNon ? 'bg-rose-50/40' : '') + '">' +
             '<td class="py-2.5 px-4 text-slate-500">' + (i + 1) + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NISN || '-') + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
-            '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.Nama) + '</td>' +
+            '<td class="py-2.5 px-4 font-semibold ' + (isNon ? 'text-slate-500 line-through' : 'text-slate-900') + '">' + AppCore.escapeHtml(r.Nama) + '</td>' +
             '<td class="py-2.5 px-4">' + AppCore.escapeHtml(AppCore.normalizeGender(r.JenisKelamin)) + '</td>' +
             '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas) + '</span></td>' +
+            '<td class="py-2.5 px-4 whitespace-nowrap">' + statusBtn + '</td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
               '<button type="button" data-edit="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Murid" aria-label="Edit Murid">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
               (user.role === 'Admin' ? '<button type="button" data-del="' + AppCore.escapeHtml(r.MuridID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Murid" aria-label="Hapus Murid">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' : '') +
             '</td>' +
           '</tr>';
         }).join('');
+
+        tb.querySelectorAll('[data-toggle-status]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var id = btn.getAttribute('data-toggle-status');
+            var row = allRows.find(function (x) { return x.MuridID === id; });
+            if (!row) return;
+            var nextSt = normalizeStatus(row.StatusAktif) === 'NONAKTIF' ? 'AKTIF' : 'NONAKTIF';
+            btn.disabled = true;
+            try {
+              var res = await AppCore.apiCall('setStudentsActiveStatus', { muridIds: [id], statusAktif: nextSt });
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memperbarui status');
+              row.StatusAktif = nextSt;
+              renderTable();
+              AppCore.showToast(row.Nama + ' diubah menjadi ' + nextSt + '.', 'success');
+            } catch (err) {
+              AppCore.showToast(err.message, 'error');
+              btn.disabled = false;
+            }
+          });
+        });
 
         tb.querySelectorAll('[data-edit]').forEach(function (btn) {
           btn.addEventListener('click', function () {
@@ -207,6 +352,132 @@
         });
       }
 
+      // ===== Popup Kelola Status Aktif / Nonaktif =====
+      var selectedStatusIds = {};
+
+      function updatePopupSelectedCount() {
+        var n = Object.keys(selectedStatusIds).length;
+        document.getElementById('st-selected-count').textContent = n + ' murid dipilih';
+      }
+
+      function getPopupFilteredStudents() {
+        var kls = document.getElementById('st-kelas').value;
+        var stf = document.getElementById('st-fil-status').value;
+        var q = document.getElementById('st-search').value.trim().toLowerCase();
+        return allRows.filter(function (r) {
+          if (kls && r.Kelas !== kls) return false;
+          if (stf && normalizeStatus(r.StatusAktif) !== stf) return false;
+          if (q && (String(r.Nama || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIS || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      function renderStatusPopupList() {
+        var mount = document.getElementById('st-student-list');
+        var list = getPopupFilteredStudents();
+        if (!list.length) {
+          mount.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tidak ada murid sesuai filter di popup ini.</div>';
+          updatePopupSelectedCount();
+          return;
+        }
+        mount.innerHTML = list.map(function (r) {
+          var checked = !!selectedStatusIds[r.MuridID];
+          var isNon = normalizeStatus(r.StatusAktif) === 'NONAKTIF';
+          var stBadge = isNon
+            ? '<span class="flat-badge badge-danger text-[10px]">NONAKTIF</span>'
+            : '<span class="flat-badge badge-ok text-[10px]">AKTIF</span>';
+          return '<label class="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-slate-50 cursor-pointer">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<input type="checkbox" class="chk-st-murid w-4 h-4 accent-teal-700" data-st-id="' + AppCore.escapeHtml(r.MuridID) + '" ' + (checked ? 'checked' : '') + '>' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs sm:text-sm font-semibold ' + (isNon ? 'text-slate-500' : 'text-slate-900') + ' truncate">' + AppCore.escapeHtml(r.Nama) + '</div>' +
+                '<div class="text-[11px] text-slate-500 font-mono-code">' + AppCore.escapeHtml(r.NISN || '-') + ' · ' + AppCore.escapeHtml(r.NIS || '-') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<span class="flat-badge badge-info text-[10px]">' + AppCore.escapeHtml(r.Kelas) + '</span>' +
+              stBadge +
+            '</div>' +
+          '</label>';
+        }).join('');
+
+        mount.querySelectorAll('[data-st-id]').forEach(function (chk) {
+          chk.addEventListener('change', function () {
+            var id = chk.getAttribute('data-st-id');
+            if (chk.checked) selectedStatusIds[id] = true;
+            else delete selectedStatusIds[id];
+            updatePopupSelectedCount();
+          });
+        });
+        updatePopupSelectedCount();
+      }
+
+      async function applyBatchStudentStatus(targetStatus) {
+        var ids = Object.keys(selectedStatusIds);
+        if (!ids.length) {
+          AppCore.showToast('Pilih minimal satu murid di daftar (atau klik Pilih Semua Tampil).', 'warn');
+          return;
+        }
+        var actionWord = targetStatus === 'NONAKTIF' ? 'menonaktifkan' : 'mengaktifkan';
+        if (!(await AppCore.confirmPopup('Yakin ingin ' + actionWord + ' ' + ids.length + ' murid terpilih?', {
+          confirmText: targetStatus === 'NONAKTIF' ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'
+        }))) return;
+
+        var btnAct = document.getElementById('btn-st-activate');
+        var btnDeact = document.getElementById('btn-st-deactivate');
+        btnAct.disabled = true;
+        btnDeact.disabled = true;
+        try {
+          var res = await AppCore.apiCall('setStudentsActiveStatus', { muridIds: ids, statusAktif: targetStatus });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memperbarui status murid');
+          var idSet = {};
+          ids.forEach(function (id) { idSet[id] = true; });
+          allRows.forEach(function (r) {
+            if (idSet[r.MuridID]) r.StatusAktif = targetStatus;
+          });
+          selectedStatusIds = {};
+          renderStatusPopupList();
+          renderTable();
+          AppCore.showToast((res.updatedCount || ids.length) + ' murid berhasil diubah menjadi ' + targetStatus + '.', 'success');
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btnAct.disabled = false;
+          btnDeact.disabled = false;
+        }
+      }
+
+      function openStatusModal() {
+        selectedStatusIds = {};
+        if (!document.getElementById('st-kelas').disabled) {
+          document.getElementById('st-kelas').value = document.getElementById('fil-kelas').value || '';
+        }
+        document.getElementById('st-fil-status').value = '';
+        document.getElementById('st-search').value = '';
+        renderStatusPopupList();
+        document.getElementById('modal-status-murid').classList.add('open');
+      }
+      function closeStatusModal() {
+        document.getElementById('modal-status-murid').classList.remove('open');
+      }
+
+      document.getElementById('btn-status-popup').addEventListener('click', openStatusModal);
+      document.getElementById('btn-close-status-modal').addEventListener('click', closeStatusModal);
+      document.getElementById('btn-close-status-modal-2').addEventListener('click', closeStatusModal);
+      document.getElementById('st-kelas').addEventListener('change', renderStatusPopupList);
+      document.getElementById('st-fil-status').addEventListener('change', renderStatusPopupList);
+      document.getElementById('st-search').addEventListener('input', renderStatusPopupList);
+      document.getElementById('btn-st-select-all').addEventListener('click', function () {
+        getPopupFilteredStudents().forEach(function (r) { selectedStatusIds[r.MuridID] = true; });
+        renderStatusPopupList();
+      });
+      document.getElementById('btn-st-clear-all').addEventListener('click', function () {
+        selectedStatusIds = {};
+        renderStatusPopupList();
+      });
+      document.getElementById('btn-st-activate').addEventListener('click', function () { applyBatchStudentStatus('AKTIF'); });
+      document.getElementById('btn-st-deactivate').addEventListener('click', function () { applyBatchStudentStatus('NONAKTIF'); });
+
       function openModal(row) {
         document.getElementById('modal-title').textContent = row ? 'Edit Data Murid' : 'Tambah Data Murid';
         document.getElementById('f-MuridID').value = row ? row.MuridID : '';
@@ -215,6 +486,7 @@
         document.getElementById('f-Nama').value = row ? (row.Nama || '') : '';
         document.getElementById('f-JK').value = row ? (AppCore.normalizeGender(row.JenisKelamin) || 'Laki-laki') : 'Laki-laki';
         document.getElementById('f-Kelas').value = row ? (row.Kelas || '') : (user.waliKelas || '');
+        document.getElementById('f-StatusAktif').value = row ? normalizeStatus(row.StatusAktif) : 'AKTIF';
         document.getElementById('modal-student').classList.add('open');
       }
 
@@ -224,7 +496,17 @@
       document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
       document.getElementById('inp-search').addEventListener('input', renderTable);
       document.getElementById('fil-kelas').addEventListener('change', renderTable);
-      document.getElementById('btn-refresh').addEventListener('click', loadStudents);
+      document.getElementById('fil-status').addEventListener('change', renderTable);
+      document.querySelectorAll('#quick-status-pills [data-qstatus]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.getElementById('fil-status').value = btn.getAttribute('data-qstatus');
+          renderTable();
+        });
+      });
+      document.getElementById('btn-refresh').addEventListener('click', function () {
+        AppCore.invalidateApiCache();
+        loadStudents();
+      });
 
       document.getElementById('f-NISN').addEventListener('blur', function () {
         this.value = AppCore.padNisn10(this.value);
@@ -242,7 +524,8 @@
               NIS: document.getElementById('f-NIS').value.trim(),
               Nama: document.getElementById('f-Nama').value.trim(),
               JenisKelamin: document.getElementById('f-JK').value,
-              Kelas: document.getElementById('f-Kelas').value.trim()
+              Kelas: document.getElementById('f-Kelas').value.trim(),
+              StatusAktif: document.getElementById('f-StatusAktif').value
             }
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
@@ -264,7 +547,7 @@
 
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
         AppCore.exportToExcel('Data_Murid.xlsx', 'Data_Murid', filteredRows.map(function (r) {
-          return { NISN: r.NISN, NIS: r.NIS, Nama: r.Nama, JenisKelamin: r.JenisKelamin, Kelas: r.Kelas };
+          return { NISN: r.NISN, NIS: r.NIS, Nama: r.Nama, JenisKelamin: r.JenisKelamin, Kelas: r.Kelas, StatusAktif: normalizeStatus(r.StatusAktif) };
         }));
       });
 

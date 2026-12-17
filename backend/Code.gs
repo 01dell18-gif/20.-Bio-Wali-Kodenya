@@ -1,14 +1,14 @@
 /**
  * Sistem Informasi Biodata Murid, Absensi Harian & Kejadian/Bimbingan
  * Dual-Mode Backend: Google Apps Script Web App (doGet / doPost) & google.script.run
- * Spreadsheet DB: 1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs
- * Drive Upload Folder: 1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl
+ * Spreadsheet DB: 1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE
+ * Drive Upload Folder: 1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.8.10',
-  SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
-  UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
+  SCHEMA_VERSION: '2.8.12',
+  SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
+  UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
   DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',
@@ -178,6 +178,8 @@ function handleApiRaw_(action, payload) {
         return getStudents(payload.token, payload);
       case 'upsertStudent':
         return upsertStudent(payload.token, payload);
+      case 'setStudentsActiveStatus':
+        return setStudentsActiveStatus(payload.token, payload);
       case 'bulkImportStudents':
         return bulkImportStudents(payload.token, payload);
       case 'deleteStudent':
@@ -1453,13 +1455,22 @@ function getAdminBootstrap(token) {
 function getStudents(token, params) {
   var user = requireAuth_(token);
   var lockedKelas = getLockedKelas_(user);
+  var classMap = {};
   var rows = readSheetCached_(SHEETS.MURID).map(function (r) {
     var obj = stripRowMeta_(r);
     obj.NISN = padNisn10_(obj.NISN);
     obj.JenisKelamin = normalizeGender_(obj.JenisKelamin);
+    obj.StatusAktif = String(obj.StatusAktif || 'AKTIF').trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+    if (obj.Kelas) classMap[obj.Kelas] = true;
     return obj;
   });
-  var kelasList = lockedKelas ? [lockedKelas] : getAllKelasList_();
+  var kelasList;
+  if (lockedKelas) {
+    kelasList = [lockedKelas];
+  } else {
+    getAllKelasList_().forEach(function (k) { if (k) classMap[k] = true; });
+    kelasList = Object.keys(classMap).sort();
+  }
   var targetKelas = lockedKelas || (params && params.kelas);
   if (targetKelas) {
     rows = rows.filter(function (r) { return r.Kelas === targetKelas; });
@@ -1468,9 +1479,10 @@ function getStudents(token, params) {
 }
 
 function upsertStudent(token, payload) {
-  requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
   var d = payload.student || payload;
   if (!d.Nama || !d.Kelas) return { ok: false, error: 'Nama dan Kelas murid wajib diisi.' };
+  assertKelasAllowed_(user, String(d.Kelas || '').trim());
 
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.MURID);
@@ -1480,6 +1492,8 @@ function upsertStudent(token, payload) {
         if (rows[i].MuridID === d.MuridID) { target = rows[i]; break; }
       }
     }
+    var rawStatus = d.StatusAktif !== undefined ? d.StatusAktif : (target ? target.StatusAktif : 'AKTIF');
+    var cleanStatus = String(rawStatus || 'AKTIF').trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
     var obj = {
       MuridID: target ? target.MuridID : ('MRD-' + generateRandomCode_(6)),
       NISN: padNisn10_(d.NISN),
@@ -1487,7 +1501,7 @@ function upsertStudent(token, payload) {
       Nama: String(d.Nama || '').trim(),
       JenisKelamin: normalizeGender_(d.JenisKelamin || 'Laki-laki'),
       Kelas: String(d.Kelas || '').trim(),
-      StatusAktif: String(d.StatusAktif || 'AKTIF').trim(),
+      StatusAktif: cleanStatus,
       UpdatedAt: nowIso_()
     };
     if (target) {
@@ -1497,6 +1511,62 @@ function upsertStudent(token, payload) {
     }
     bumpDataVersion_();
     return { ok: true, student: obj };
+  });
+}
+
+function setStudentsActiveStatus(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK']);
+  var lockedKelas = getLockedKelas_(user);
+  var nextStatus = String(payload.statusAktif || '').trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+  var muridIds = Array.isArray(payload.muridIds) ? payload.muridIds.map(function (x) { return String(x || '').trim(); }).filter(Boolean) : [];
+  var targetKelas = lockedKelas || String(payload.kelas || '').trim();
+
+  if (!muridIds.length && !targetKelas) {
+    return { ok: false, error: 'Pilih minimal satu murid atau kelas terlebih dahulu.' };
+  }
+  if (lockedKelas && payload.kelas && String(payload.kelas).trim() !== lockedKelas) {
+    return { ok: false, error: 'FORBIDDEN: Akses dibatasi hanya untuk kelas ' + lockedKelas + '.' };
+  }
+
+  var idMap = {};
+  muridIds.forEach(function (id) { idMap[id] = true; });
+
+  return withScriptLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.MURID);
+    var lastRow = sh.getLastRow();
+    var lastCol = sh.getLastColumn();
+    if (lastRow <= 1 || lastCol < 1) {
+      return { ok: true, updatedCount: 0, statusAktif: nextStatus };
+    }
+    var range = sh.getRange(1, 1, lastRow, lastCol);
+    var values = range.getValues();
+    var headers = values[0].map(function (h) { return String(h || '').trim(); });
+    var idxId = headers.indexOf('MuridID');
+    var idxKelas = headers.indexOf('Kelas');
+    var idxStatus = headers.indexOf('StatusAktif');
+    var idxUpdated = headers.indexOf('UpdatedAt');
+    if (idxId === -1 || idxStatus === -1) {
+      return { ok: false, error: 'Kolom MuridID/StatusAktif tidak ditemukan di Data_Murid.' };
+    }
+
+    var now = nowIso_();
+    var updated = 0;
+    for (var r = 1; r < values.length; r++) {
+      var rowId = String(unsanitizeCell_(values[r][idxId]) || '').trim();
+      var rowKelas = idxKelas !== -1 ? String(unsanitizeCell_(values[r][idxKelas]) || '').trim() : '';
+      if (lockedKelas && rowKelas !== lockedKelas) continue;
+      var matched = muridIds.length ? !!idMap[rowId] : (targetKelas && rowKelas === targetKelas);
+      if (matched) {
+        values[r][idxStatus] = nextStatus;
+        if (idxUpdated !== -1) values[r][idxUpdated] = now;
+        updated++;
+      }
+    }
+    if (updated > 0) {
+      range.setValues(values);
+      bumpDataVersion_();
+    }
+    return { ok: true, updatedCount: updated, statusAktif: nextStatus };
   });
 }
 

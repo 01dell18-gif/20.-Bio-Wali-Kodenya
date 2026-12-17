@@ -2,15 +2,15 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.11',
+  APP_VERSION: 'v2.8.12',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Seluruh notifikasi peringatan, informasi, kesalahan, dan berhasil kini tampil sebagai Popup Modal terpusat di tengah layar (bukan toast sudut kanan) dengan ikon & warna kontras tinggi',
-    'Seluruh dialog konfirmasi (hapus data, hapus sesi, buka edit biodata, simpan tanpa TTD) kini menggunakan Popup Konfirmasi kustom AppCore.confirmPopup'
+    'Migrasi koneksi penuh ke Database Spreadsheet baru (1y40yUNGl1...), Apps Script baru (1vaN0bTB...), Folder Drive Upload baru (1XuHYpCX...), Web App /exec (AKfycbxNw15...), dan GitHub 20.-Bio-Wali-Kodenya.git',
+    'Penambahan menu popup Kelola Status Aktif/Nonaktif berdasarkan Kelas & Nama Murid pada Data Murid + akses cepat filter & toggle kolom Status Aktif/Nonaktif langsung di tabel'
   ],
-  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
-  SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
-  UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
+  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
+  SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
+  UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
   DEFAULT_TTD_KEPSEK_ID: '12KTwz7FbhtOq1SOkN0bJP3HEKxu_qkQS',

@@ -196,7 +196,7 @@
           multiBox.innerHTML = '';
           return;
         }
-        var list = allStudents.filter(function (s) { return s.Kelas === kelas; });
+        var list = allStudents.filter(function (s) { return s.Kelas === kelas && String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF'; });
         var html = '<option value="">-- Pilih Murid --</option><option value="UMUM">Umum / Seluruh Kelas</option>';
         list.forEach(function (s) {
           html += '<option value="' + AppCore.escapeHtml(s.MuridID) + '" data-nisn="' + AppCore.escapeHtml(s.NISN || '') + '" data-nama="' + AppCore.escapeHtml(s.Nama) + '">' + AppCore.escapeHtml(s.Nama) + '</option>';
