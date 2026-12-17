@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.16` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.17` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -39,7 +39,7 @@
 
 ### C. Halaman Publik (3 File HTML)
 1. `index.html` — Beranda Portal Publik: Informasi sistem, kartu *Status Portal Langsung* (jumlah kelas, murid, biodata final, draf), 3 pilar layanan, panduan interaktif *morph pill* (Murid vs Wali/BK/PKL), serta tombol menuju `form-murid.html` & `login.html`.
-2. `form-murid.html` — Form Biodata Murid Publik: Pilih Kelas & Nama Murid (hanya yang belum `FINAL`/masih `DRAF`), verifikasi kode draf/4 digit NISN, *Toggle Switch* fokus **Mengisi Biodata** vs **Preview Dokumen Biodata (A4)** ber-kop surat resmi, Pas Foto (bisa hapus dari Drive), Perkiraan Penghasilan *ComboBox*, Dropdown Jurusan, Bansos YA/TIDAK, **TTD Digital Murid** (kanvas gambar atau upload gambar, tanpa kolom TTD Orang Tua/Wali), Simpan Draf lokal & *cloud*, Kirim & auto-download `.PDF`.
+2. `form-murid.html` — Form Biodata Murid Publik: Pilih Kelas & Nama Murid (hanya yang belum `FINAL`/masih `DRAF`), verifikasi kode draf/4 digit NISN, *Toggle Switch* fokus **Mengisi Biodata** vs **Preview Dokumen Biodata (A4)** ber-kop surat resmi, **Toggle Switch Alamat Lengkap** (*Ketik Manual* vs *Peta Lokasi* interaktif Leaflet/OSM + GPS + Cari Lokasi dengan link aktif Google Maps `AlamatMode`/`AlamatMapUrl`), Pas Foto (bisa hapus dari Drive), Perkiraan Penghasilan *ComboBox*, Dropdown Jurusan, Bansos YA/TIDAK, **TTD Digital Murid** (kanvas gambar atau upload gambar, tanpa kolom TTD Orang Tua/Wali), Simpan Draf lokal & *cloud*, Kirim & auto-download `.PDF`.
 3. `login.html` — Halaman Login Admin/Staf (tanpa panel konfigurasi URL `/exec` demi keamanan).
 
 ### D. Halaman Dashboard Admin & Staf (15 File HTML)
@@ -126,3 +126,4 @@
 * **`v2.8.14`**: Penambahan tombol ikon **Hapus Cache & Muat Ulang Web** di header tepat di sebelah badge Semester & Tahun Ajaran (`clearAllWebCacheAndReload` + akses `clearServerCache` untuk seluruh role login), penambahan menu **Hapus Data Database (Kecuali Data Admin)** pada `pengaturan-sistem.html` (`resetDataExceptAdmin` di `Code.gs` dengan pilihan dataset & popup peringatan konfirmasi sebelum menghapus sambil menjaga akun Admin & Pengaturan Sistem tetap aman), pembaruan default **TTD Kepala Sekolah** (`1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`), dan pembaruan default **Nama Sekolah** ke **`SMK Negeri FYJ Channel`** beserta migrasi otomatis pengaturan default lama via `migrateLegacyDefaultSettings_()`.
 * **`v2.8.15`**: Penataan ulang tata letak toolbar Filter, Import/Export Excel, & Ekspor PDF pada seluruh menu Database (`data-murid`, `data-guru`, `data-jurusan`, `data-mapel`) dan Rekap (`rekap-biodata`, `rekap-absensi`, `rekap-jurnal`, `rekap-kejadian`) melalui pemisahan baris Filter vs Aksi serta pengelompokan ke menu dropdown **`Excel & Impor ▾`** (`initActionDropdowns`) agar tidak penuh; disertai penyempurnaan responsivitas **Mode Mobile** (judul topbar anti-terpotong, tab morph scrollable, padding tabel & *bottom-sheet* aman, tombol grid 2 kolom, dan jarak aman footer).
 * **`v2.8.16`**: Pemindahan koneksi Database Spreadsheet (`1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`), Apps Script (`1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4`), Folder Drive Upload (`1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl`), Web App `/exec` (`AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa`), dan GitHub `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` dengan tetap mempertahankan Aset Default (Logo, Kop Surat, dan TTD Kepsek).
+* **`v2.8.17`**: Penambahan **Toggle Switch Alamat Lengkap Tempat Tinggal** (*Ketik Manual* vs *Peta Lokasi* interaktif berbasis Leaflet/OpenStreetMap + GPS + Cari Lokasi) pada `form-murid.html` yang menghasilkan link aktif Google Maps, penambahan kolom `AlamatMode` & `AlamatMapUrl` pada sheet `Biodata_Murid` (`Code.gs`), serta penampilan link aktif Google Maps pada Live Preview A4, Ekspor PDF (`pdf-engine.js` `doc.link()`), dan Detail Rekap Biodata (`rekap-biodata.html`).

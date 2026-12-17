@@ -2,10 +2,10 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.16',
+  APP_VERSION: 'v2.8.17',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Pemindahan koneksi Database Spreadsheet (1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs), Apps Script (1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4), Folder Drive Upload (1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl), Web App /exec, dan GitHub 20.-BioWali-dipakai.git dengan aset default tetap dipertahankan'
+    'Penambahan Toggle Switch Alamat Lengkap Tempat Tinggal pada Form Biodata Murid: pilih Ketik Manual atau Peta Lokasi interaktif (Leaflet/OpenStreetMap + GPS + Cari Lokasi) yang otomatis menghasilkan Link Aktif Google Maps tersimpan ke database (AlamatMode & AlamatMapUrl) dan tercetak aktif di Preview A4, PDF, serta Rekap Biodata'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

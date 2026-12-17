@@ -211,7 +211,7 @@
 
     y = Math.max(doc.lastAutoTable.finalY + 4, y + 39);
 
-    function sectionTable(title, rows) {
+    function sectionTable(title, rows, linkColIdx) {
       doc.autoTable({
         startY: y,
         margin: { left: 14, right: 14 },
@@ -220,17 +220,30 @@
         styles: { fontSize: 8.3, cellPadding: 2, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
         columnStyles: { 0: { fontStyle: 'bold', cellWidth: 58, fillColor: [248, 250, 252] } },
         head: [[{ content: title, colSpan: 2 }]],
-        body: rows.map(function (r) { return [toPdfSafeText(r[0]), toPdfSafeText(r[1])]; })
+        body: rows.map(function (r) { return [toPdfSafeText(r[0]), toPdfSafeText(r[1])]; }),
+        didDrawCell: function (data) {
+          if (linkColIdx === 1 && data.section === 'body' && data.column.index === 1) {
+            var rawVal = String((rows[data.row.index] && rows[data.row.index][1]) || '').trim();
+            if (/^https?:\/\//i.test(rawVal) && typeof doc.link === 'function') {
+              doc.link(data.cell.x + 1, data.cell.y + 1, Math.max(10, data.cell.width - 2), Math.max(6, data.cell.height - 2), { url: rawVal });
+            }
+          }
+        }
       });
       y = doc.lastAutoTable.finalY + 4;
     }
 
-    sectionTable('1. Data Pribadi Lanjutan', [
+    var addrRows = [
       ['Agama', bio.Agama],
       ['Kewarganegaraan', bio.Kewarganegaraan],
-      ['Alamat Lengkap', bio.AlamatLengkap],
-      ['Kode Pos', bio.KodePos]
-    ]);
+      ['Alamat Lengkap', bio.AlamatLengkap]
+    ];
+    if (bio.AlamatMapUrl) {
+      addrRows.push(['Titik Lokasi (Maps)', bio.AlamatMapUrl]);
+    }
+    addrRows.push(['Kode Pos', bio.KodePos]);
+
+    sectionTable('1. Data Pribadi Lanjutan', addrRows, 1);
 
     sectionTable('2. Data Orang Tua / Wali', [
       ['Nama Ayah', bio.NamaAyah],

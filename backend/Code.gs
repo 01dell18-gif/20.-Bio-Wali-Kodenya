@@ -6,7 +6,7 @@
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.8.16',
+  SCHEMA_VERSION: '2.8.17',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
   UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
@@ -40,7 +40,7 @@ var HEADERS = {
   Data_Mapel: ['MapelID', 'KodeMapel', 'NamaMapel', 'Kelompok', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
   Biodata_Murid: [
     'BiodataID', 'MuridID', 'Kelas', 'NamaLengkap', 'NamaPanggilan', 'NISN', 'NIS', 'NIK',
-    'TempatLahir', 'TanggalLahir', 'JenisKelamin', 'Agama', 'Kewarganegaraan', 'AlamatLengkap',
+    'TempatLahir', 'TanggalLahir', 'JenisKelamin', 'Agama', 'Kewarganegaraan', 'AlamatLengkap', 'AlamatMode', 'AlamatMapUrl',
     'KodePos', 'NoWA', 'PasFotoUrl', 'PasFotoFileId',
     'NamaAyah', 'PekerjaanAyah', 'PenghasilanAyah', 'NamaIbu', 'PekerjaanIbu', 'PenghasilanIbu',
     'NamaWali', 'PekerjaanWali', 'PenghasilanWali', 'NoHPOrtu', 'AlamatOrtu', 'AnakKe', 'JumlahSaudara',

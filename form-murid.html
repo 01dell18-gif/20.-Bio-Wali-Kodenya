@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <link rel="stylesheet" href="assets/app-theme.css">
 </head>
 <body class="min-h-[100dvh] flex flex-col bg-[#F6F8FA] text-slate-900">
@@ -182,9 +184,44 @@
               <label class="flat-label" for="f-NoWA">Nomor WhatsApp Aktif *</label>
               <input id="f-NoWA" name="NoWA" type="tel" required class="flat-input font-mono-code" placeholder="08xxxxxxxxxx">
             </div>
-            <div class="md:col-span-2">
-              <label class="flat-label" for="f-AlamatLengkap">Alamat Lengkap Tempat Tinggal *</label>
-              <textarea id="f-AlamatLengkap" name="AlamatLengkap" rows="2" required class="flat-textarea" placeholder="Jalan, RT/RW, Dusun/Kelurahan, Kecamatan, Kota/Kabupaten"></textarea>
+            <div class="md:col-span-2 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flat-label mb-0" for="f-AlamatLengkap">Alamat Lengkap Tempat Tinggal *</label>
+                <div class="w-full sm:w-72">
+                  <div class="morph-switch-track" id="sw-alamat-mode" data-mode="URL">
+                    <div class="morph-switch-thumb"></div>
+                    <button type="button" data-addr-mode="MANUAL" class="morph-switch-option active text-xs py-1">Ketik Manual</button>
+                    <button type="button" data-addr-mode="MAP" class="morph-switch-option text-xs py-1">Peta Lokasi</button>
+                  </div>
+                </div>
+              </div>
+              <input type="hidden" id="f-AlamatMode" name="AlamatMode" value="MANUAL">
+              <input type="hidden" id="f-AlamatMapUrl" name="AlamatMapUrl" value="">
+
+              <div id="alamat-manual-wrap">
+                <textarea id="f-AlamatLengkap" name="AlamatLengkap" rows="2" required class="flat-textarea" placeholder="Jalan, RT/RW, Dusun/Kelurahan, Kecamatan, Kota/Kabupaten"></textarea>
+              </div>
+
+              <div id="alamat-map-wrap" class="hidden space-y-2.5 p-3.5 rounded-xl bg-teal-50/40 border-2 border-teal-300 border-l-[5px] border-l-teal-600">
+                <div class="flex flex-wrap items-center gap-2">
+                  <input id="inp-map-search" type="text" class="flat-input text-xs flex-1 min-w-[180px] bg-white" placeholder="Cari desa / kecamatan / jalan pada peta...">
+                  <button type="button" id="btn-map-search" class="flat-btn flat-btn-secondary text-xs py-2 px-3">Cari Peta</button>
+                  <button type="button" id="btn-map-gps" class="flat-btn flat-btn-info text-xs py-2 px-3">Lokasi Saya (GPS)</button>
+                </div>
+                <p class="text-[11px] text-slate-600">Klik atau geser pin biru tepat di lokasi rumah Anda untuk membuat tautan aktif Google Maps.</p>
+                <div id="alamat-leaflet-map" class="w-full h-60 sm:h-64 rounded-xl border-2 border-teal-500 bg-slate-100 z-10 overflow-hidden"></div>
+                <div id="alamat-map-link-box" class="hidden p-3 rounded-xl bg-white border border-sky-300 space-y-1.5">
+                  <div class="flex items-center justify-between flex-wrap gap-1">
+                    <span class="text-[11px] font-bold text-sky-900">Link Aktif Lokasi Peta (Google Maps):</span>
+                    <span id="lbl-map-coords" class="text-[11px] font-mono-code text-slate-500"></span>
+                  </div>
+                  <a id="link-alamat-map" href="#" target="_blank" rel="noopener noreferrer" class="block text-xs font-mono-code text-sky-700 underline break-all hover:text-sky-900"></a>
+                </div>
+                <div>
+                  <label class="flat-label text-xs" for="f-AlamatMapDetail">Detail Alamat / Patokan Rumah (otomatis terisi atau bisa dilengkapi)</label>
+                  <input id="f-AlamatMapDetail" type="text" class="flat-input text-xs bg-white" placeholder="Contoh: Jl. Diponegoro No. 12, dekat balai banjar...">
+                </div>
+              </div>
             </div>
             <div>
               <label class="flat-label" for="f-KodePos">Kode Pos *</label>
@@ -833,7 +870,10 @@
               '<table class="w-full border-collapse text-[10.5px]">' +
                 rowTr('Agama', d.Agama) +
                 rowTr('Kewarganegaraan', d.Kewarganegaraan) +
-                rowTr('Alamat Lengkap', d.AlamatLengkap) +
+                '<tr><td class="py-1 px-2 font-semibold bg-slate-50 border border-slate-200 w-2/5 align-top">Alamat Lengkap</td><td class="py-1 px-2 border border-slate-200 align-top break-words">' +
+                  val(d.AlamatLengkap) +
+                  (d.AlamatMapUrl ? '<div class="mt-1"><a href="' + AppCore.escapeHtml(d.AlamatMapUrl) + '" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline text-[10px] break-all">Buka Titik Lokasi Peta (' + AppCore.escapeHtml(d.AlamatMapUrl) + ')</a></div>' : '') +
+                '</td></tr>' +
                 rowTr('Kode Pos', d.KodePos) +
               '</table>' +
             '</div>' +
@@ -916,6 +956,7 @@
         }
         setActiveTtd(data.TtdDataUrl || '');
         toggleBansosSection();
+        restoreAlamatFromData(data);
       }
 
       function collectFormData() {
@@ -971,6 +1012,9 @@
         if (indicator && act) {
           indicator.style.width = act.offsetWidth + 'px';
           indicator.style.transform = 'translateX(' + (act.offsetLeft - 4) + 'px)';
+        }
+        if (stepIdx === 0 && typeof alamatMap !== 'undefined' && alamatMap && document.getElementById('f-AlamatMode').value === 'MAP') {
+          setTimeout(function () { alamatMap.invalidateSize(); }, 100);
         }
       }
 
@@ -1201,6 +1245,18 @@
 
       formEl.addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (document.getElementById('f-AlamatMode').value === 'MAP') {
+          var mUrl = document.getElementById('f-AlamatMapUrl').value.trim();
+          if (!mUrl) {
+            goToStep(0);
+            AppCore.showToast('Silakan pilih titik poin lokasi rumah pada peta terlebih dahulu.', 'warn');
+            return;
+          }
+          var mDet = document.getElementById('f-AlamatMapDetail').value.trim();
+          if (!document.getElementById('f-AlamatLengkap').value.trim()) {
+            document.getElementById('f-AlamatLengkap').value = mDet || ('Titik Lokasi Peta: ' + mUrl);
+          }
+        }
         // Validasi manual lintas-step agar user langsung diarahkan ke step yang belum lengkap
         var reqs = Array.prototype.slice.call(formEl.querySelectorAll('[required]'));
         for (var i = 0; i < reqs.length; i++) {
@@ -1288,6 +1344,224 @@
           items: salaryOptions,
           emptyText: 'Ketik perkiraan penghasilan secara manual'
         });
+      });
+
+      /* ==================== TOGGLE ALAMAT MANUAL / PETA LOKASI ==================== */
+      var alamatMap = null;
+      var alamatMarker = null;
+
+      function parseLatLngFromUrl(url) {
+        var m = String(url || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+        return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
+      }
+
+      function applyMapPoint(lat, lng, skipReverse) {
+        var latN = Number(lat).toFixed(6);
+        var lngN = Number(lng).toFixed(6);
+        var mapUrl = 'https://www.google.com/maps?q=' + latN + ',' + lngN;
+        document.getElementById('f-AlamatMapUrl').value = mapUrl;
+        document.getElementById('lbl-map-coords').textContent = latN + ', ' + lngN;
+        var linkEl = document.getElementById('link-alamat-map');
+        linkEl.href = mapUrl;
+        linkEl.textContent = mapUrl;
+        document.getElementById('alamat-map-link-box').classList.remove('hidden');
+
+        var detInp = document.getElementById('f-AlamatMapDetail');
+        var addrTa = document.getElementById('f-AlamatLengkap');
+        if (!detInp.value.trim()) {
+          var fallbackTxt = 'Koordinat Peta (' + latN + ', ' + lngN + ')';
+          detInp.value = fallbackTxt;
+          addrTa.value = fallbackTxt;
+        } else {
+          addrTa.value = detInp.value.trim();
+        }
+        updateProgress();
+        renderDocPreview();
+
+        if (!skipReverse) {
+          fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + encodeURIComponent(latN) + '&lon=' + encodeURIComponent(lngN) + '&zoom=18&addressdetails=1')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (geo) {
+              if (geo && geo.display_name) {
+                var curDet = detInp.value.trim();
+                if (!curDet || curDet.indexOf('Koordinat Peta (') === 0) {
+                  detInp.value = geo.display_name;
+                  addrTa.value = geo.display_name;
+                  updateProgress();
+                  renderDocPreview();
+                }
+              }
+            }).catch(function () {});
+        }
+      }
+
+      function ensureLeafletMap() {
+        if (typeof L === 'undefined') {
+          AppCore.showToast('Komponen peta gagal dimuat. Gunakan mode Ketik Manual atau cek koneksi internet.', 'warn');
+          return;
+        }
+        if (!alamatMap) {
+          var savedCoord = parseLatLngFromUrl(document.getElementById('f-AlamatMapUrl').value);
+          var startLat = savedCoord ? savedCoord.lat : -8.5364;
+          var startLng = savedCoord ? savedCoord.lng : 115.4052;
+          var startZoom = savedCoord ? 16 : 12;
+          alamatMap = L.map('alamat-leaflet-map').setView([startLat, startLng], startZoom);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+          }).addTo(alamatMap);
+
+          if (savedCoord) {
+            alamatMarker = L.marker([startLat, startLng], { draggable: true }).addTo(alamatMap);
+            alamatMarker.on('dragend', function () {
+              var pos = alamatMarker.getLatLng();
+              applyMapPoint(pos.lat, pos.lng, false);
+            });
+          }
+
+          alamatMap.on('click', function (ev) {
+            var p = ev.latlng;
+            if (!alamatMarker) {
+              alamatMarker = L.marker([p.lat, p.lng], { draggable: true }).addTo(alamatMap);
+              alamatMarker.on('dragend', function () {
+                var pos = alamatMarker.getLatLng();
+                applyMapPoint(pos.lat, pos.lng, false);
+              });
+            } else {
+              alamatMarker.setLatLng(p);
+            }
+            applyMapPoint(p.lat, p.lng, false);
+          });
+        }
+        setTimeout(function () {
+          if (alamatMap) alamatMap.invalidateSize();
+        }, 120);
+      }
+
+      function switchAlamatMode(mode) {
+        var m = mode === 'MAP' ? 'MAP' : 'MANUAL';
+        document.getElementById('f-AlamatMode').value = m;
+        var track = document.getElementById('sw-alamat-mode');
+        track.setAttribute('data-mode', m === 'MAP' ? 'UPLOAD' : 'URL');
+        track.querySelectorAll('[data-addr-mode]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-addr-mode') === m);
+        });
+        document.getElementById('alamat-manual-wrap').classList.toggle('hidden', m !== 'MANUAL');
+        document.getElementById('alamat-map-wrap').classList.toggle('hidden', m !== 'MAP');
+        if (m === 'MAP') {
+          var taVal = document.getElementById('f-AlamatLengkap').value.trim();
+          var detEl = document.getElementById('f-AlamatMapDetail');
+          if (taVal && !detEl.value.trim()) detEl.value = taVal;
+          ensureLeafletMap();
+        }
+        renderDocPreview();
+      }
+
+      function restoreAlamatFromData(data) {
+        var mode = (data && data.AlamatMode === 'MAP') || (data && data.AlamatMapUrl && !data.AlamatMode) ? 'MAP' : 'MANUAL';
+        document.getElementById('f-AlamatMapUrl').value = (data && data.AlamatMapUrl) || '';
+        document.getElementById('f-AlamatMapDetail').value = (data && data.AlamatLengkap) || '';
+        var parsed = parseLatLngFromUrl(data && data.AlamatMapUrl);
+        if (parsed) {
+          applyMapPoint(parsed.lat, parsed.lng, true);
+          if (alamatMap) {
+            alamatMap.setView([parsed.lat, parsed.lng], 16);
+            if (!alamatMarker) {
+              alamatMarker = L.marker([parsed.lat, parsed.lng], { draggable: true }).addTo(alamatMap);
+              alamatMarker.on('dragend', function () {
+                var pos = alamatMarker.getLatLng();
+                applyMapPoint(pos.lat, pos.lng, false);
+              });
+            } else {
+              alamatMarker.setLatLng([parsed.lat, parsed.lng]);
+            }
+          }
+        } else {
+          document.getElementById('alamat-map-link-box').classList.add('hidden');
+        }
+        switchAlamatMode(mode);
+      }
+
+      document.querySelectorAll('[data-addr-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchAlamatMode(btn.getAttribute('data-addr-mode'));
+        });
+      });
+
+      document.getElementById('f-AlamatMapDetail').addEventListener('input', function () {
+        document.getElementById('f-AlamatLengkap').value = this.value;
+        updateProgress();
+        renderDocPreview();
+      });
+
+      document.getElementById('btn-map-gps').addEventListener('click', function () {
+        if (!navigator.geolocation) {
+          AppCore.showToast('Browser tidak mendukung GPS / Geolokasi.', 'warn');
+          return;
+        }
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Mencari GPS...';
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          btn.disabled = false;
+          btn.textContent = 'Lokasi Saya (GPS)';
+          ensureLeafletMap();
+          var lat = pos.coords.latitude;
+          var lng = pos.coords.longitude;
+          if (alamatMap) {
+            alamatMap.setView([lat, lng], 17);
+            if (!alamatMarker) {
+              alamatMarker = L.marker([lat, lng], { draggable: true }).addTo(alamatMap);
+              alamatMarker.on('dragend', function () {
+                var p = alamatMarker.getLatLng();
+                applyMapPoint(p.lat, p.lng, false);
+              });
+            } else {
+              alamatMarker.setLatLng([lat, lng]);
+            }
+          }
+          applyMapPoint(lat, lng, false);
+          AppCore.showToast('Titik lokasi GPS ditemukan! Anda bisa menggeser pin bila perlu.', 'success');
+        }, function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Lokasi Saya (GPS)';
+          AppCore.showToast('Gagal mengambil GPS: ' + (err.message || 'Izin lokasi ditolak.'), 'warn');
+        }, { enableHighAccuracy: true, timeout: 10000 });
+      });
+
+      document.getElementById('btn-map-search').addEventListener('click', async function () {
+        var q = document.getElementById('inp-map-search').value.trim();
+        if (!q) { AppCore.showToast('Ketik nama desa/kecamatan/jalan terlebih dahulu.', 'warn'); return; }
+        var btn = this;
+        btn.disabled = true;
+        try {
+          var resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=' + encodeURIComponent(q));
+          var arr = await resp.json();
+          if (!arr || !arr.length) {
+            AppCore.showToast('Lokasi tidak ditemukan di peta. Coba kata kunci kecamatan/kabupaten.', 'warn');
+            return;
+          }
+          var lat = parseFloat(arr[0].lat);
+          var lng = parseFloat(arr[0].lon);
+          ensureLeafletMap();
+          if (alamatMap) {
+            alamatMap.setView([lat, lng], 16);
+            if (!alamatMarker) {
+              alamatMarker = L.marker([lat, lng], { draggable: true }).addTo(alamatMap);
+              alamatMarker.on('dragend', function () {
+                var p = alamatMarker.getLatLng();
+                applyMapPoint(p.lat, p.lng, false);
+              });
+            } else {
+              alamatMarker.setLatLng([lat, lng]);
+            }
+          }
+          applyMapPoint(lat, lng, false);
+        } catch (e) {
+          AppCore.showToast('Gagal mencari lokasi di peta.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       AppCore.mountPublicFooter('pub-footer');

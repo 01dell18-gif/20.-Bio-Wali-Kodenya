@@ -352,7 +352,9 @@
             '<div class="space-y-1 flex-1">' +
               '<div><strong>NISN / NIS / NIK:</strong> ' + AppCore.escapeHtml((r.NISN || '-') + ' / ' + (r.NIS || '-') + ' / ' + (r.NIK || '-')) + '</div>' +
               '<div><strong>TTL:</strong> ' + AppCore.escapeHtml((r.TempatLahir || '-') + ', ' + (r.TanggalLahir || '-')) + '</div>' +
-              '<div><strong>Alamat:</strong> ' + AppCore.escapeHtml(r.AlamatLengkap || '-') + ' (' + AppCore.escapeHtml(r.KodePos || '-') + ')</div>' +
+              '<div><strong>Alamat:</strong> ' + AppCore.escapeHtml(r.AlamatLengkap || '-') + ' (' + AppCore.escapeHtml(r.KodePos || '-') + ')' +
+                (r.AlamatMapUrl ? '<div class="mt-0.5"><a href="' + AppCore.escapeHtml(r.AlamatMapUrl) + '" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline text-xs font-semibold break-all">Buka Titik Lokasi Peta (Google Maps)</a></div>' : '') +
+              '</div>' +
               '<div><strong>No. WA:</strong> ' + AppCore.escapeHtml(r.NoWA || '-') + '</div>' +
             '</div>' +
           '</div>' +
