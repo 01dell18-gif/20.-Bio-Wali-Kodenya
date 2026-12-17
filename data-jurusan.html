@@ -200,46 +200,7 @@
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
           AppCore.showToast('Data jurusan disimpan.', 'success');
           closeModal();
-          document.getElementById('btn-template').addEventListener('click', function () {
-        AppCore.exportToExcel('Template_Import_Jurusan.xlsx', 'Jurusan', [
-          { KodeJurusan: 'DKV', NamaJurusan: 'Desain Komunikasi Visual', Keterangan: 'Program Keahlian DKV', StatusAktif: 'AKTIF' }
-        ]);
-      });
-
-      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
-        AppCore.exportToExcel('Data_Jurusan.xlsx', 'Data_Jurusan', filteredRows.map(function (r) {
-          return { KodeJurusan: r.KodeJurusan, NamaJurusan: r.NamaJurusan, Keterangan: r.Keterangan, StatusAktif: r.StatusAktif };
-        }));
-      });
-
-      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        if (!f) return;
-        var reader = new FileReader();
-        reader.onload = async function (ev) {
-          try {
-            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
-            var mapped = json.map(function (row) {
-              return {
-                KodeJurusan: row.KodeJurusan || row['Kode Jurusan'] || row.Kode || '',
-                NamaJurusan: row.NamaJurusan || row['Nama Jurusan'] || row.Nama || '',
-                Keterangan: row.Keterangan || '',
-                StatusAktif: row.StatusAktif || row.Status || 'AKTIF'
-              };
-            }).filter(function (x) { return x.NamaJurusan; });
-            if (!mapped.length) throw new Error('Kolom NamaJurusan tidak ditemukan atau kosong.');
-            var res = await AppCore.apiCall('bulkImportMajors', { majors: mapped });
-            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
-            AppCore.showToast('Import selesai: ' + res.inserted + ' jurusan ditambahkan.', 'success');
-            loadMajors();
-          } catch (err) { AppCore.showToast(err.message, 'error'); }
-          e.target.value = '';
-        };
-        reader.readAsArrayBuffer(f);
-      });
-
-      loadMajors();
+          loadMajors();
         } catch (err) { AppCore.showToast(err.message, 'error'); }
         finally { btn.disabled = false; }
       });

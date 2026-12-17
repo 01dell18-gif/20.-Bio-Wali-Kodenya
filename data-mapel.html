@@ -264,46 +264,7 @@
       document.getElementById('fil-kelompok').addEventListener('change', renderList);
       document.getElementById('btn-refresh').addEventListener('click', function () {
         AppCore.invalidateApiCache();
-        document.getElementById('btn-template').addEventListener('click', function () {
-        AppCore.exportToExcel('Template_Import_Mapel.xlsx', 'MataPelajaran', [
-          { KodeMapel: 'DKV-01', NamaMapel: 'Perangkat Lunak Desain', Kelompok: 'Kejuruan', Keterangan: 'Kelas XI DKV' }
-        ]);
-      });
-
-      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
-        AppCore.exportToExcel('Data_Mata_Pelajaran.xlsx', 'Data_Mapel', filteredRows.map(function (r) {
-          return { KodeMapel: r.KodeMapel, NamaMapel: r.NamaMapel, Kelompok: r.Kelompok, Keterangan: r.Keterangan, StatusAktif: r.StatusAktif };
-        }));
-      });
-
-      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        if (!f) return;
-        var reader = new FileReader();
-        reader.onload = async function (ev) {
-          try {
-            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
-            var mapped = json.map(function (row) {
-              return {
-                KodeMapel: row.KodeMapel || row['Kode Mapel'] || row.Kode || '',
-                NamaMapel: row.NamaMapel || row['Nama Mata Pelajaran'] || row['Nama Mapel'] || row.Nama || '',
-                Kelompok: row.Kelompok || 'Umum',
-                Keterangan: row.Keterangan || ''
-              };
-            }).filter(function (x) { return x.NamaMapel; });
-            if (!mapped.length) throw new Error('Kolom NamaMapel tidak ditemukan atau kosong.');
-            var res = await AppCore.apiCall('bulkImportSubjects', { subjects: mapped });
-            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
-            AppCore.showToast('Import selesai: ' + res.inserted + ' mata pelajaran ditambahkan.', 'success');
-            loadSubjects();
-          } catch (err) { AppCore.showToast(err.message, 'error'); }
-          e.target.value = '';
-        };
-        reader.readAsArrayBuffer(f);
-      });
-
-      loadSubjects();
+        loadSubjects();
       });
 
       document.getElementById('mapel-form').addEventListener('submit', async function (e) {
@@ -324,46 +285,7 @@
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
           AppCore.showToast('Data mata pelajaran disimpan.', 'success');
           closeModal();
-          document.getElementById('btn-template').addEventListener('click', function () {
-        AppCore.exportToExcel('Template_Import_Mapel.xlsx', 'MataPelajaran', [
-          { KodeMapel: 'DKV-01', NamaMapel: 'Perangkat Lunak Desain', Kelompok: 'Kejuruan', Keterangan: 'Kelas XI DKV' }
-        ]);
-      });
-
-      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
-        AppCore.exportToExcel('Data_Mata_Pelajaran.xlsx', 'Data_Mapel', filteredRows.map(function (r) {
-          return { KodeMapel: r.KodeMapel, NamaMapel: r.NamaMapel, Kelompok: r.Kelompok, Keterangan: r.Keterangan, StatusAktif: r.StatusAktif };
-        }));
-      });
-
-      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        if (!f) return;
-        var reader = new FileReader();
-        reader.onload = async function (ev) {
-          try {
-            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
-            var mapped = json.map(function (row) {
-              return {
-                KodeMapel: row.KodeMapel || row['Kode Mapel'] || row.Kode || '',
-                NamaMapel: row.NamaMapel || row['Nama Mata Pelajaran'] || row['Nama Mapel'] || row.Nama || '',
-                Kelompok: row.Kelompok || 'Umum',
-                Keterangan: row.Keterangan || ''
-              };
-            }).filter(function (x) { return x.NamaMapel; });
-            if (!mapped.length) throw new Error('Kolom NamaMapel tidak ditemukan atau kosong.');
-            var res = await AppCore.apiCall('bulkImportSubjects', { subjects: mapped });
-            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
-            AppCore.showToast('Import selesai: ' + res.inserted + ' mata pelajaran ditambahkan.', 'success');
-            loadSubjects();
-          } catch (err) { AppCore.showToast(err.message, 'error'); }
-          e.target.value = '';
-        };
-        reader.readAsArrayBuffer(f);
-      });
-
-      loadSubjects();
+          loadSubjects();
         } catch (err) { AppCore.showToast(err.message, 'error'); }
         finally { btn.disabled = false; }
       });
@@ -393,46 +315,7 @@
           AppCore.showToast(res.inserted + ' mata pelajaran ditambahkan.', 'success');
           document.getElementById('bulk-text').value = '';
           closeBulk();
-          document.getElementById('btn-template').addEventListener('click', function () {
-        AppCore.exportToExcel('Template_Import_Mapel.xlsx', 'MataPelajaran', [
-          { KodeMapel: 'DKV-01', NamaMapel: 'Perangkat Lunak Desain', Kelompok: 'Kejuruan', Keterangan: 'Kelas XI DKV' }
-        ]);
-      });
-
-      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
-        AppCore.exportToExcel('Data_Mata_Pelajaran.xlsx', 'Data_Mapel', filteredRows.map(function (r) {
-          return { KodeMapel: r.KodeMapel, NamaMapel: r.NamaMapel, Kelompok: r.Kelompok, Keterangan: r.Keterangan, StatusAktif: r.StatusAktif };
-        }));
-      });
-
-      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        if (!f) return;
-        var reader = new FileReader();
-        reader.onload = async function (ev) {
-          try {
-            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-            var json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
-            var mapped = json.map(function (row) {
-              return {
-                KodeMapel: row.KodeMapel || row['Kode Mapel'] || row.Kode || '',
-                NamaMapel: row.NamaMapel || row['Nama Mata Pelajaran'] || row['Nama Mapel'] || row.Nama || '',
-                Kelompok: row.Kelompok || 'Umum',
-                Keterangan: row.Keterangan || ''
-              };
-            }).filter(function (x) { return x.NamaMapel; });
-            if (!mapped.length) throw new Error('Kolom NamaMapel tidak ditemukan atau kosong.');
-            var res = await AppCore.apiCall('bulkImportSubjects', { subjects: mapped });
-            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import');
-            AppCore.showToast('Import selesai: ' + res.inserted + ' mata pelajaran ditambahkan.', 'success');
-            loadSubjects();
-          } catch (err) { AppCore.showToast(err.message, 'error'); }
-          e.target.value = '';
-        };
-        reader.readAsArrayBuffer(f);
-      });
-
-      loadSubjects();
+          loadSubjects();
         } catch (err) { AppCore.showToast(err.message, 'error'); }
         finally { btn.disabled = false; }
       });
