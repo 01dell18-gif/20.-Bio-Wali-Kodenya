@@ -255,7 +255,7 @@
         });
         container.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
-            if (!confirm('Hapus jurnal mengajar ini (termasuk file bukti di Drive)?')) return;
+            if (!(await AppCore.confirmPopup('Hapus jurnal mengajar ini (termasuk file bukti di Drive)?'))) return;
             var res = await AppCore.apiCall('deleteJournal', { jurnalId: btn.getAttribute('data-del') });
             if (res && res.ok) {
               AppCore.showToast('Catatan jurnal dihapus.', 'success');

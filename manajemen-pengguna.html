@@ -239,7 +239,7 @@
         });
         tb.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
-            if (!confirm('Hapus pengguna ini?')) return;
+            if (!(await AppCore.confirmPopup('Hapus pengguna ini?'))) return;
             var res = await AppCore.apiCall('deleteUser', { userId: btn.getAttribute('data-del') });
             if (res && res.ok) { AppCore.showToast('Pengguna dihapus.', 'success'); loadUsers(); }
             else AppCore.showToast((res && res.error) || 'Gagal hapus', 'error');

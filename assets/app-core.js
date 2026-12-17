@@ -419,30 +419,149 @@
     return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.dashboard) + '</svg>';
   }
 
-  /* ==================== TOAST & SHELL RENDERER ==================== */
-  function ensureToastContainer() {
-    var el = document.getElementById('app-toast-stack');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'app-toast-stack';
-      el.className = 'toast-stack';
-      document.body.appendChild(el);
+  /* ==================== POPUP NOTIFIKASI & KONFIRMASI ==================== */
+  var activePopupTimer = null;
+
+  function getPopupMeta(type) {
+    if (type === 'success') {
+      return {
+        cls: 'popup-success',
+        title: 'Pemberitahuan Berhasil',
+        btnCls: 'flat-btn flat-btn-primary text-xs px-5',
+        svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>'
+      };
     }
-    return el;
+    if (type === 'error') {
+      return {
+        cls: 'popup-error',
+        title: 'Peringatan Kesalahan',
+        btnCls: 'flat-btn flat-btn-danger text-xs px-5',
+        svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+      };
+    }
+    if (type === 'warn') {
+      return {
+        cls: 'popup-warn',
+        title: 'Peringatan',
+        btnCls: 'flat-btn flat-btn-primary text-xs px-5',
+        svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+      };
+    }
+    return {
+      cls: 'popup-info',
+      title: 'Informasi',
+      btnCls: 'flat-btn flat-btn-info text-xs px-5',
+      svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    };
   }
 
   function showToast(msg, type) {
-    var stack = ensureToastContainer();
-    var div = document.createElement('div');
-    div.className = 'toast-item ' + (type || 'info');
-    div.textContent = msg;
-    stack.appendChild(div);
-    setTimeout(function () {
-      div.style.opacity = '0';
-      div.style.transform = 'translateY(-6px)';
-      div.style.transition = 'all 0.25s ease';
-      setTimeout(function () { div.remove(); }, 260);
-    }, 3400);
+    if (activePopupTimer) {
+      clearTimeout(activePopupTimer);
+      activePopupTimer = null;
+    }
+    var prev = document.getElementById('app-popup-backdrop');
+    if (prev) prev.remove();
+
+    var kind = type || 'info';
+    var meta = getPopupMeta(kind);
+    var bd = document.createElement('div');
+    bd.id = 'app-popup-backdrop';
+    bd.className = 'popup-backdrop';
+    bd.setAttribute('role', 'dialog');
+    bd.setAttribute('aria-modal', 'true');
+    bd.innerHTML = '' +
+      '<div class="popup-dialog ' + meta.cls + '">' +
+        '<div class="p-5 flex items-start gap-3.5">' +
+          '<div class="popup-icon-badge">' + meta.svg + '</div>' +
+          '<div class="flex-1 min-w-0">' +
+            '<div class="text-sm font-extrabold text-slate-900">' + meta.title + '</div>' +
+            '<div class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed break-words">' + escapeHtml(msg || '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">' +
+          '<button type="button" id="app-popup-ok" class="' + meta.btnCls + '">OK</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(bd);
+
+    function closePopup() {
+      if (activePopupTimer) {
+        clearTimeout(activePopupTimer);
+        activePopupTimer = null;
+      }
+      document.removeEventListener('keydown', onKey);
+      if (bd.parentNode) bd.remove();
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape' || ev.key === 'Enter') closePopup();
+    }
+    document.addEventListener('keydown', onKey);
+    bd.addEventListener('click', function (ev) {
+      if (ev.target === bd) closePopup();
+    });
+    var okBtn = document.getElementById('app-popup-ok');
+    if (okBtn) okBtn.addEventListener('click', closePopup);
+
+    if (kind === 'info' || kind === 'success') {
+      var delay = kind === 'info' ? 2400 : 3200;
+      activePopupTimer = setTimeout(closePopup, delay);
+      var dlg = bd.querySelector('.popup-dialog');
+      if (dlg) {
+        dlg.addEventListener('mouseenter', function () {
+          if (activePopupTimer) { clearTimeout(activePopupTimer); activePopupTimer = null; }
+        });
+      }
+    }
+  }
+
+  function confirmPopup(msg, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var prev = document.getElementById('app-confirm-backdrop');
+      if (prev) prev.remove();
+
+      var isDanger = /hapus|delete/i.test(String(msg || '') + ' ' + String(opts.confirmText || ''));
+      var meta = getPopupMeta('warn');
+      var bd = document.createElement('div');
+      bd.id = 'app-confirm-backdrop';
+      bd.className = 'popup-backdrop';
+      bd.style.zIndex = '130';
+      bd.setAttribute('role', 'alertdialog');
+      bd.setAttribute('aria-modal', 'true');
+      bd.innerHTML = '' +
+        '<div class="popup-dialog ' + (isDanger ? 'popup-error' : 'popup-warn') + '">' +
+          '<div class="p-5 flex items-start gap-3.5">' +
+            '<div class="popup-icon-badge">' + meta.svg + '</div>' +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="text-sm font-extrabold text-slate-900">' + escapeHtml(opts.title || 'Konfirmasi Tindakan') + '</div>' +
+              '<div class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed break-words">' + escapeHtml(msg || '') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">' +
+            '<button type="button" id="app-confirm-cancel" class="flat-btn flat-btn-secondary text-xs px-4">' + escapeHtml(opts.cancelText || 'Batal') + '</button>' +
+            '<button type="button" id="app-confirm-yes" class="flat-btn ' + (isDanger ? 'flat-btn-danger' : 'flat-btn-primary') + ' text-xs px-4">' + escapeHtml(opts.confirmText || (isDanger ? 'Ya, Hapus' : 'Ya, Lanjutkan')) + '</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bd);
+
+      function finish(val) {
+        document.removeEventListener('keydown', onKey);
+        if (bd.parentNode) bd.remove();
+        resolve(val);
+      }
+      function onKey(ev) {
+        if (ev.key === 'Escape') finish(false);
+      }
+      document.addEventListener('keydown', onKey);
+      bd.addEventListener('click', function (ev) {
+        if (ev.target === bd) finish(false);
+      });
+      document.getElementById('app-confirm-cancel').addEventListener('click', function () { finish(false); });
+      document.getElementById('app-confirm-yes').addEventListener('click', function () { finish(true); });
+    });
   }
 
   function renderAdminShell(opts) {
@@ -1088,6 +1207,7 @@
     getCurrentPageFile: getCurrentPageFile,
     iconSvg: iconSvg,
     showToast: showToast,
+    confirmPopup: confirmPopup,
     renderAdminShell: renderAdminShell,
     mountPublicFooter: mountPublicFooter,
     createComboBox: createComboBox,

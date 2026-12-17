@@ -170,7 +170,7 @@
         });
         container.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
-            if (!confirm('Hapus mata pelajaran ini?')) return;
+            if (!(await AppCore.confirmPopup('Hapus mata pelajaran ini?'))) return;
             var res = await AppCore.apiCall('deleteSubject', { mapelId: btn.getAttribute('data-del') });
             if (res && res.ok) { AppCore.showToast('Mata pelajaran dihapus.', 'success'); loadSubjects(); }
             else AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');

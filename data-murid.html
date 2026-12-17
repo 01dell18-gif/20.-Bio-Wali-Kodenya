@@ -197,7 +197,7 @@
         tb.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             var id = btn.getAttribute('data-del');
-            if (!confirm('Hapus data murid ini?')) return;
+            if (!(await AppCore.confirmPopup('Hapus data murid ini?'))) return;
             var res = await AppCore.apiCall('deleteStudent', { muridId: id });
             if (res && res.ok) {
               AppCore.showToast('Murid dihapus.', 'success');

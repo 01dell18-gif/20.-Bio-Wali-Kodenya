@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.10` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.11` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -118,3 +118,4 @@
 * **`v2.8.8`**: Penambahan ikon mata tampil/sembunyikan pada `Password Saat Ini` & `Password Baru` di `profil.html` serta modal `u-Password` di `manajemen-pengguna.html`; serta penambahan kolom tabel **Password** lengkap dengan tombol mata lihat password di `manajemen-pengguna.html` yang membaca dekripsi `PasswordEnc` (`VAULT_SECRET_V1` di `ScriptProperties`, otomatis terisi saat membuat/mengedit/mengganti password dan saat login akun lama).
 * **`v2.8.9`**: Migrasi infrastruktur penuh ke Database Spreadsheet baru (`1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE`), Google Apps Script Project ID baru (`1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO`), Folder Drive Upload baru (`1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu`), Web App `/exec` baru (`AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw`), dan Repositori GitHub `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git` (aset default Logo, Kop Surat & TTD Kepsek dipertahankan); serta isolasi otomatis `localStorage` per `SPREADSHEET_ID` (`DB_SCOPE`) di `app-core.js` agar sesi database lama tidak bentrok di origin `github.io` yang sama.
 * **`v2.8.10`**: Penyelarasan kembali target Database Spreadsheet (`1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`), Apps Script (`1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4`), Folder Drive (`1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl`), Web App `/exec` (`AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa`), dan GitHub (`https://github.com/01dell18-gif/20.-BioWali-dipakai.git`) dengan membawa seluruh pembaruan fitur (`v2.8.8`–`v2.8.9`) serta panduan lengkap migrasi di `README.md`.
+* **`v2.8.11`**: Pembaruan sistem peringatan, informasi, dan pemberitahuan (`AppCore.showToast` & `AppCore.confirmPopup`) menjadi **Popup Modal** terpusat dengan animasi morph, ikon status ramah buta warna, tombol `OK` / `Batal` / `Ya, Hapus`, serta penggantian seluruh 13 dialog `confirm()` bawaan browser.

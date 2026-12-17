@@ -217,7 +217,7 @@
           });
           tb.querySelectorAll('[data-del]').forEach(function (btn) {
             btn.addEventListener('click', async function () {
-              if (!confirm('Hapus data guru ini?')) return;
+              if (!(await AppCore.confirmPopup('Hapus data guru ini?'))) return;
               var res = await AppCore.apiCall('deleteTeacher', { guruId: btn.getAttribute('data-del') });
               if (res && res.ok) { AppCore.showToast('Guru dihapus.', 'success'); loadTeachers(); }
               else AppCore.showToast((res && res.error) || 'Gagal hapus', 'error');

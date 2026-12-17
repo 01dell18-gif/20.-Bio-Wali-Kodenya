@@ -2,10 +2,11 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.10',
+  APP_VERSION: 'v2.8.11',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Pengaturan koneksi kembali ke Database Spreadsheet (1DDeF2...), Folder Drive (1XV1vNg...), Apps Script (AKfycbxFYy4...), dan GitHub 20.-BioWali-dipakai.git dengan seluruh pembaruan fitur v2.8.8-v2.8.9 (ikon mata password, tabel password admin, isolasi cache per DB)'
+    'Seluruh notifikasi peringatan, informasi, kesalahan, dan berhasil kini tampil sebagai Popup Modal terpusat di tengah layar (bukan toast sudut kanan) dengan ikon & warna kontras tinggi',
+    'Seluruh dialog konfirmasi (hapus data, hapus sesi, buka edit biodata, simpan tanpa TTD) kini menggunakan Popup Konfirmasi kustom AppCore.confirmPopup'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

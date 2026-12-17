@@ -1,6 +1,6 @@
 # BioWali — Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan
 
-Aplikasi web **Dual-Host Multi-Page** (`v2.8.10`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
+Aplikasi web **Dual-Host Multi-Page** (`v2.8.11`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
 
 ---
 

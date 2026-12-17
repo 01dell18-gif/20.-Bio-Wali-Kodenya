@@ -377,7 +377,7 @@
       }
 
       async function deleteSessionByKey(sesiKey) {
-        if (!confirm('Hapus SELURUH data absensi dan file bukti foto di Drive untuk hari ini?')) return;
+        if (!(await AppCore.confirmPopup('Hapus SELURUH data absensi dan file bukti foto di Drive untuk hari ini?'))) return;
         var res = await AppCore.apiCall('deleteAttendanceSession', { sesiKey: sesiKey });
         if (res && res.ok) {
           AppCore.showToast('Data absensi & bukti foto di Drive berhasil dihapus.', 'success');

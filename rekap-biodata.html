@@ -262,7 +262,7 @@
         });
         tb.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
-            if (!confirm('Hapus data biodata murid ini (termasuk pas foto di Drive)?')) return;
+            if (!(await AppCore.confirmPopup('Hapus data biodata murid ini (termasuk pas foto di Drive)?'))) return;
             var res = await AppCore.apiCall('deleteBiodata', { biodataId: btn.getAttribute('data-del') });
             if (res && res.ok) { AppCore.showToast('Biodata dihapus.', 'success'); loadData(); }
             else AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');
@@ -324,7 +324,7 @@
 
       async function handleReopen(biodataId) {
         if (!biodataId) return;
-        if (!confirm('Buka kembali biodata ini agar nama murid tampil lagi di Form Murid untuk diedit?')) return;
+        if (!(await AppCore.confirmPopup('Buka kembali biodata ini agar nama murid tampil lagi di Form Murid untuk diedit?', { confirmText: 'Ya, Buka Edit' }))) return;
         try {
           var res = await AppCore.apiCall('reopenBiodata', { biodataId: biodataId });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal membuka akses edit');

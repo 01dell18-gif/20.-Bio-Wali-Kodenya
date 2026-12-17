@@ -826,34 +826,54 @@ table thead th {
 .badge-indigo { background: #E0E7FF; color: #3730A3; border-color: #6366F1; }
 .badge-neutral { background: #E2E8F0; color: #1E293B; border-color: #64748B; }
 
-/* Toast */
-.toast-stack {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-width: 360px;
+/* Popup Modal Pemberitahuan, Peringatan & Konfirmasi */
+@keyframes morphPop {
+  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-.toast-item {
-  background: var(--text-main);
-  color: #FFFFFF;
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  font-weight: 500;
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  animation: morphIn 0.25s var(--morph-ease);
+  justify-content: center;
+  padding: 1rem;
+  animation: morphIn 0.2s var(--morph-ease);
 }
 
-.toast-item.success { background: #065F46; }
-.toast-item.error { background: #991B1B; }
-.toast-item.warn { background: #92400E; }
+.popup-dialog {
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1.5px solid #CBD5E1;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 22px 45px -12px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  animation: morphPop 0.24s var(--morph-spring);
+}
+
+.popup-dialog.popup-success { border-top: 5px solid #0F766E; }
+.popup-dialog.popup-error { border-top: 5px solid #DC2626; }
+.popup-dialog.popup-warn { border-top: 5px solid #D97706; }
+.popup-dialog.popup-info { border-top: 5px solid #0284C7; }
+
+.popup-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.popup-success .popup-icon-badge { background: #CCFBF1; color: #0F524C; }
+.popup-error .popup-icon-badge { background: #FEE2E2; color: #991B1B; }
+.popup-warn .popup-icon-badge { background: #FEF3C7; color: #92400E; }
+.popup-info .popup-icon-badge { background: #E0F2FE; color: #075985; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

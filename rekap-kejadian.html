@@ -184,7 +184,7 @@
         });
         tb.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
-            if (!confirm('Hapus catatan kejadian ini (termasuk bukti di Drive)?')) return;
+            if (!(await AppCore.confirmPopup('Hapus catatan kejadian ini (termasuk bukti di Drive)?'))) return;
             var res = await AppCore.apiCall('deleteIncident', { kejadianId: btn.getAttribute('data-del') });
             if (res && res.ok) { AppCore.showToast('Catatan kejadian dihapus.', 'success'); loadData(); }
             else AppCore.showToast((res && res.error) || 'Gagal menghapus', 'error');
