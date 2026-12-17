@@ -552,7 +552,7 @@
 
       document.getElementById('btn-template').addEventListener('click', function () {
         AppCore.exportToExcel('Template_Import_Murid.xlsx', 'Murid', [
-          { NISN: '0081234567', NIS: '2025001', Nama: 'Contoh Nama Murid', JenisKelamin: 'Laki-laki', Kelas: 'XI DKV 1' }
+          { NISN: '0081234567', NIS: '2025001', Nama: 'Contoh Nama Murid', JenisKelamin: 'Laki-laki', Kelas: 'XI DKV 1', StatusAktif: 'AKTIF' }
         ]);
       });
 
@@ -562,6 +562,26 @@
         }));
       });
 
+      function normImportKey(k) {
+        return String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      }
+
+      function pickImportField(row, candidates) {
+        var keys = Object.keys(row || {});
+        for (var i = 0; i < candidates.length; i++) {
+          var target = candidates[i];
+          for (var j = 0; j < keys.length; j++) {
+            if (normImportKey(keys[j]) === target) {
+              var val = row[keys[j]];
+              if (val !== undefined && val !== null && String(val).trim() !== '') {
+                return String(val).trim();
+              }
+            }
+          }
+        }
+        return '';
+      }
+
       document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
         var f = e.target.files && e.target.files[0];
         if (!f) return;
@@ -570,14 +590,26 @@
           try {
             var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
             var sheet = wb.Sheets[wb.SheetNames[0]];
-            var json = XLSX.utils.sheet_to_json(sheet, { raw: false });
+            var aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+            var headerIdx = 0;
+            for (var hi = 0; hi < Math.min(5, aoa.length); hi++) {
+              var normCells = (aoa[hi] || []).map(normImportKey);
+              if (normCells.some(function (c) { return c === 'nama' || c === 'namamurid' || c === 'namalengkap' || c === 'namasiswa'; }) &&
+                  normCells.some(function (c) { return c === 'kelas' || c === 'rombel' || c === 'kelasrombel' || c === 'nisn' || c === 'nis'; })) {
+                headerIdx = hi;
+                break;
+              }
+            }
+            var json = XLSX.utils.sheet_to_json(sheet, { raw: false, range: headerIdx });
             var mapped = json.map(function (row) {
+              var statusRaw = pickImportField(row, ['statusaktif', 'status', 'aktif']);
               return {
-                NISN: AppCore.padNisn10(row.NISN || row.nisn || ''),
-                NIS: row.NIS || row.nis || '',
-                Nama: row.Nama || row['Nama Lengkap'] || row.nama || '',
-                JenisKelamin: row.JenisKelamin || row['Jenis Kelamin'] || row.JK || 'Laki-laki',
-                Kelas: row.Kelas || row.kelas || ''
+                NISN: AppCore.padNisn10(pickImportField(row, ['nisn', 'nonisn'])),
+                NIS: pickImportField(row, ['nis', 'nonis', 'noinduk']),
+                Nama: pickImportField(row, ['nama', 'namamurid', 'namalengkap', 'namasiswa']),
+                JenisKelamin: pickImportField(row, ['jeniskelamin', 'jk', 'kelamin', 'gender', 'lp']) || 'Laki-laki',
+                Kelas: pickImportField(row, ['kelas', 'rombel', 'kelasrombel']),
+                StatusAktif: normalizeStatus(statusRaw || 'AKTIF')
               };
             }).filter(function (x) { return x.Nama && x.Kelas; });
             if (!mapped.length) throw new Error('Kolom Nama dan Kelas tidak ditemukan atau kosong.');

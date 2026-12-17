@@ -1749,7 +1749,10 @@ function bulkImportStudents(token, payload) {
         Nama: nama,
         JenisKelamin: normalizeGender_(item.JenisKelamin || 'Laki-laki'),
         Kelas: kelas,
-        StatusAktif: String(item.StatusAktif || 'AKTIF').trim(),
+        StatusAktif: (function (v) {
+          var up = String(v || 'AKTIF').trim().toUpperCase();
+          return (up === 'NONAKTIF' || up === 'NON-AKTIF' || up === 'TIDAK AKTIF' || up === 'FALSE' || up === '0') ? 'NONAKTIF' : 'AKTIF';
+        })(item.StatusAktif),
         UpdatedAt: now
       };
       if (match) {

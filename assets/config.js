@@ -5,7 +5,8 @@ window.APP_CONFIG = {
   APP_VERSION: 'v2.8.13',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Auto-sinkronisasi & pemulihan otomatis sheet Data_Murid (ensureStudentsSheetAndHeal_): mendeteksi tab siswa dengan nama/header bervariasi (Nama Murid, Jenis Kelamin, Rombel, Sheet1, dsb.), mengisi MuridID/StatusAktif otomatis, serta mencegah cache server/SWR kosong mengunci tampilan database'
+    'Auto-sinkronisasi & pemulihan otomatis sheet Data_Murid (ensureStudentsSheetAndHeal_): mendeteksi tab siswa dengan nama/header bervariasi (Nama Murid, Jenis Kelamin, Rombel, Sheet1, dsb.), mengisi MuridID/StatusAktif otomatis, serta mencegah cache server/SWR kosong mengunci tampilan database',
+    'Hardening Import & Template Excel Data Murid: mendukung alias kolom (Nama Murid, Nama Lengkap, Rombel, L/P, Status/StatusAktif) dan deteksi baris header otomatis'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
