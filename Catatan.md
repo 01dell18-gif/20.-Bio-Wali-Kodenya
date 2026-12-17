@@ -5,15 +5,15 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.15` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.16` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
-* **Repositori GitHub**: `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git` (branch `main`, wajib di-push setiap selesai update)
-* **Google Spreadsheet Database ID**: `1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE`
-* **Google Apps Script Project ID**: `1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO`
-* **Deployment ID GAS**: `AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw`
-* **Web App `/exec` URL**: `https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec`
+* **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
+* **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
+* **Google Apps Script Project ID**: `1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4`
+* **Deployment ID GAS**: `AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa`
+* **Web App `/exec` URL**: `https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec`
 * **Google Drive Assets**:
-  * Folder Upload Bukti & Pas Foto: `1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu`
+  * Folder Upload Bukti & Pas Foto: `1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl`
   * Logo Default: `1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`
   * Kop Surat Default: `1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-`
   * TTD Kepala Sekolah Default: `1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`
@@ -92,8 +92,8 @@
 7. **Export PDF Admin**: Gunakan `outputPdf(..., true)` untuk membuka *preview* di tab baru sebelum cetak/simpan.
 8. **Checklist Deploy Wajib Setelah Update**:
    * Jalankan validasi sintaks JS/HTML (`vm.Script` + cek link relatif + cek ID DOM).
-   * Jika `backend/Code.gs` berubah: jalankan `npx.cmd --yes @google/clasp push --force` dan `npx.cmd --yes @google/clasp deploy -i AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw -d "<versi>"` (atau jalankan `push-otomatis.cmd`).
-   * Selalu `git add -A && git commit && git push origin main` ke `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git`.
+   * Jika `backend/Code.gs` berubah: jalankan `npx.cmd --yes @google/clasp push --force` dan `npx.cmd --yes @google/clasp deploy -i AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa -d "<versi>"` (atau jalankan `push-otomatis.cmd`).
+   * Selalu `git add -A && git commit && git push origin main` ke `https://github.com/01dell18-gif/20.-BioWali-dipakai.git`.
 9. **Migrasi Database / Apps Script / Drive Baru**: **Tidak ada file `.html`** yang perlu diedit saat mengganti database; seluruh halaman `.html` membaca pengaturan secara terpusat dari `assets/config.js`. Cukup perbarui `backend/Code.gs`, `assets/config.js`, `backend/.clasp.json`, serta dokumentasi `.md`.
 
 ---
@@ -125,3 +125,4 @@
 * **`v2.8.13`**: Perbaikan otomatis pembacaan database `Data_Murid` melalui `ensureStudentsSheetAndHeal_()` (migrasi otomatis tab data siswa bila tab berbeda, normalisasi alias header seperti `Nama Murid`/`Jenis Kelamin`/`Rombel`, auto-pengisian `MuridID` & `StatusAktif` baris tempel manual), pencegahan cache kosong di `readSheetCached_` & `getPublicBootstrap`, hardening `Import Excel` (`data-murid.html` mendukung alias `Nama Murid`/`Rombel`/`StatusAktif` & deteksi baris header otomatis + `StatusAktif` pada Template Excel), serta tombol `Muat Ulang` pada `data-murid.html` yang menembus cache langsung ke database.
 * **`v2.8.14`**: Penambahan tombol ikon **Hapus Cache & Muat Ulang Web** di header tepat di sebelah badge Semester & Tahun Ajaran (`clearAllWebCacheAndReload` + akses `clearServerCache` untuk seluruh role login), penambahan menu **Hapus Data Database (Kecuali Data Admin)** pada `pengaturan-sistem.html` (`resetDataExceptAdmin` di `Code.gs` dengan pilihan dataset & popup peringatan konfirmasi sebelum menghapus sambil menjaga akun Admin & Pengaturan Sistem tetap aman), pembaruan default **TTD Kepala Sekolah** (`1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`), dan pembaruan default **Nama Sekolah** ke **`SMK Negeri FYJ Channel`** beserta migrasi otomatis pengaturan default lama via `migrateLegacyDefaultSettings_()`.
 * **`v2.8.15`**: Penataan ulang tata letak toolbar Filter, Import/Export Excel, & Ekspor PDF pada seluruh menu Database (`data-murid`, `data-guru`, `data-jurusan`, `data-mapel`) dan Rekap (`rekap-biodata`, `rekap-absensi`, `rekap-jurnal`, `rekap-kejadian`) melalui pemisahan baris Filter vs Aksi serta pengelompokan ke menu dropdown **`Excel & Impor ▾`** (`initActionDropdowns`) agar tidak penuh; disertai penyempurnaan responsivitas **Mode Mobile** (judul topbar anti-terpotong, tab morph scrollable, padding tabel & *bottom-sheet* aman, tombol grid 2 kolom, dan jarak aman footer).
+* **`v2.8.16`**: Pemindahan koneksi Database Spreadsheet (`1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`), Apps Script (`1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4`), Folder Drive Upload (`1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl`), Web App `/exec` (`AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa`), dan GitHub `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` dengan tetap mempertahankan Aset Default (Logo, Kop Surat, dan TTD Kepsek).

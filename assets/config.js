@@ -2,15 +2,14 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.15',
+  APP_VERSION: 'v2.8.16',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Penataan ulang toolbar Filter, Import/Export Excel, dan Ekspor PDF di seluruh halaman Database & Rekap agar lapang dan tidak penuh (menggunakan Dropdown Menu Excel & pemisahan baris filter vs aksi)',
-    'Penyempurnaan mode Mobile: header judul responsif anti-terpotong, tab morph scrollable, padding tabel & bottom-sheet aman, tombol grid 2 kolom di dashboard/rekap, dan jarak aman footer di atas bottom navigation bar'
+    'Pemindahan koneksi Database Spreadsheet (1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs), Apps Script (1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4), Folder Drive Upload (1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl), Web App /exec, dan GitHub 20.-BioWali-dipakai.git dengan aset default tetap dipertahankan'
   ],
-  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
-  SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
-  UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
+  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
+  SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
+  UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_NAMA_SEKOLAH: 'SMK Negeri FYJ Channel',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
