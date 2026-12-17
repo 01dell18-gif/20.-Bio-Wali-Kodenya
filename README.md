@@ -1,6 +1,6 @@
 # BioWali — Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan
 
-Aplikasi web **Dual-Host Multi-Page** (`v2.8.7`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
+Aplikasi web **Dual-Host Multi-Page** (`v2.8.8`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (12 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
 
 ---
 
@@ -25,8 +25,8 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.8.7`) untuk manajemen keseharian seko
 - `rekap-jurnal.html` — Grup **Hasil Data**: Rekap Jurnal Mengajar, Kartu Efektivitas KBM, Detail & pratinjau TTD, tautan bukti `Bukti <Tanggal>`, Ekspor PDF berkop + kolom **TTD Guru** + tautan klik utuh + blok TTD Kepsek & Guru berserta NIP, serta Excel
 - `rekap-kejadian.html` — Grup **Hasil Data**: Rekap Kejadian / Bimbingan, ubah status cepat, Edit, Hapus, Preview PDF berlampiran foto bukti & TTD Kepsek/Guru + NIP, serta Excel
 - `pengaturan-sistem.html` — Grup **Pengaturan** *(Khusus Admin)*: Identitas sekolah, Nama & NIP Kepala Sekolah, Semester/Tahun Ajaran aktif, Preview & Toggle Tautan/Upload Logo, Kop Surat & TTD Kepsek, Folder Drive, sinkronisasi 12 sheet & bersihkan cache, serta pengaturan URL `/exec`
-- `profil.html` — Grup **Pengaturan**: Profil akun sesuai role, ubah password, dan TTD Digital Guru
-- `manajemen-pengguna.html` — Grup **Pengaturan** *(Khusus Admin)*: CRUD akun pengguna + ComboBox Data Guru otomatis mengisi NIP & Kelas Binaan
+- `profil.html` — Grup **Pengaturan**: Profil akun sesuai role, ubah password dengan ikon mata tampil/sembunyikan, dan TTD Digital Guru
+- `manajemen-pengguna.html` — Grup **Pengaturan** *(Khusus Admin)*: CRUD akun pengguna, kolom tabel Password dengan tombol mata lihat password, & ComboBox Data Guru otomatis mengisi NIP & Kelas Binaan
 
 ### Aset, Backend & Utilitas Deploy
 - `assets/config.js`, `assets/app-core.js`, `assets/app-theme.css`, `assets/pdf-engine.js`

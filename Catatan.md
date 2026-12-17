@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.7` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.8` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -54,8 +54,8 @@
 11. `rekap-jurnal.html` — Grup **Hasil Data**: Filter Semester/Tahun Ajaran/Kelas/Guru/Mapel/Tanggal + Kartu Efektivitas KBM (Target Pertemuan, Total Jurnal, %) + Modal Detail & TTD + Edit/Hapus + Cetak/Ekspor PDF (dengan bukti foto & TTD Kiri Kepsek / Kanan Guru) + Excel.
 12. `rekap-kejadian.html` — Grup **Hasil Data**: Filter tanggal/Kelas/Lokasi/Status Penanganan + Modal Detail & Bukti + Ubah Status Penanganan cepat, Edit & Hapus + Preview PDF di tab baru + Excel + tombol aksi ikon.
 13. `pengaturan-sistem.html` — Grup **Pengaturan** (*Admin only*): Identitas sekolah, kepala sekolah, semester/tahun ajaran aktif, Preview & *Toggle Switch* (Tautan URL / Upload File) untuk Logo, Kop Surat Default & TTD Kepsek, Folder Drive, status form publik, bersihkan cache server, sinkronkan sheet, override URL `/exec`.
-14. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password + TTD Digital Guru.
-15. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
+14. `profil.html` — Grup **Pengaturan**: Profil akun sesuai role + ganti password dengan ikon mata tampil/sembunyikan + TTD Digital Guru.
+15. `manajemen-pengguna.html` — Grup **Pengaturan** (*Admin only*): CRUD akun pengguna (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`), kolom tabel **Password** dengan tombol mata lihat/sembunyikan (`PasswordEnc`), serta ComboBox `Nama Lengkap` dari `Data_Guru` yang otomatis mengisi `NIP`, `Kelas Binaan`, `Role`, dan saran `Username`.
 
 ### E. Utilitas Deployment (`root`)
 * `push-otomatis.cmd` — Script Windows CMD interaktif yang meminta tautan URL proyek/deployment Google Apps Script dan URL repositori GitHub, memperbarui `backend/.clasp.json` / remote Git bila diperlukan, lalu menjalankan `clasp push --force`, `clasp deploy`, serta `git commit` & `git push` otomatis.
@@ -64,7 +64,7 @@
 
 ## 3. Struktur Database Google Spreadsheet (12 Sheet)
 1. `Pengaturan` — Konfigurasi key-value sekolah & sistem.
-2. `Users` — Akun staf (`UserID`, `Username`, `PasswordHash`, `Salt`, `NamaLengkap`, `Role`, `NIP`, `WaliKelas`, `NoWA`, `Status`, `CreatedAt`, `LastLogin`, `TtdDataUrl`).
+2. `Users` — Akun staf (`UserID`, `Username`, `PasswordHash`, `Salt`, `NamaLengkap`, `Role`, `NIP`, `WaliKelas`, `NoWA`, `Status`, `CreatedAt`, `LastLogin`, `TtdDataUrl`, `PasswordEnc`).
 3. `Data_Murid` — Master murid (`MuridID`, `NISN`, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`, `UpdatedAt`).
 4. `Data_Guru` — Master guru (`GuruID`, `NamaGuru`, `NIP`, `WaliKelas`, `NoWA`, `Jabatan`, `StatusAktif`, `UpdatedAt`).
 5. `Data_Jurusan` — Master jurusan (`JurusanID`, `KodeJurusan`, `NamaJurusan`, `Keterangan`, `StatusAktif`, `UpdatedAt`).
@@ -114,3 +114,4 @@
 * **`v2.8.5`**: Perbaikan bug kritis `.hidden { display: none !important; }` di `assets/app-theme.css` yang sebelumnya menyembunyikan kontainer responsif `hidden md:block`, `hidden sm:block`, `hidden md:inline-flex`, dan `hidden sm:table-cell` di desktop (mengembalikan tabel `rekap-jurnal.html` dan header info pengguna/semester di topbar); penyelarasan tampilan tabel `data-mapel.html` agar tampil langsung seperti `data-murid.html` dan `data-guru.html`; serta penambahan tautan berlabel `Bukti <Tanggal>` dan pratinjau mini TTD pada baris tabel `rekap-jurnal.html`.
 * **`v2.8.6`**: Penambahan peta NIP guru (`getTeacherNipsMap_()` dari `Users` & `Data_Guru` pada `getJournals`, `getAttendanceRecap`, dan `getIncidents`) serta kewajiban cetak **`NIP. <nomor>`** atau **`NIP. -`** pada TTD Kepala Sekolah dan Guru di seluruh dokumen PDF (`drawKepsekAndTeacherSignatures`); perbaikan audit database (`upsertUser` kini mempertahankan `TtdDataUrl` & `NoWA`, `bumpDataVersion_()` pada mutasi akun/profil, serta *hoisting* `openIncidentForEdit` pada `kejadian-bimbingan.html` agar fitur Edit dari Rekap Kejadian berjalan); penambahan script interaktif **`push-otomatis.cmd`** untuk deploy ke Apps Script & GitHub; serta sinkronisasi seluruh file `.md` (`Catatan.md`, `README.md`, `Teknik Pembuatan.md`).
 * **`v2.8.7`**: Pembukaan hak **Tambah Mapel** pada menu `Data Mata Pelajaran` untuk seluruh role yang login (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL` di `config.js`, `data-mapel.html`, & `upsertSubject` di `Code.gs` dengan proteksi tolak edit dan cek duplikat nama mapel), sementara kolom **Aksi** tetap bersifat **Pelihat (`Read-only`)** serta tombol Edit, Hapus & Impor/Ekspor Excel tetap khusus Admin.
+* **`v2.8.8`**: Penambahan ikon mata tampil/sembunyikan pada `Password Saat Ini` & `Password Baru` di `profil.html` serta modal `u-Password` di `manajemen-pengguna.html`; serta penambahan kolom tabel **Password** lengkap dengan tombol mata lihat password di `manajemen-pengguna.html` yang membaca dekripsi `PasswordEnc` (`VAULT_SECRET_V1` di `ScriptProperties`, otomatis terisi saat membuat/mengedit/mengganti password dan saat login akun lama).

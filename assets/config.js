@@ -2,11 +2,11 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.7',
+  APP_VERSION: 'v2.8.8',
   VERSION_DATE: '17 Des 2026',
   VERSION_NOTES: [
-    'Menu Data Mata Pelajaran kini mengizinkan semua role yang login (Admin, Wali Kelas, Guru BK, Instruktur PKL) untuk menambah Mapel baru (+ Tambah Mapel)',
-    'Kolom Aksi Data Mata Pelajaran tetap bersifat Pelihat (Read-only) bagi non-Admin, sedangkan Edit, Hapus & Impor/Ekspor Excel khusus Admin'
+    'Penambahan ikon mata tampil/sembunyikan password pada Password Saat Ini, Password Baru di Profil Saya, dan modal Manajemen Pengguna',
+    'Penambahan kolom tabel Password dengan tombol mata pada Manajemen Pengguna (khusus Admin; password terenkripsi VAULT_SECRET_V1 di sheet Users & otomatis terisi saat dibuat, diubah, atau login)'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
   SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',

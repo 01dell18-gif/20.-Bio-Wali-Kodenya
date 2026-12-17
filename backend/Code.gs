@@ -33,7 +33,7 @@ var SHEETS = {
 
 var HEADERS = {
   Pengaturan: ['Key', 'Value', 'Keterangan', 'UpdatedAt'],
-  Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'Status', 'CreatedAt', 'LastLogin', 'TtdDataUrl'],
+  Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'Status', 'CreatedAt', 'LastLogin', 'TtdDataUrl', 'PasswordEnc'],
   Data_Murid: ['MuridID', 'NISN', 'NIS', 'Nama', 'JenisKelamin', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Guru: ['GuruID', 'NamaGuru', 'NIP', 'WaliKelas', 'NoWA', 'Jabatan', 'StatusAktif', 'UpdatedAt'],
   Data_Jurusan: ['JurusanID', 'KodeJurusan', 'NamaJurusan', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
@@ -684,6 +684,51 @@ function hashPassword_(password, salt) {
   }).join('');
 }
 
+function getServerVaultKey_() {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('VAULT_SECRET_V1');
+  if (!key) {
+    key = Utilities.getUuid() + '-' + Utilities.getUuid();
+    props.setProperty('VAULT_SECRET_V1', key);
+  }
+  return key;
+}
+
+function xorVaultBytes_(bytes, salt, secret) {
+  var out = [];
+  var blockIdx = -1;
+  var keyBytes = [];
+  for (var i = 0; i < bytes.length; i++) {
+    var bIdx = Math.floor(i / 32);
+    if (bIdx !== blockIdx) {
+      blockIdx = bIdx;
+      keyBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secret + ':' + String(salt || '') + ':' + bIdx, Utilities.Charset.UTF_8);
+    }
+    var x = (bytes[i] & 255) ^ (keyBytes[i % 32] & 255);
+    out.push(x > 127 ? x - 256 : x);
+  }
+  return out;
+}
+
+function encryptVaultText_(plain, salt) {
+  if (plain === null || plain === undefined || plain === '') return '';
+  var rawBytes = Utilities.newBlob(String(plain), 'text/plain', 'p.txt').getBytes();
+  var encBytes = xorVaultBytes_(rawBytes, salt, getServerVaultKey_());
+  return 'v1:' + Utilities.base64Encode(encBytes);
+}
+
+function decryptVaultText_(cipher, salt) {
+  var s = String(cipher || '').trim();
+  if (!s || s.indexOf('v1:') !== 0) return '';
+  try {
+    var encBytes = Utilities.base64Decode(s.substring(3));
+    var decBytes = xorVaultBytes_(encBytes, salt, getServerVaultKey_());
+    return Utilities.newBlob(decBytes).getDataAsString('UTF-8');
+  } catch (e) {
+    return '';
+  }
+}
+
 function generateRandomCode_(len) {
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var out = '';
@@ -711,7 +756,9 @@ function seedDefaultAdminIfEmpty_() {
     NoWA: '',
     Status: 'AKTIF',
     CreatedAt: now,
-    LastLogin: ''
+    LastLogin: '',
+    TtdDataUrl: '',
+    PasswordEnc: encryptVaultText_('Admin@2026', salt)
   });
 }
 
@@ -774,6 +821,9 @@ function loginUser(payload) {
       CreatedAt: nowIso
     });
 
+    if (!found.PasswordEnc) {
+      found.PasswordEnc = encryptVaultText_(password, found.Salt);
+    }
     found.LastLogin = nowIso;
     updateSheetRow_(SHEETS.USERS, found._rowIndex, found);
 
@@ -2485,6 +2535,10 @@ function saveSettings(token, payload) {
 function getUsers(token) {
   requireRole_(token, ['Admin']);
   var users = readSheetRows_(SHEETS.USERS).map(function (u) {
+    var plainPw = decryptVaultText_(u.PasswordEnc, u.Salt);
+    if (!plainPw && String(u.Username || '').toLowerCase() === 'admin' && hashPassword_('Admin@2026', u.Salt) === u.PasswordHash) {
+      plainPw = 'Admin@2026';
+    }
     return {
       UserID: u.UserID,
       Username: u.Username,
@@ -2495,7 +2549,8 @@ function getUsers(token) {
       NoWA: u.NoWA,
       Status: u.Status,
       CreatedAt: u.CreatedAt,
-      LastLogin: u.LastLogin
+      LastLogin: u.LastLogin,
+      PasswordPlain: plainPw || ''
     };
   });
   var teachers = readSheetCached_(SHEETS.GURU).map(stripRowMeta_);
@@ -2523,9 +2578,11 @@ function upsertUser(token, payload) {
     var now = nowIso_();
     var salt = target ? target.Salt : Utilities.getUuid().replace(/-/g, '').substring(0, 16);
     var passwordHash = target ? target.PasswordHash : '';
+    var passwordEnc = target ? (target.PasswordEnc || '') : '';
     if (d.Password && String(d.Password).length >= 6) {
       salt = Utilities.getUuid().replace(/-/g, '').substring(0, 16);
       passwordHash = hashPassword_(d.Password, salt);
+      passwordEnc = encryptVaultText_(d.Password, salt);
     } else if (!target) {
       return { ok: false, error: 'Password minimal 6 karakter untuk akun baru.' };
     }
@@ -2543,7 +2600,8 @@ function upsertUser(token, payload) {
       Status: String(d.Status || 'AKTIF').trim(),
       CreatedAt: target ? target.CreatedAt : now,
       LastLogin: target ? target.LastLogin : '',
-      TtdDataUrl: target ? (target.TtdDataUrl || '') : ''
+      TtdDataUrl: target ? (target.TtdDataUrl || '') : '',
+      PasswordEnc: passwordEnc
     };
     if (target) updateSheetRow_(SHEETS.USERS, target._rowIndex, obj);
     else appendSheetRow_(SHEETS.USERS, obj);
@@ -2591,6 +2649,7 @@ function updateProfile(token, payload) {
           }
           u.Salt = Utilities.getUuid().replace(/-/g, '').substring(0, 16);
           u.PasswordHash = hashPassword_(payload.newPassword, u.Salt);
+          u.PasswordEnc = encryptVaultText_(payload.newPassword, u.Salt);
         }
         updateSheetRow_(SHEETS.USERS, u._rowIndex, u);
         bumpDataVersion_();
