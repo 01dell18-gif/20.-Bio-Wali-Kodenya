@@ -5,15 +5,15 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.8.8` (17 Desember 2026)
+* **Versi Aktif**: `v2.8.9` (17 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
-* **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
-* **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
-* **Google Apps Script Project ID**: `1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4`
-* **Deployment ID GAS**: `AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa`
-* **Web App `/exec` URL**: `https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec`
+* **Repositori GitHub**: `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git` (branch `main`, wajib di-push setiap selesai update)
+* **Google Spreadsheet Database ID**: `1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE`
+* **Google Apps Script Project ID**: `1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO`
+* **Deployment ID GAS**: `AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw`
+* **Web App `/exec` URL**: `https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec`
 * **Google Drive Assets**:
-  * Folder Upload Bukti & Pas Foto: `1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl`
+  * Folder Upload Bukti & Pas Foto: `1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu`
   * Logo Default: `1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-`
   * Kop Surat Default: `1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-`
 
@@ -90,8 +90,8 @@
 7. **Export PDF Admin**: Gunakan `outputPdf(..., true)` untuk membuka *preview* di tab baru sebelum cetak/simpan.
 8. **Checklist Deploy Wajib Setelah Update**:
    * Jalankan validasi sintaks JS/HTML (`vm.Script` + cek link relatif + cek ID DOM).
-   * Jika `backend/Code.gs` berubah: jalankan `npx.cmd --yes @google/clasp push --force` dan `npx.cmd --yes @google/clasp deploy -i AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa -d "<versi>"`.
-   * Selalu `git add -A && git commit && git push origin main` ke `https://github.com/01dell18-gif/20.-BioWali-dipakai.git`.
+   * Jika `backend/Code.gs` berubah: jalankan `npx.cmd --yes @google/clasp push --force` dan `npx.cmd --yes @google/clasp deploy -i AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw -d "<versi>"` (atau jalankan `push-otomatis.cmd`).
+   * Selalu `git add -A && git commit && git push origin main` ke `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git`.
 
 ---
 
@@ -115,3 +115,4 @@
 * **`v2.8.6`**: Penambahan peta NIP guru (`getTeacherNipsMap_()` dari `Users` & `Data_Guru` pada `getJournals`, `getAttendanceRecap`, dan `getIncidents`) serta kewajiban cetak **`NIP. <nomor>`** atau **`NIP. -`** pada TTD Kepala Sekolah dan Guru di seluruh dokumen PDF (`drawKepsekAndTeacherSignatures`); perbaikan audit database (`upsertUser` kini mempertahankan `TtdDataUrl` & `NoWA`, `bumpDataVersion_()` pada mutasi akun/profil, serta *hoisting* `openIncidentForEdit` pada `kejadian-bimbingan.html` agar fitur Edit dari Rekap Kejadian berjalan); penambahan script interaktif **`push-otomatis.cmd`** untuk deploy ke Apps Script & GitHub; serta sinkronisasi seluruh file `.md` (`Catatan.md`, `README.md`, `Teknik Pembuatan.md`).
 * **`v2.8.7`**: Pembukaan hak **Tambah Mapel** pada menu `Data Mata Pelajaran` untuk seluruh role yang login (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL` di `config.js`, `data-mapel.html`, & `upsertSubject` di `Code.gs` dengan proteksi tolak edit dan cek duplikat nama mapel), sementara kolom **Aksi** tetap bersifat **Pelihat (`Read-only`)** serta tombol Edit, Hapus & Impor/Ekspor Excel tetap khusus Admin.
 * **`v2.8.8`**: Penambahan ikon mata tampil/sembunyikan pada `Password Saat Ini` & `Password Baru` di `profil.html` serta modal `u-Password` di `manajemen-pengguna.html`; serta penambahan kolom tabel **Password** lengkap dengan tombol mata lihat password di `manajemen-pengguna.html` yang membaca dekripsi `PasswordEnc` (`VAULT_SECRET_V1` di `ScriptProperties`, otomatis terisi saat membuat/mengedit/mengganti password dan saat login akun lama).
+* **`v2.8.9`**: Migrasi infrastruktur penuh ke Database Spreadsheet baru (`1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE`), Google Apps Script Project ID baru (`1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO`), Folder Drive Upload baru (`1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu`), Web App `/exec` baru (`AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw`), dan Repositori GitHub `https://github.com/01dell18-gif/20.-Bio-Wali-Kodenya.git` (aset default Logo, Kop Surat & TTD Kepsek dipertahankan); serta isolasi otomatis `localStorage` per `SPREADSHEET_ID` (`DB_SCOPE`) di `app-core.js` agar sesi database lama tidak bentrok di origin `github.io` yang sama.

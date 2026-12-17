@@ -221,7 +221,7 @@
           if (b && b.ok) {
             if (b.settings) {
               settings = b.settings;
-              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(b.settings));
+              AppCore.setCachedSettings(b.settings);
               if (b.settings.TAHUN_AJARAN_AKTIF) document.getElementById('fil-tahun').value = b.settings.TAHUN_AJARAN_AKTIF;
             }
             var sel = document.getElementById('fil-kelas');

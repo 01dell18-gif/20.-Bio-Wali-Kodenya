@@ -219,7 +219,7 @@
             var lockedKelas = (user.role === 'Wali Kelas' && user.waliKelas) ? user.waliKelas : '';
             populateDropdown('fil-kelas', '-- Semua Kelas --', Object.keys(kelasMap).sort(), lockedKelas);
             if (res.settings) {
-              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+              AppCore.setCachedSettings(res.settings);
               if (!document.getElementById('fil-tahun').value && res.settings.TAHUN_AJARAN_AKTIF) {
                 document.getElementById('fil-tahun').value = res.settings.TAHUN_AJARAN_AKTIF;
               }

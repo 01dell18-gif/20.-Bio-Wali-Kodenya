@@ -515,7 +515,7 @@
             recentRows = res.rows || [];
             if (res.settings) {
               settings = res.settings;
-              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+              AppCore.setCachedSettings(res.settings);
               if (!document.getElementById('f-JurnalID').value) {
                 if (res.settings.SEMESTER_AKTIF) document.getElementById('f-Semester').value = res.settings.SEMESTER_AKTIF;
                 if (res.settings.TAHUN_AJARAN_AKTIF) document.getElementById('f-TahunAjaran').value = res.settings.TAHUN_AJARAN_AKTIF;

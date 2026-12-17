@@ -135,7 +135,7 @@
           var boot = await AppCore.apiCall('getAdminBootstrap', {});
           if (boot && boot.ok) {
             if (boot.settings) {
-              localStorage.setItem('sipmurid_settings_cache', JSON.stringify(boot.settings));
+              AppCore.setCachedSettings(boot.settings);
               if (boot.settings.SEMESTER_AKTIF) document.getElementById('sel-semester').value = boot.settings.SEMESTER_AKTIF;
               if (boot.settings.TAHUN_AJARAN_AKTIF) document.getElementById('inp-tahun').value = boot.settings.TAHUN_AJARAN_AKTIF;
             }

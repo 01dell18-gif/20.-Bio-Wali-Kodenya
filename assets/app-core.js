@@ -6,22 +6,31 @@
 (function (global) {
   'use strict';
 
-  var CACHE_PREFIX = 'sipmurid_cache_';
-  var URL_OVERRIDE_KEY = 'sipmurid_webapp_url_override';
-  var TOKEN_KEY = 'sipmurid_auth_token';
-  var USER_KEY = 'sipmurid_auth_user';
-  var SETTINGS_KEY = 'sipmurid_settings_cache';
+  var DB_SCOPE = '_' + String((global.APP_CONFIG && global.APP_CONFIG.SPREADSHEET_ID) || 'default').replace(/[^a-zA-Z0-9]/g, '').slice(-8);
+  var CACHE_PREFIX = 'sipmurid_cache' + DB_SCOPE + '_';
+  var URL_OVERRIDE_KEY = 'sipmurid_webapp_url_override' + DB_SCOPE;
+  var TOKEN_KEY = 'sipmurid_auth_token' + DB_SCOPE;
+  var USER_KEY = 'sipmurid_auth_user' + DB_SCOPE;
+  var SETTINGS_KEY = 'sipmurid_settings_cache' + DB_SCOPE;
 
   (function purgeStaleCacheOnDeploy() {
     try {
       var ver = (global.APP_CONFIG && global.APP_CONFIG.APP_VERSION) || '';
+      var dbId = (global.APP_CONFIG && global.APP_CONFIG.SPREADSHEET_ID) || '';
       var prev = localStorage.getItem('sipmurid_app_ver') || '';
-      if (ver && ver !== prev) {
+      var prevDb = localStorage.getItem('sipmurid_active_db') || '';
+      if ((ver && ver !== prev) || (dbId && dbId !== prevDb)) {
         for (var i = sessionStorage.length - 1; i >= 0; i--) {
           var k = sessionStorage.key(i);
           if (k && k.indexOf('sip_apicache_') === 0) sessionStorage.removeItem(k);
         }
-        localStorage.setItem('sipmurid_app_ver', ver);
+        if (dbId && dbId !== prevDb) {
+          ['sipmurid_auth_token', 'sipmurid_auth_user', 'sipmurid_settings_cache', 'sipmurid_webapp_url_override'].forEach(function (legacyKey) {
+            localStorage.removeItem(legacyKey);
+          });
+          localStorage.setItem('sipmurid_active_db', dbId);
+        }
+        if (ver) localStorage.setItem('sipmurid_app_ver', ver);
       }
     } catch (e) {}
   })();
@@ -273,6 +282,12 @@
       var raw = localStorage.getItem(SETTINGS_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch (e) { return {}; }
+  }
+
+  function setCachedSettings(settings) {
+    try {
+      if (settings) localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (e) {}
   }
 
   function handleUnauthorized() {
@@ -1061,6 +1076,7 @@
     setAuthSession: setAuthSession,
     clearAuthSession: clearAuthSession,
     getCachedSettings: getCachedSettings,
+    setCachedSettings: setCachedSettings,
     requireAuthPage: requireAuthPage,
     doLogout: doLogout,
     escapeHtml: escapeHtml,

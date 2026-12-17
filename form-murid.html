@@ -543,12 +543,14 @@
       var formSection = document.getElementById('biodata-form-section');
       var formEl = document.getElementById('biodata-form');
 
+      var dbSuffix = '_' + String((window.APP_CONFIG && window.APP_CONFIG.SPREADSHEET_ID) || 'db').replace(/[^a-zA-Z0-9]/g, '').slice(-8);
+
       function getLocalDraftKey(kelas, nama) {
-        return 'sipmurid_bio_draft_' + (kelas + '_' + nama).toLowerCase().replace(/\s+/g, '_');
+        return 'sipmurid_bio_draft' + dbSuffix + '_' + (kelas + '_' + nama).toLowerCase().replace(/\s+/g, '_');
       }
 
       function getLocalDeviceToken() {
-        var k = 'sipmurid_device_draft_token';
+        var k = 'sipmurid_device_draft_token' + dbSuffix;
         var v = localStorage.getItem(k);
         if (!v) {
           v = 'DEV-' + Math.random().toString(36).slice(2) + Date.now().toString(36);

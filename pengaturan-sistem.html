@@ -278,7 +278,7 @@
             refreshAssetPreview('logo', res.settings.LOGO_FILE_ID || '');
             refreshAssetPreview('kop', res.settings.KOP_FILE_ID || '');
             refreshAssetPreview('ttdkepsek', res.settings.TTD_KEPSEK_FILE_ID || (window.APP_CONFIG && window.APP_CONFIG.DEFAULT_TTD_KEPSEK_ID) || '');
-            localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+            AppCore.setCachedSettings(res.settings);
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }
       }
@@ -292,7 +292,7 @@
         try {
           var res = await AppCore.apiCall('saveSettings', { settings: updates });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
-          localStorage.setItem('sipmurid_settings_cache', JSON.stringify(res.settings));
+          AppCore.setCachedSettings(res.settings);
           AppCore.showToast('Pengaturan sistem berhasil disimpan.', 'success');
         } catch (err) { AppCore.showToast(err.message, 'error'); }
         finally { btn.disabled = false; }
