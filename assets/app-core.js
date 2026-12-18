@@ -425,6 +425,17 @@
     return parts[2] + ' ' + (bulan[idx] || parts[1]) + ' ' + parts[0];
   }
 
+  function formatDateLongId(ymd) {
+    if (!ymd) return '-';
+    var s = String(ymd).trim();
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return s;
+    var bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var idx = parseInt(m[2], 10) - 1;
+    var dd = String(parseInt(m[3], 10)).padStart(2, '0');
+    return dd + ' ' + (bulan[idx] || m[2]) + ' ' + m[1];
+  }
+
   function getDriveThumbUrl(fileIdOrUrl) {
     if (!fileIdOrUrl) return '';
     var s = String(fileIdOrUrl).trim();
@@ -1331,6 +1342,7 @@
     normalizeGender: normalizeGender,
     todayYmd: todayYmd,
     formatDateId: formatDateId,
+    formatDateLongId: formatDateLongId,
     getDriveThumbUrl: getDriveThumbUrl,
     getCurrentPageFile: getCurrentPageFile,
     iconSvg: iconSvg,

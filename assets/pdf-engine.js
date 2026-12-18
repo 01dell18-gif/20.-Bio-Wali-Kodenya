@@ -191,6 +191,8 @@
       doc.text('3 x 4', 180, y + 22, { align: 'center' });
     }
 
+    var tglLahirFmt = (global.AppCore && global.AppCore.formatDateLongId) ? global.AppCore.formatDateLongId(bio.TanggalLahir) : bio.TanggalLahir;
+
     // Ringkasan identitas samping pas foto
     doc.autoTable({
       startY: y,
@@ -203,7 +205,7 @@
         ['Nama Panggilan', ': ' + toPdfSafeText(bio.NamaPanggilan)],
         ['NISN / NIS', ': ' + toPdfSafeText(bio.NISN) + ' / ' + toPdfSafeText(bio.NIS)],
         ['NIK', ': ' + toPdfSafeText(bio.NIK)],
-        ['Tempat, Tgl Lahir', ': ' + toPdfSafeText(bio.TempatLahir) + ', ' + toPdfSafeText(bio.TanggalLahir)],
+        ['Tempat, Tgl Lahir', ': ' + toPdfSafeText(bio.TempatLahir) + ', ' + toPdfSafeText(tglLahirFmt)],
         ['Jenis Kelamin', ': ' + toPdfSafeText(bio.JenisKelamin)],
         ['No. WhatsApp Aktif', ': ' + toPdfSafeText(bio.NoWA)]
       ]

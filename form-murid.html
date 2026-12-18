@@ -856,7 +856,7 @@
               rowTr('Nama Panggilan', d.NamaPanggilan) +
               rowTr('NISN / NIS', (d.NISN || '-') + ' / ' + (d.NIS || '-')) +
               rowTr('NIK', d.NIK) +
-              rowTr('TTL', (d.TempatLahir || '-') + ', ' + (d.TanggalLahir || '-')) +
+              rowTr('TTL', (d.TempatLahir || '-') + ', ' + AppCore.formatDateLongId(d.TanggalLahir)) +
               rowTr('Jenis Kelamin', d.JenisKelamin) +
               rowTr('No. WhatsApp', d.NoWA) +
             '</table>' +
