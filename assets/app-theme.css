@@ -837,6 +837,7 @@ table thead th {
 @media (max-width: 1023px) {
   .app-sidebar {
     transform: translateX(-100%);
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
   }
   .app-sidebar.open {
     transform: translateX(0);
