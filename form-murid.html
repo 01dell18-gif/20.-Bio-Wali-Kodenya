@@ -228,7 +228,7 @@
               <input id="f-KodePos" name="KodePos" type="text" inputmode="numeric" required class="flat-input font-mono-code" placeholder="5 digit kode pos">
             </div>
             <div>
-              <label class="flat-label" for="inp-pas-foto">Pas Foto Murid (3x4, JPG/PNG)</label>
+              <label class="flat-label" for="inp-pas-foto">Pas Foto Murid (3x4, JPG/PNG) <span class="text-red-600">*</span></label>
               <div class="flex items-center gap-3">
                 <div class="relative shrink-0">
                   <img id="preview-pas-foto" src="" alt="Pas Foto" class="w-16 h-20 rounded-lg border border-slate-200 object-cover bg-slate-100 hidden">
@@ -982,7 +982,9 @@
       function updateProgress() {
         var reqs = Array.prototype.slice.call(formEl.querySelectorAll('[required]'));
         var filled = reqs.filter(function (el) { return String(el.value || '').trim() !== ''; }).length;
-        var pct = reqs.length ? Math.round((filled / reqs.length) * 100) : 0;
+        var hasPhoto = !!(activeContext.localPhotoDataUrl || activeContext.pasFotoFileId || activeContext.pasFotoUrl);
+        var total = reqs.length + 1;
+        var pct = total ? Math.round(((filled + (hasPhoto ? 1 : 0)) / total) * 100) : 0;
         document.getElementById('lbl-progress-pct').textContent = pct + '%';
         document.getElementById('bar-progress').style.width = pct + '%';
       }
@@ -1270,6 +1272,13 @@
             AppCore.showToast('Lengkapi kolom wajib terlebih dahulu.', 'warn');
             return;
           }
+        }
+        var hasPhoto = !!(activeContext.localPhotoDataUrl || activeContext.pasFotoFileId || activeContext.pasFotoUrl);
+        if (!hasPhoto) {
+          goToStep(0);
+          document.getElementById('inp-pas-foto').focus();
+          AppCore.showToast('Pas Foto Murid (3x4) wajib diunggah sebelum mengirim.', 'warn');
+          return;
         }
         var nisnVal = String(formEl.elements['NISN'].value || '').replace(/\D/g, '');
         var nikVal = String(formEl.elements['NIK'].value || '').replace(/\D/g, '');
