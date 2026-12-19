@@ -74,11 +74,11 @@
       </div>
 
       <div class="mt-3 flex items-center justify-between flex-wrap gap-2">
-        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+        <label id="wrap-manual-student" class="hidden inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
           <input type="checkbox" id="chk-manual-student" class="rounded border-slate-300 text-teal-700">
           <span>Nama saya belum ada di daftar kelas (input manual)</span>
         </label>
-        <button type="button" id="btn-open-form" class="flat-btn flat-btn-primary text-sm">Tampilkan Form Biodata</button>
+        <button type="button" id="btn-open-form" class="flat-btn flat-btn-primary text-sm ml-auto">Tampilkan Form Biodata</button>
       </div>
     </section>
 
@@ -623,6 +623,15 @@
         if (String(st.formPublikAktif || 'YA').toUpperCase() !== 'YA') {
           document.getElementById('banner-closed').classList.remove('hidden');
         }
+        var allowManual = String(st.izinkanInputManual || 'TIDAK').toUpperCase() === 'YA';
+        var wrapManualOpt = document.getElementById('wrap-manual-student');
+        if (wrapManualOpt) wrapManualOpt.classList.toggle('hidden', !allowManual);
+        if (!allowManual) {
+          chkManual.checked = false;
+          manualWrap.classList.add('hidden');
+          selNama.classList.remove('hidden');
+          inpManual.value = '';
+        }
         var prevKelas = selKelas.value;
         var html = '<option value="">-- Pilih Kelas --</option>';
         (res.kelasList || []).forEach(function (k) {
@@ -689,7 +698,8 @@
         var kelas = selKelas.value.trim();
         var nama = '';
         var muridId = '';
-        if (chkManual.checked) {
+        var allowManualNow = String((pubData && pubData.settings && pubData.settings.izinkanInputManual) || 'TIDAK').toUpperCase() === 'YA';
+        if (chkManual.checked && allowManualNow) {
           nama = inpManual.value.trim();
         } else {
           var opt = selNama.options[selNama.selectedIndex];

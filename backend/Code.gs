@@ -809,6 +809,7 @@ function seedDefaultSettingsIfEmpty_() {
     ['UPLOAD_FOLDER_ID', CONFIG.UPLOAD_FOLDER_ID, 'Google Drive Folder ID penyimpanan foto bukti'],
     ['FORM_PUBLIK_AKTIF', 'YA', 'Status akses form biodata murid publik (YA / TIDAK)'],
     ['VERIFIKASI_DRAF_KETAT', 'YA', 'Wajib verifikasi kode draf / 4 digit NISN saat lanjutkan draf'],
+    ['IZINKAN_INPUT_MANUAL_MURID', 'TIDAK', 'Tampilkan opsi input manual nama murid di Form Biodata (YA / TIDAK)'],
     ['KEPALA_SEKOLAH', 'Drs. Kepala Sekolah, M.Pd.', 'Nama Kepala Sekolah untuk penandatanganan laporan'],
     ['NIP_KEPALA_SEKOLAH', '197001011998031001', 'NIP Kepala Sekolah']
   ];
@@ -850,6 +851,7 @@ function getSettingsMap_() {
   var cached = cacheGetJson_('SETTINGS_MAP');
   if (cached) {
     if (!cached.TTD_KEPSEK_FILE_ID) cached.TTD_KEPSEK_FILE_ID = CONFIG.DEFAULT_TTD_KEPSEK_ID;
+    if (!cached.IZINKAN_INPUT_MANUAL_MURID) cached.IZINKAN_INPUT_MANUAL_MURID = 'TIDAK';
     return cached;
   }
   var rows = readSheetRows_(SHEETS.PENGATURAN);
@@ -862,6 +864,7 @@ function getSettingsMap_() {
     if (r.Key) map[r.Key] = r.Value;
   });
   if (!map.TTD_KEPSEK_FILE_ID) map.TTD_KEPSEK_FILE_ID = CONFIG.DEFAULT_TTD_KEPSEK_ID;
+  if (!map.IZINKAN_INPUT_MANUAL_MURID) map.IZINKAN_INPUT_MANUAL_MURID = 'TIDAK';
   cachePutJson_('SETTINGS_MAP', map, CONFIG.CACHE_TTL_SEC);
   return map;
 }
@@ -1181,7 +1184,8 @@ function getPublicBootstrap() {
       logoFileId: settings.LOGO_FILE_ID || CONFIG.DEFAULT_LOGO_ID,
       kopFileId: settings.KOP_FILE_ID || CONFIG.DEFAULT_KOP_ID,
       formPublikAktif: settings.FORM_PUBLIK_AKTIF || 'YA',
-      verifikasiDrafKetat: settings.VERIFIKASI_DRAF_KETAT || 'YA'
+      verifikasiDrafKetat: settings.VERIFIKASI_DRAF_KETAT || 'YA',
+      izinkanInputManual: String(settings.IZINKAN_INPUT_MANUAL_MURID || 'TIDAK').toUpperCase() === 'YA' ? 'YA' : 'TIDAK'
     },
     kelasList: kelasList,
     jurusanList: majors,
@@ -1305,6 +1309,9 @@ function upsertBiodataInternal_(payload, statusTarget) {
 
   return withScriptLock_(function () {
     var student = findStudentRecord_(data.MuridID, kelas, nama);
+    if (!student && !payload.adminToken && String(settings.IZINKAN_INPUT_MANUAL_MURID || 'TIDAK').toUpperCase() !== 'YA') {
+      return { ok: false, error: 'Input manual nama murid dinonaktifkan oleh Admin untuk mencegah data ganda. Pilih Kelas dan Nama Murid dari daftar.' };
+    }
     var muridId = student ? student.MuridID : (data.MuridID || ('MRD-' + generateRandomCode_(6)));
     var existing = findBiodataRow_(muridId, kelas, nama);
     var now = nowIso_();
