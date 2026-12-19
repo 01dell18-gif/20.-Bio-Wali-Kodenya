@@ -6,7 +6,7 @@
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.9.0',
+  SCHEMA_VERSION: '2.9.1',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
   UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
@@ -38,7 +38,7 @@ var HEADERS = {
   Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'Status', 'CreatedAt', 'LastLogin', 'TtdDataUrl', 'PasswordEnc'],
   Data_Murid: ['MuridID', 'NISN', 'NIS', 'Nama', 'JenisKelamin', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Guru: ['GuruID', 'NamaGuru', 'NIP', 'WaliKelas', 'NoWA', 'Jabatan', 'StatusAktif', 'UpdatedAt'],
-  Data_Guru_Wali: ['GuruWaliID', 'GuruID', 'NamaGuru', 'NIP', 'MuridID', 'NISN', 'NIS', 'NamaMurid', 'Kelas', 'StatusAktif', 'UpdatedAt'],
+  Data_Guru_Wali: ['GuruWaliID', 'GuruID', 'NamaGuru', 'NIP', 'MuridID', 'NISN', 'NIS', 'NamaMurid', 'JenisKelamin', 'Kelas', 'NoWAMurid', 'NamaOrtu', 'KontakOrtu', 'StatusAktif', 'UpdatedAt'],
   Data_Jurusan: ['JurusanID', 'KodeJurusan', 'NamaJurusan', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
   Data_Mapel: ['MapelID', 'KodeMapel', 'NamaMapel', 'Kelompok', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
   Biodata_Murid: [
@@ -65,7 +65,7 @@ var HEADERS = {
 var TEXT_COLUMNS = {
   Data_Murid: ['NISN', 'NIS'],
   Data_Guru: ['NIP', 'NoWA'],
-  Data_Guru_Wali: ['NISN', 'NIS', 'NIP'],
+  Data_Guru_Wali: ['NISN', 'NIS', 'NIP', 'NoWAMurid', 'KontakOrtu'],
   Users: ['NIP', 'NoWA'],
   Biodata_Murid: ['NISN', 'NIS', 'NIK', 'KodePos', 'NoWA', 'NoHPOrtu', 'BansosNomor', 'TahunMasukSMK'],
   Absensi_Harian: ['Tanggal', 'NISN', 'NIS'],
@@ -761,6 +761,7 @@ function autoSyncSchemaAndHeal_(forceRun) {
     ensureStudentsSheetAndHeal_(true);
     repairCorruptedUsersRows_();
     repairCorruptedBiodataRows_();
+    backfillAllGuruWaliRows_();
     props.setProperty('SCHEMA_VERSION', CONFIG.SCHEMA_VERSION);
     bumpDataVersion_();
     return created;
@@ -1222,6 +1223,7 @@ function loadDraftBiodata(payload) {
 
   var student = findStudentRecord_(muridId, kelas, nama);
   var existing = findBiodataRow_(student ? student.MuridID : muridId, kelas, nama);
+  var gwFallback = findGuruWaliContactForStudent_(student ? student.MuridID : muridId, student ? student.NISN : '', student ? student.Kelas : kelas, student ? student.Nama : nama);
 
   if (!existing) {
     return {
@@ -1233,7 +1235,10 @@ function loadDraftBiodata(payload) {
         NamaLengkap: student.Nama,
         NISN: padNisn10_(student.NISN || ''),
         NIS: student.NIS || '',
-        JenisKelamin: normalizeGender_(student.JenisKelamin || '')
+        JenisKelamin: normalizeGender_((gwFallback && gwFallback.JenisKelamin) || student.JenisKelamin || ''),
+        NoWA: (gwFallback && gwFallback.NoWAMurid) || '',
+        NamaAyah: (gwFallback && gwFallback.NamaOrtu) || '',
+        NoHPOrtu: (gwFallback && gwFallback.KontakOrtu) || ''
       } : null
     };
   }
@@ -1256,11 +1261,19 @@ function loadDraftBiodata(payload) {
     };
   }
 
+  var bioOut = stripRowMeta_(existing);
+  if (gwFallback) {
+    if (!bioOut.JenisKelamin && gwFallback.JenisKelamin) bioOut.JenisKelamin = normalizeGender_(gwFallback.JenisKelamin);
+    if (!bioOut.NoWA && gwFallback.NoWAMurid) bioOut.NoWA = gwFallback.NoWAMurid;
+    if (!bioOut.NamaAyah && !bioOut.NamaIbu && !bioOut.NamaWali && gwFallback.NamaOrtu) bioOut.NamaAyah = gwFallback.NamaOrtu;
+    if (!bioOut.NoHPOrtu && gwFallback.KontakOrtu) bioOut.NoHPOrtu = gwFallback.KontakOrtu;
+  }
+
   return {
     ok: true,
     found: true,
     requiresVerification: false,
-    biodata: stripRowMeta_(existing)
+    biodata: bioOut
   };
 }
 
@@ -1346,6 +1359,7 @@ function upsertBiodataInternal_(payload, statusTarget) {
       });
     }
 
+    syncGuruWaliFromBiodataRecord_(record, student);
     bumpDataVersion_();
     return {
       ok: true,
@@ -1705,6 +1719,7 @@ function upsertStudent(token, payload) {
     } else {
       appendSheetRow_(SHEETS.MURID, obj);
     }
+    syncGuruWaliFromStudentRecord_(obj);
     bumpDataVersion_();
     return { ok: true, student: obj };
   });
@@ -1815,6 +1830,7 @@ function bulkImportStudents(token, payload) {
     if (toAppend.length) {
       sh.getRange(sh.getLastRow() + 1, 1, toAppend.length, toAppend[0].length).setValues(toAppend);
     }
+    backfillAllGuruWaliRows_();
     bumpDataVersion_();
     return { ok: true, inserted: toAppend.length, updated: updatedCount };
   });
@@ -1901,6 +1917,7 @@ function bulkImportTeachers(token, payload) {
     if (toAppend.length) {
       sh.getRange(sh.getLastRow() + 1, 1, toAppend.length, toAppend[0].length).setValues(toAppend);
     }
+    backfillAllGuruWaliRows_();
     bumpDataVersion_();
     return { ok: true, inserted: toAppend.length };
   });
@@ -2736,6 +2753,7 @@ function updateBiodataAdmin(token, payload) {
             UpdatedAt: now
           });
         }
+        syncGuruWaliFromBiodataRecord_(record, student);
         bumpDataVersion_();
         return { ok: true, biodata: record };
       }
@@ -3112,30 +3130,235 @@ function getMergedTeachersWithNip_() {
   return guruRows;
 }
 
-function getEnrichedGuruWaliRows_() {
-  var gwRows = readSheetCached_(SHEETS.GURU_WALI).map(stripRowMeta_);
-  var studentRows = readSheetCached_(SHEETS.MURID).map(stripRowMeta_);
-  var bioRows = readSheetCached_(SHEETS.BIODATA);
-  var teachers = getMergedTeachersWithNip_();
+function resolveBiodataParentName_(b) {
+  if (!b) return '';
+  var ayah = String(b.NamaAyah || '').trim();
+  var ibu = String(b.NamaIbu || '').trim();
+  var wali = String(b.NamaWali || '').trim();
+  var isEmpty = function (v) { return !v || v === '-'; };
+  var parts = [];
+  if (!isEmpty(ayah)) parts.push(ayah);
+  if (!isEmpty(ibu) && ibu.toLowerCase() !== ayah.toLowerCase()) parts.push(ibu);
+  if (!parts.length && !isEmpty(wali)) parts.push(wali);
+  return parts.join(' / ');
+}
+
+function buildStudentAndBiodataIndex_(useFreshReads) {
+  var readFn = useFreshReads ? readSheetRows_ : readSheetCached_;
+  var studentRows = readFn(SHEETS.MURID);
+  var bioRows = readFn(SHEETS.BIODATA);
 
   var stById = {};
   var stByNisn = {};
   var stByKelasNama = {};
   studentRows.forEach(function (s) {
     if (s.MuridID) stById[s.MuridID] = s;
-    if (s.NISN) stByNisn[padNisn10_(s.NISN)] = s;
+    var np = padNisn10_(s.NISN);
+    if (np) stByNisn[np] = s;
     if (s.Kelas && s.Nama) stByKelasNama[(String(s.Kelas).trim() + '|' + String(s.Nama).trim()).toLowerCase()] = s;
   });
 
-  var photoById = {};
-  var photoByKelasNama = {};
+  var bioById = {};
+  var bioByNisn = {};
+  var bioByKelasNama = {};
   bioRows.forEach(function (b) {
-    var p = { PasFotoFileId: b.PasFotoFileId || '', PasFotoUrl: b.PasFotoUrl || '' };
-    if (b.MuridID && (p.PasFotoFileId || p.PasFotoUrl)) photoById[b.MuridID] = p;
-    if (b.Kelas && b.NamaLengkap && (p.PasFotoFileId || p.PasFotoUrl)) {
-      photoByKelasNama[(String(b.Kelas).trim() + '|' + String(b.NamaLengkap).trim()).toLowerCase()] = p;
+    if (b.MuridID) bioById[b.MuridID] = b;
+    var np = padNisn10_(b.NISN);
+    if (np) bioByNisn[np] = b;
+    if (b.Kelas && b.NamaLengkap) bioByKelasNama[(String(b.Kelas).trim() + '|' + String(b.NamaLengkap).trim()).toLowerCase()] = b;
+  });
+
+  function findStudent(mid, nisn, kelas, nama) {
+    var np = padNisn10_(nisn);
+    var kn = (kelas && nama) ? (String(kelas).trim() + '|' + String(nama).trim()).toLowerCase() : '';
+    return (mid && stById[mid]) || (np && stByNisn[np]) || (kn && stByKelasNama[kn]) || null;
+  }
+
+  function findBiodata(mid, nisn, kelas, nama) {
+    var np = padNisn10_(nisn);
+    var kn = (kelas && nama) ? (String(kelas).trim() + '|' + String(nama).trim()).toLowerCase() : '';
+    return (mid && bioById[mid]) || (np && bioByNisn[np]) || (kn && bioByKelasNama[kn]) || null;
+  }
+
+  return {
+    studentRows: studentRows,
+    bioRows: bioRows,
+    findStudent: findStudent,
+    findBiodata: findBiodata
+  };
+}
+
+function findGuruWaliContactForStudent_(muridId, nisn, kelas, nama) {
+  var gwRows = readSheetRows_(SHEETS.GURU_WALI);
+  var np = padNisn10_(nisn);
+  var kn = (kelas && nama) ? (String(kelas).trim() + '|' + String(nama).trim()).toLowerCase() : '';
+  for (var i = 0; i < gwRows.length; i++) {
+    var r = gwRows[i];
+    var matched = (muridId && r.MuridID === muridId) ||
+      (np && padNisn10_(r.NISN) === np) ||
+      (kn && r.Kelas && r.NamaMurid && (String(r.Kelas).trim() + '|' + String(r.NamaMurid).trim()).toLowerCase() === kn);
+    if (matched) return r;
+  }
+  return null;
+}
+
+function syncGuruWaliFromBiodataRecord_(bioRecord, studentObj) {
+  if (!bioRecord) return;
+  var gwRows = readSheetRows_(SHEETS.GURU_WALI);
+  if (!gwRows.length) return;
+  var mid = bioRecord.MuridID || (studentObj && studentObj.MuridID) || '';
+  var np = padNisn10_(bioRecord.NISN || (studentObj && studentObj.NISN) || '');
+  var knBio = (bioRecord.Kelas && bioRecord.NamaLengkap) ? (String(bioRecord.Kelas).trim() + '|' + String(bioRecord.NamaLengkap).trim()).toLowerCase() : '';
+  var knOld = (studentObj && studentObj.Kelas && studentObj.Nama) ? (String(studentObj.Kelas).trim() + '|' + String(studentObj.Nama).trim()).toLowerCase() : '';
+  var parentName = resolveBiodataParentName_(bioRecord);
+  var now = nowIso_();
+
+  gwRows.forEach(function (r) {
+    var rKn = (r.Kelas && r.NamaMurid) ? (String(r.Kelas).trim() + '|' + String(r.NamaMurid).trim()).toLowerCase() : '';
+    var match = (mid && r.MuridID === mid) ||
+      (np && padNisn10_(r.NISN) === np) ||
+      (knBio && rKn === knBio) ||
+      (knOld && rKn === knOld);
+    if (!match) return;
+
+    var updated = stripRowMeta_(r);
+    updated.MuridID = mid || updated.MuridID;
+    updated.NISN = padNisn10_(bioRecord.NISN || updated.NISN);
+    if (bioRecord.NIS) updated.NIS = String(bioRecord.NIS).trim();
+    if (bioRecord.NamaLengkap) updated.NamaMurid = String(bioRecord.NamaLengkap).trim();
+    if (bioRecord.Kelas) updated.Kelas = String(bioRecord.Kelas).trim();
+    if (bioRecord.JenisKelamin) updated.JenisKelamin = normalizeGender_(bioRecord.JenisKelamin);
+    if (String(bioRecord.NoWA || '').trim()) updated.NoWAMurid = String(bioRecord.NoWA).trim();
+    if (parentName) updated.NamaOrtu = parentName;
+    if (String(bioRecord.NoHPOrtu || '').trim()) updated.KontakOrtu = String(bioRecord.NoHPOrtu).trim();
+    updated.UpdatedAt = now;
+    updateSheetRow_(SHEETS.GURU_WALI, r._rowIndex, updated);
+  });
+}
+
+function syncGuruWaliFromStudentRecord_(st) {
+  if (!st || !st.MuridID) return;
+  var gwRows = readSheetRows_(SHEETS.GURU_WALI);
+  if (!gwRows.length) return;
+  var np = padNisn10_(st.NISN);
+  var kn = (st.Kelas && st.Nama) ? (String(st.Kelas).trim() + '|' + String(st.Nama).trim()).toLowerCase() : '';
+  var now = nowIso_();
+
+  gwRows.forEach(function (r) {
+    var rKn = (r.Kelas && r.NamaMurid) ? (String(r.Kelas).trim() + '|' + String(r.NamaMurid).trim()).toLowerCase() : '';
+    var match = (r.MuridID && r.MuridID === st.MuridID) || (np && padNisn10_(r.NISN) === np) || (kn && rKn === kn);
+    if (!match) return;
+    var updated = stripRowMeta_(r);
+    updated.MuridID = st.MuridID;
+    if (st.NISN) updated.NISN = padNisn10_(st.NISN);
+    if (st.NIS) updated.NIS = String(st.NIS).trim();
+    if (st.Nama) updated.NamaMurid = String(st.Nama).trim();
+    if (st.Kelas) updated.Kelas = String(st.Kelas).trim();
+    if (st.JenisKelamin) updated.JenisKelamin = normalizeGender_(st.JenisKelamin);
+    updated.UpdatedAt = now;
+    updateSheetRow_(SHEETS.GURU_WALI, r._rowIndex, updated);
+  });
+}
+
+function syncMasterAndBiodataFromGuruWaliFields_(idx, muridId, fields, forceOverwriteBioIfDifferent) {
+  var st = idx.findStudent(muridId, fields.NISN, fields.Kelas, fields.NamaMurid);
+  var bio = idx.findBiodata(muridId || (st && st.MuridID), fields.NISN || (st && st.NISN), fields.Kelas || (st && st.Kelas), fields.NamaMurid || (st && st.Nama));
+  var now = nowIso_();
+
+  if (st) {
+    var stUp = stripRowMeta_(st);
+    var stChanged = false;
+    var newNisn = padNisn10_(fields.NISN || '');
+    if (newNisn && newNisn !== padNisn10_(stUp.NISN)) { stUp.NISN = newNisn; stChanged = true; }
+    if (fields.NIS && String(fields.NIS).trim() !== String(stUp.NIS || '').trim()) { stUp.NIS = String(fields.NIS).trim(); stChanged = true; }
+    if (fields.JenisKelamin) {
+      var ng = normalizeGender_(fields.JenisKelamin);
+      if (ng && ng !== normalizeGender_(stUp.JenisKelamin)) { stUp.JenisKelamin = ng; stChanged = true; }
+    }
+    if (stChanged) {
+      stUp.UpdatedAt = now;
+      updateSheetRow_(SHEETS.MURID, st._rowIndex, stUp);
+    }
+  }
+
+  if (bio) {
+    var bUp = stripRowMeta_(bio);
+    var bChanged = false;
+    var bNisn = padNisn10_(fields.NISN || '');
+    if (bNisn && (!padNisn10_(bUp.NISN) || forceOverwriteBioIfDifferent) && bNisn !== padNisn10_(bUp.NISN)) { bUp.NISN = bNisn; bChanged = true; }
+    if (fields.NIS && (!bUp.NIS || forceOverwriteBioIfDifferent) && String(fields.NIS).trim() !== String(bUp.NIS || '').trim()) { bUp.NIS = String(fields.NIS).trim(); bChanged = true; }
+    if (fields.JenisKelamin) {
+      var bg = normalizeGender_(fields.JenisKelamin);
+      if (bg && (!bUp.JenisKelamin || forceOverwriteBioIfDifferent) && bg !== normalizeGender_(bUp.JenisKelamin)) { bUp.JenisKelamin = bg; bChanged = true; }
+    }
+    if (fields.NoWAMurid && (!String(bUp.NoWA || '').trim() || forceOverwriteBioIfDifferent) && fields.NoWAMurid !== String(bUp.NoWA || '').trim()) {
+      bUp.NoWA = fields.NoWAMurid;
+      bChanged = true;
+    }
+    if (fields.KontakOrtu && (!String(bUp.NoHPOrtu || '').trim() || forceOverwriteBioIfDifferent) && fields.KontakOrtu !== String(bUp.NoHPOrtu || '').trim()) {
+      bUp.NoHPOrtu = fields.KontakOrtu;
+      bChanged = true;
+    }
+    var curParentCombined = resolveBiodataParentName_(bUp);
+    if (fields.NamaOrtu && !String(bUp.NamaAyah || '').trim() && !String(bUp.NamaIbu || '').trim() && !String(bUp.NamaWali || '').trim()) {
+      bUp.NamaAyah = fields.NamaOrtu;
+      bChanged = true;
+    } else if (forceOverwriteBioIfDifferent && fields.NamaOrtu && fields.NamaOrtu !== curParentCombined && !String(bUp.NamaIbu || '').trim() && !String(bUp.NamaWali || '').trim()) {
+      bUp.NamaAyah = fields.NamaOrtu;
+      bChanged = true;
+    }
+    if (bChanged) {
+      bUp.UpdatedAt = now;
+      updateSheetRow_(SHEETS.BIODATA, bio._rowIndex, bUp);
+    }
+  }
+}
+
+function backfillAllGuruWaliRows_() {
+  var sh = ensureSheet_(getSpreadsheet_(), SHEETS.GURU_WALI);
+  var gwRows = readSheetRows_(SHEETS.GURU_WALI);
+  if (!gwRows.length) return 0;
+  var idx = buildStudentAndBiodataIndex_(true);
+  var now = nowIso_();
+  var updated = 0;
+
+  gwRows.forEach(function (r) {
+    var st = idx.findStudent(r.MuridID, r.NISN, r.Kelas, r.NamaMurid);
+    var resolvedMid = (st && st.MuridID) || r.MuridID || '';
+    var bio = idx.findBiodata(resolvedMid, (st && st.NISN) || r.NISN, (st && st.Kelas) || r.Kelas, (st && st.Nama) || r.NamaMurid);
+    var bioParent = resolveBiodataParentName_(bio);
+
+    var nextObj = stripRowMeta_(r);
+    nextObj.MuridID = resolvedMid;
+    nextObj.NISN = padNisn10_((bio && bio.NISN) || (st && st.NISN) || r.NISN || '');
+    nextObj.NIS = String((bio && bio.NIS) || (st && st.NIS) || r.NIS || '').trim();
+    nextObj.NamaMurid = String((st && st.Nama) || (bio && bio.NamaLengkap) || r.NamaMurid || '').trim();
+    nextObj.Kelas = String((st && st.Kelas) || (bio && bio.Kelas) || r.Kelas || '').trim();
+    nextObj.JenisKelamin = normalizeGender_((bio && bio.JenisKelamin) || (st && st.JenisKelamin) || r.JenisKelamin || '');
+    nextObj.NoWAMurid = String((bio && bio.NoWA) || r.NoWAMurid || '').trim();
+    nextObj.NamaOrtu = bioParent || String(r.NamaOrtu || '').trim();
+    nextObj.KontakOrtu = String((bio && bio.NoHPOrtu) || r.KontakOrtu || '').trim();
+
+    if (nextObj.NISN !== String(r.NISN || '') ||
+        nextObj.NIS !== String(r.NIS || '') ||
+        nextObj.NamaMurid !== String(r.NamaMurid || '') ||
+        nextObj.Kelas !== String(r.Kelas || '') ||
+        nextObj.JenisKelamin !== String(r.JenisKelamin || '') ||
+        nextObj.NoWAMurid !== String(r.NoWAMurid || '') ||
+        nextObj.NamaOrtu !== String(r.NamaOrtu || '') ||
+        nextObj.KontakOrtu !== String(r.KontakOrtu || '')) {
+      nextObj.UpdatedAt = now;
+      updateSheetRow_(SHEETS.GURU_WALI, r._rowIndex, nextObj);
+      updated++;
     }
   });
+  return updated;
+}
+
+function getEnrichedGuruWaliRows_() {
+  var gwRows = readSheetCached_(SHEETS.GURU_WALI).map(stripRowMeta_);
+  var idx = buildStudentAndBiodataIndex_(false);
+  var teachers = getMergedTeachersWithNip_();
 
   var teacherById = {};
   var teacherByName = {};
@@ -3145,15 +3368,17 @@ function getEnrichedGuruWaliRows_() {
   });
 
   return gwRows.map(function (r) {
-    var st = (r.MuridID && stById[r.MuridID]) ||
-      (r.NISN && stByNisn[padNisn10_(r.NISN)]) ||
-      ((r.Kelas && r.NamaMurid) ? stByKelasNama[(String(r.Kelas).trim() + '|' + String(r.NamaMurid).trim()).toLowerCase()] : null);
+    var st = idx.findStudent(r.MuridID, r.NISN, r.Kelas, r.NamaMurid);
     var resolvedMuridId = (st && st.MuridID) || r.MuridID || '';
     var resolvedNama = (st && st.Nama) || r.NamaMurid || '';
     var resolvedKelas = (st && st.Kelas) || r.Kelas || '';
-    var ph = (resolvedMuridId && photoById[resolvedMuridId]) ||
-      ((resolvedKelas && resolvedNama) ? photoByKelasNama[(String(resolvedKelas).trim() + '|' + String(resolvedNama).trim()).toLowerCase()] : null);
+    var bio = idx.findBiodata(resolvedMuridId, (st && st.NISN) || r.NISN, resolvedKelas, resolvedNama);
     var tInfo = (r.GuruID && teacherById[r.GuruID]) || (r.NamaGuru ? teacherByName[String(r.NamaGuru).trim().toLowerCase()] : null);
+
+    var resolvedGender = normalizeGender_((bio && bio.JenisKelamin) || (st && st.JenisKelamin) || r.JenisKelamin || '');
+    var resolvedWa = String(r.NoWAMurid || (bio && bio.NoWA) || '').trim();
+    var resolvedParent = String(r.NamaOrtu || resolveBiodataParentName_(bio) || '').trim();
+    var resolvedParentWa = String(r.KontakOrtu || (bio && bio.NoHPOrtu) || '').trim();
 
     return {
       GuruWaliID: r.GuruWaliID || '',
@@ -3161,12 +3386,17 @@ function getEnrichedGuruWaliRows_() {
       NamaGuru: r.NamaGuru || (tInfo ? tInfo.NamaGuru : ''),
       NIP: (tInfo && tInfo.NIP) ? tInfo.NIP : (r.NIP || ''),
       MuridID: resolvedMuridId,
-      NISN: padNisn10_((st && st.NISN) || r.NISN || ''),
-      NIS: String((st && st.NIS) || r.NIS || '').trim(),
+      NISN: padNisn10_((bio && bio.NISN) || (st && st.NISN) || r.NISN || ''),
+      NIS: String((bio && bio.NIS) || (st && st.NIS) || r.NIS || '').trim(),
       NamaMurid: resolvedNama,
+      JenisKelamin: resolvedGender,
       Kelas: resolvedKelas,
-      PasFotoFileId: ph ? ph.PasFotoFileId : '',
-      PasFotoUrl: ph ? ph.PasFotoUrl : '',
+      NoWAMurid: resolvedWa,
+      NamaOrtu: resolvedParent,
+      KontakOrtu: resolvedParentWa,
+      BiodataStatus: (bio && bio.Status) || 'BELUM MENGISI',
+      PasFotoFileId: (bio && bio.PasFotoFileId) || '',
+      PasFotoUrl: (bio && bio.PasFotoUrl) || '',
       StatusAktif: r.StatusAktif || 'AKTIF',
       UpdatedAt: r.UpdatedAt || ''
     };
@@ -3189,9 +3419,29 @@ function getGuruWaliList(token, params) {
     return kCmp !== 0 ? kCmp : String(a.NamaMurid || '').localeCompare(String(b.NamaMurid || ''));
   });
 
-  var activeStudents = readSheetCached_(SHEETS.MURID).filter(function (s) {
+  var idx = buildStudentAndBiodataIndex_(false);
+  var gwByMid = {};
+  readSheetCached_(SHEETS.GURU_WALI).forEach(function (g) {
+    if (g.MuridID && !gwByMid[g.MuridID]) gwByMid[g.MuridID] = g;
+  });
+
+  var activeStudents = idx.studentRows.filter(function (s) {
     return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
-  }).map(stripRowMeta_);
+  }).map(function (s) {
+    var clean = stripRowMeta_(s);
+    var bio = idx.findBiodata(clean.MuridID, clean.NISN, clean.Kelas, clean.Nama);
+    var gw = gwByMid[clean.MuridID] || null;
+    clean.NISN = padNisn10_((bio && bio.NISN) || clean.NISN);
+    clean.NIS = String((bio && bio.NIS) || clean.NIS || '').trim();
+    clean.JenisKelamin = normalizeGender_((bio && bio.JenisKelamin) || clean.JenisKelamin || (gw && gw.JenisKelamin) || '');
+    clean.NoWAMurid = String((bio && bio.NoWA) || (gw && gw.NoWAMurid) || '').trim();
+    clean.NamaOrtu = resolveBiodataParentName_(bio) || String((gw && gw.NamaOrtu) || '').trim();
+    clean.KontakOrtu = String((bio && bio.NoHPOrtu) || (gw && gw.KontakOrtu) || '').trim();
+    clean.BiodataStatus = (bio && bio.Status) || 'BELUM MENGISI';
+    clean.PasFotoFileId = (bio && bio.PasFotoFileId) || '';
+    clean.PasFotoUrl = (bio && bio.PasFotoUrl) || '';
+    return clean;
+  });
   var teachers = getMergedTeachersWithNip_();
 
   return {
@@ -3207,8 +3457,14 @@ function getGuruWaliList(token, params) {
 function saveGuruWaliBatch(token, payload) {
   var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
   var isAdmin = user.role === 'Admin';
-  var muridIds = Array.isArray(payload.muridIds) ? payload.muridIds.map(function (x) { return String(x || '').trim(); }).filter(Boolean) : [];
-  if (!muridIds.length) return { ok: false, error: 'Pilih minimal satu murid dari Data Murid.' };
+  var itemsInput = [];
+  if (Array.isArray(payload.students) && payload.students.length) {
+    itemsInput = payload.students;
+  } else if (Array.isArray(payload.muridIds) && payload.muridIds.length) {
+    itemsInput = payload.muridIds.map(function (x) { return { MuridID: String(x || '').trim() }; });
+  }
+  itemsInput = itemsInput.filter(function (x) { return x && String(x.MuridID || '').trim(); });
+  if (!itemsInput.length) return { ok: false, error: 'Pilih minimal satu murid dari Data Murid.' };
 
   return withScriptLock_(function () {
     var teachers = getMergedTeachersWithNip_();
@@ -3227,9 +3483,9 @@ function saveGuruWaliBatch(token, payload) {
     var guruIdFinal = (tObj && tObj.GuruID) || targetGuruId || '';
     if (!namaGuruFinal) return { ok: false, error: 'Pilih Guru Wali terlebih dahulu.' };
 
-    var allStudents = readSheetRows_(SHEETS.MURID);
+    var idx = buildStudentAndBiodataIndex_(true);
     var stById = {};
-    allStudents.forEach(function (s) { if (s.MuridID) stById[s.MuridID] = s; });
+    idx.studentRows.forEach(function (s) { if (s.MuridID) stById[s.MuridID] = s; });
 
     var existing = readSheetRows_(SHEETS.GURU_WALI);
     var dupMap = {};
@@ -3244,7 +3500,8 @@ function saveGuruWaliBatch(token, payload) {
     var toAdd = [];
     var skipped = 0;
 
-    muridIds.forEach(function (mid) {
+    itemsInput.forEach(function (it) {
+      var mid = String(it.MuridID || '').trim();
       var st = stById[mid];
       if (!st) return;
       var k = namaGuruFinal.toLowerCase() + '|' + mid;
@@ -3253,19 +3510,38 @@ function saveGuruWaliBatch(token, payload) {
         return;
       }
       dupMap[k] = true;
-      toAdd.push(buildRowArray_(SHEETS.GURU_WALI, {
+      var bio = idx.findBiodata(st.MuridID, st.NISN, st.Kelas, st.Nama);
+      var bioParent = resolveBiodataParentName_(bio);
+
+      var rNisn = padNisn10_(String(it.NISN || '').trim() || (bio && bio.NISN) || st.NISN);
+      var rNis = String(it.NIS !== undefined && String(it.NIS).trim() !== '' ? it.NIS : ((bio && bio.NIS) || st.NIS || '')).trim();
+      var rGender = normalizeGender_(String(it.JenisKelamin || '').trim() || (bio && bio.JenisKelamin) || st.JenisKelamin || '');
+      var rWa = String(it.NoWAMurid !== undefined && String(it.NoWAMurid).trim() !== '' ? it.NoWAMurid : ((bio && bio.NoWA) || '')).trim();
+      var rOrtu = String(it.NamaOrtu !== undefined && String(it.NamaOrtu).trim() !== '' ? it.NamaOrtu : bioParent).trim();
+      var rKontakOrtu = String(it.KontakOrtu !== undefined && String(it.KontakOrtu).trim() !== '' ? it.KontakOrtu : ((bio && bio.NoHPOrtu) || '')).trim();
+
+      var recObj = {
         GuruWaliID: 'GW-' + generateRandomCode_(6),
         GuruID: guruIdFinal,
         NamaGuru: namaGuruFinal,
         NIP: nipFinal,
         MuridID: st.MuridID,
-        NISN: padNisn10_(st.NISN),
-        NIS: String(st.NIS || '').trim(),
+        NISN: rNisn,
+        NIS: rNis,
         NamaMurid: String(st.Nama || '').trim(),
+        JenisKelamin: rGender,
         Kelas: String(st.Kelas || '').trim(),
+        NoWAMurid: rWa,
+        NamaOrtu: rOrtu,
+        KontakOrtu: rKontakOrtu,
         StatusAktif: 'AKTIF',
         UpdatedAt: now
-      }));
+      };
+      toAdd.push(buildRowArray_(SHEETS.GURU_WALI, recObj));
+
+      if (it.NISN || it.NIS || it.JenisKelamin || it.NoWAMurid || it.NamaOrtu || it.KontakOrtu) {
+        syncMasterAndBiodataFromGuruWaliFields_(idx, st.MuridID, recObj, false);
+      }
     });
 
     if (toAdd.length) {
@@ -3284,9 +3560,10 @@ function updateGuruWaliRow(token, payload) {
 
   return withScriptLock_(function () {
     var rows = readSheetRows_(SHEETS.GURU_WALI);
+    var idx = buildStudentAndBiodataIndex_(true);
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].GuruWaliID === id) {
-        var r = rows[i];
+        var r = stripRowMeta_(rows[i]);
         if (user.role !== 'Admin' && !isSameTeacherUser_(r, user)) {
           return { ok: false, error: 'FORBIDDEN: Hanya dapat mengubah perwalian Anda sendiri.' };
         }
@@ -3295,9 +3572,16 @@ function updateGuruWaliRow(token, payload) {
           if (d.NamaGuru) r.NamaGuru = String(d.NamaGuru).trim();
           if (d.NIP !== undefined) r.NIP = String(d.NIP || '').trim();
         }
+        if (d.NISN !== undefined) r.NISN = padNisn10_(d.NISN);
+        if (d.NIS !== undefined) r.NIS = String(d.NIS || '').trim();
+        if (d.JenisKelamin !== undefined) r.JenisKelamin = normalizeGender_(d.JenisKelamin);
+        if (d.NoWAMurid !== undefined) r.NoWAMurid = String(d.NoWAMurid || '').trim();
+        if (d.NamaOrtu !== undefined) r.NamaOrtu = String(d.NamaOrtu || '').trim();
+        if (d.KontakOrtu !== undefined) r.KontakOrtu = String(d.KontakOrtu || '').trim();
         if (d.StatusAktif) r.StatusAktif = String(d.StatusAktif).trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
         r.UpdatedAt = nowIso_();
-        updateSheetRow_(SHEETS.GURU_WALI, r._rowIndex, r);
+        updateSheetRow_(SHEETS.GURU_WALI, rows[i]._rowIndex, r);
+        syncMasterAndBiodataFromGuruWaliFields_(idx, r.MuridID, r, true);
         bumpDataVersion_();
         return { ok: true };
       }
@@ -3333,7 +3617,8 @@ function syncGuruWaliFromWaliKelas(token) {
     var teachers = readSheetRows_(SHEETS.GURU).filter(function (g) {
       return g.WaliKelas && String(g.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
     });
-    var students = readSheetRows_(SHEETS.MURID).filter(function (s) {
+    var idx = buildStudentAndBiodataIndex_(true);
+    var students = idx.studentRows.filter(function (s) {
       return s.Kelas && String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
     });
     var existing = readSheetRows_(SHEETS.GURU_WALI);
@@ -3356,6 +3641,8 @@ function syncGuruWaliFromWaliKelas(token) {
 
     students.forEach(function (s) {
       var listT = teacherByKelas[String(s.Kelas || '').trim()] || [];
+      var bio = idx.findBiodata(s.MuridID, s.NISN, s.Kelas, s.Nama);
+      var bioParent = resolveBiodataParentName_(bio);
       listT.forEach(function (t) {
         var key = String(t.NamaGuru || '').trim().toLowerCase() + '|' + s.MuridID;
         if (dupMap[key]) return;
@@ -3366,10 +3653,14 @@ function syncGuruWaliFromWaliKelas(token) {
           NamaGuru: String(t.NamaGuru || '').trim(),
           NIP: String(t.NIP || '').trim(),
           MuridID: s.MuridID,
-          NISN: padNisn10_(s.NISN),
-          NIS: String(s.NIS || '').trim(),
+          NISN: padNisn10_((bio && bio.NISN) || s.NISN),
+          NIS: String((bio && bio.NIS) || s.NIS || '').trim(),
           NamaMurid: String(s.Nama || '').trim(),
+          JenisKelamin: normalizeGender_((bio && bio.JenisKelamin) || s.JenisKelamin || ''),
           Kelas: String(s.Kelas || '').trim(),
+          NoWAMurid: String((bio && bio.NoWA) || '').trim(),
+          NamaOrtu: bioParent,
+          KontakOrtu: String((bio && bio.NoHPOrtu) || '').trim(),
           StatusAktif: 'AKTIF',
           UpdatedAt: now
         }));
@@ -3390,14 +3681,7 @@ function bulkImportGuruWali(token, payload) {
   if (!list.length) return { ok: false, error: 'Daftar perwalian Guru Wali kosong.' };
 
   return withScriptLock_(function () {
-    var allStudents = readSheetRows_(SHEETS.MURID);
-    var stByNisn = {};
-    var stByKelasNama = {};
-    allStudents.forEach(function (s) {
-      if (s.NISN) stByNisn[padNisn10_(s.NISN)] = s;
-      if (s.Kelas && s.Nama) stByKelasNama[(String(s.Kelas).trim() + '|' + String(s.Nama).trim()).toLowerCase()] = s;
-    });
-
+    var idx = buildStudentAndBiodataIndex_(true);
     var teachers = getMergedTeachersWithNip_();
     var tByName = {};
     teachers.forEach(function (t) {
@@ -3422,26 +3706,37 @@ function bulkImportGuruWali(token, payload) {
       if (!namaGuru || !namaMurid) return;
 
       var nisn = padNisn10_(item.NISN);
-      var st = (nisn && stByNisn[nisn]) || (kelas ? stByKelasNama[(kelas + '|' + namaMurid).toLowerCase()] : null);
-      var tObj = tByName[namaGuru.toLowerCase()];
+      var st = idx.findStudent('', nisn, kelas, namaMurid);
       var mid = (st && st.MuridID) || '';
+      var bio = idx.findBiodata(mid, nisn || (st && st.NISN), (st && st.Kelas) || kelas, (st && st.Nama) || namaMurid);
+      var bioParent = resolveBiodataParentName_(bio);
+
+      var tObj = tByName[namaGuru.toLowerCase()];
       var dupKey = namaGuru.toLowerCase() + '|' + (mid || (kelas + '|' + namaMurid).toLowerCase());
       if (dupMap[dupKey]) return;
       dupMap[dupKey] = true;
 
-      toAdd.push(buildRowArray_(SHEETS.GURU_WALI, {
+      var recObj = {
         GuruWaliID: 'GW-' + generateRandomCode_(6),
         GuruID: (tObj && tObj.GuruID) || '',
         NamaGuru: namaGuru,
         NIP: (tObj && tObj.NIP) || String(item.NIP || '').trim(),
         MuridID: mid,
-        NISN: nisn || (st ? padNisn10_(st.NISN) : ''),
-        NIS: String(item.NIS || (st ? st.NIS : '') || '').trim(),
+        NISN: nisn || padNisn10_((bio && bio.NISN) || (st ? st.NISN : '')),
+        NIS: String(item.NIS || (bio && bio.NIS) || (st ? st.NIS : '') || '').trim(),
         NamaMurid: (st && st.Nama) || namaMurid,
+        JenisKelamin: normalizeGender_(item.JenisKelamin || (bio && bio.JenisKelamin) || (st && st.JenisKelamin) || ''),
         Kelas: (st && st.Kelas) || kelas,
+        NoWAMurid: String(item.NoWAMurid || (bio && bio.NoWA) || '').trim(),
+        NamaOrtu: String(item.NamaOrtu || bioParent || '').trim(),
+        KontakOrtu: String(item.KontakOrtu || (bio && bio.NoHPOrtu) || '').trim(),
         StatusAktif: 'AKTIF',
         UpdatedAt: now
-      }));
+      };
+      toAdd.push(buildRowArray_(SHEETS.GURU_WALI, recObj));
+      if (mid && (item.JenisKelamin || item.NoWAMurid || item.NamaOrtu || item.KontakOrtu)) {
+        syncMasterAndBiodataFromGuruWaliFields_(idx, mid, recObj, false);
+      }
     });
 
     if (toAdd.length) {

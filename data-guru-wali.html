@@ -12,10 +12,10 @@
   <div id="app-shell-root"></div>
 
   <div id="page-content" class="hidden space-y-4 morph-panel">
-    <!-- Filter & Aksi (Layout rapi tidak penuh) -->
+    <!-- Filter & Aksi -->
     <section class="flat-card p-4 space-y-3">
       <div class="grid grid-cols-2 lg:grid-cols-12 gap-2.5">
-        <input id="inp-search" type="search" class="flat-input text-sm col-span-2 lg:col-span-5" placeholder="Cari Nama Murid atau NISN/NIS...">
+        <input id="inp-search" type="search" class="flat-input text-sm col-span-2 lg:col-span-5" placeholder="Cari Nama Murid, NISN/NIS, No WA, atau Nama Ortu...">
         <select id="fil-guru" class="flat-select text-sm lg:col-span-4">
           <option value="">Semua Guru Wali</option>
         </select>
@@ -25,7 +25,7 @@
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btn-sync-walikelas" class="flat-btn flat-btn-info text-xs py-2 hidden" title="Ambil otomatis murid sesuai Wali Kelas di Data Guru">Sinkron Wali Kelas</button>
+          <button type="button" id="btn-sync-walikelas" class="flat-btn flat-btn-info text-xs py-2 hidden" title="Ambil otomatis murid sesuai Wali Kelas di Data Guru &amp; Biodata">Sinkron Wali Kelas</button>
           <div class="action-dd-wrap">
             <button type="button" data-dd-trigger class="flat-btn flat-btn-secondary text-xs py-2">Excel &amp; Impor &#9662;</button>
             <div class="action-dd-menu action-dd-left">
@@ -41,6 +41,11 @@
         <button type="button" id="btn-assign-gw" class="flat-btn flat-btn-primary text-xs py-2 w-full sm:w-auto">+ Tambah Murid Perwalian</button>
       </div>
     </section>
+
+    <!-- Info Koneksi Otomatis Biodata -->
+    <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
+      <span><strong>Terkoneksi Otomatis:</strong> Data <em>Foto Murid, NISN/NIS, Jenis Kelamin, No. WA Murid, Nama Ortu, &amp; Kontak Ortu</em> langsung tersinkron dengan Data Murid dan Form Biodata Murid. Data yang belum terisi otomatis dilengkapi ketika murid/admin mengisi Biodata.</span>
+    </div>
 
     <!-- Tabel Data Guru Wali -->
     <section class="flat-card overflow-hidden">
@@ -60,98 +65,167 @@
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs sm:text-sm border-collapse">
-          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
             <tr>
-              <th class="py-2.5 px-4 w-12">NO</th>
-              <th class="py-2.5 px-4 w-20">FOTO MURID</th>
-              <th class="py-2.5 px-4">NISN / NIS</th>
-              <th class="py-2.5 px-4">NAMA MURID</th>
-              <th class="py-2.5 px-4">KELAS</th>
-              <th class="py-2.5 px-4">GURU WALI</th>
-              <th class="py-2.5 px-4 text-right">AKSI</th>
+              <th class="py-2.5 px-3 w-10">NO</th>
+              <th class="py-2.5 px-3 w-16">FOTO MURID</th>
+              <th class="py-2.5 px-3">NISN / NIS</th>
+              <th class="py-2.5 px-3">NAMA MURID</th>
+              <th class="py-2.5 px-3">JENIS KELAMIN</th>
+              <th class="py-2.5 px-3">KELAS</th>
+              <th class="py-2.5 px-3">NO WA MURID</th>
+              <th class="py-2.5 px-3">NAMA ORTU</th>
+              <th class="py-2.5 px-3">KONTAK ORTU</th>
+              <th class="py-2.5 px-3">GURU WALI</th>
+              <th class="py-2.5 px-3 text-right">AKSI</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-100">
-            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data perwalian Guru Wali...</td></tr>
+            <tr><td colspan="11" class="py-6 text-center text-slate-400">Memuat data perwalian Guru Wali...</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div id="mobile-card-list" class="md:hidden divide-y divide-slate-100">
+        <div class="p-6 text-center text-xs text-slate-400">Memuat data perwalian Guru Wali...</div>
       </div>
     </section>
   </div>
 
-  <!-- Modal Tambah / Pilih Murid Perwalian (Ambil dari Data Murid & Data Guru) -->
+  <!-- Modal Tambah / Pilih Murid Perwalian (Inputan Disesuaikan Dengan Tabel) -->
   <div id="modal-assign-gw" class="morph-backdrop sheet-mobile">
-    <div class="morph-modal max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div class="morph-modal max-w-4xl w-full p-5 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Pilih Murid Perwalian Guru Wali</h3>
-          <p class="text-xs text-slate-500">Pilih Guru Wali (dari Data Guru) lalu centang murid bimbingan (dari Data Murid)</p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Tambah / Pilih Murid Perwalian Guru Wali</h3>
+          <p class="text-xs text-slate-500">Pilih Guru Wali &amp; murid (otomatis terisi dari Data Murid &amp; Biodata). Kolom yang kosong dapat diisi di bawah atau otomatis terisi saat form biodata dilengkapi.</p>
         </div>
         <button type="button" id="btn-close-assign" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
 
-      <div class="space-y-3">
-        <div>
-          <label class="flat-label text-xs" for="m-NamaGuru">Nama Guru Wali *</label>
-          <input id="m-NamaGuru" type="text" class="flat-input text-sm" placeholder="Pilih atau ketik nama Guru Wali...">
-          <p id="m-nip-hint" class="text-[11px] text-slate-500 mt-0.5">-</p>
+      <div class="overflow-y-auto flex-1 space-y-4 pr-1">
+        <div class="space-y-3">
+          <div>
+            <label class="flat-label text-xs" for="m-NamaGuru">Nama Guru Wali *</label>
+            <input id="m-NamaGuru" type="text" class="flat-input text-sm" placeholder="Pilih atau ketik nama Guru Wali...">
+            <p id="m-nip-hint" class="text-[11px] text-slate-500 mt-0.5">-</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="flat-label text-xs" for="m-fil-kelas">Filter Kelas (Data Murid)</label>
+              <select id="m-fil-kelas" class="flat-select text-xs">
+                <option value="">Semua Kelas</option>
+              </select>
+            </div>
+            <div>
+              <label class="flat-label text-xs" for="m-search-student">Cari Murid</label>
+              <input id="m-search-student" type="search" class="flat-input text-xs" placeholder="Ketik nama / NISN / NIS...">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-m-select-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Pilih Semua Tampil</button>
+              <button type="button" id="btn-m-clear-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Lepas Pilihan</button>
+            </div>
+            <span id="m-selected-count" class="font-bold text-teal-800">0 murid dipilih</span>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="flat-label text-xs" for="m-fil-kelas">Filter Kelas (Data Murid)</label>
-            <select id="m-fil-kelas" class="flat-select text-xs">
-              <option value="">Semua Kelas</option>
-            </select>
-          </div>
-          <div>
-            <label class="flat-label text-xs" for="m-search-student">Cari Murid</label>
-            <input id="m-search-student" type="search" class="flat-input text-xs" placeholder="Ketik nama / NISN / NIS...">
-          </div>
+        <!-- Daftar Pilihan Murid -->
+        <div id="m-student-list" class="border border-slate-200 rounded-xl overflow-y-auto max-h-52 divide-y divide-slate-100 bg-white">
+          <div class="p-6 text-center text-xs text-slate-400">Memuat Data Murid...</div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-m-select-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Pilih Semua Tampil</button>
-            <button type="button" id="btn-m-clear-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Lepas Pilihan</button>
+        <!-- Panel Inputan Sesuai Kolom Tabel untuk Murid Terpilih -->
+        <div id="m-selected-inputs-wrap" class="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">Inputan Data Perwalian Sesuai Tabel</h4>
+              <p class="text-[11px] text-slate-600">Terisi otomatis dari Data Murid &amp; Biodata. Bila ada yang belum terisi di biodata, Anda bisa mengisinya di sini atau biarkan kosong untuk terisi otomatis saat form biodata dilengkapi.</p>
+            </div>
           </div>
-          <span id="m-selected-count" class="font-bold text-teal-800">0 murid dipilih</span>
+          <div id="m-selected-inputs-list" class="space-y-3"></div>
         </div>
       </div>
 
-      <div id="m-student-list" class="border border-slate-200 rounded-xl overflow-y-auto max-h-64 flex-1 divide-y divide-slate-100 bg-white">
-        <div class="p-6 text-center text-xs text-slate-400">Memuat Data Murid...</div>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
         <button type="button" id="btn-cancel-assign" class="flat-btn flat-btn-secondary text-xs">Batal</button>
         <button type="button" id="btn-save-assign" class="flat-btn flat-btn-primary text-xs px-5">Simpan Perwalian</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Edit Perwalian (Ganti Guru Wali / Status) -->
+  <!-- Modal Edit Perwalian Lengkap Sesuai Tabel -->
   <div id="modal-edit-gw" class="morph-backdrop sheet-mobile">
-    <div class="morph-modal max-w-md w-full p-5 sm:p-6 space-y-4">
+    <div class="morph-modal max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-900">Edit Data Perwalian</h3>
+        <h3 class="text-base font-bold text-slate-900">Edit Data Murid Perwalian</h3>
         <button type="button" id="btn-close-edit" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <form id="edit-gw-form" class="space-y-3 text-xs">
         <input type="hidden" id="e-GuruWaliID">
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div id="e-student-info" class="font-bold text-slate-900">-</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+          <div id="e-avatar-wrap" class="shrink-0"></div>
+          <div class="min-w-0">
+            <div id="e-student-info" class="font-bold text-slate-900 text-sm truncate">-</div>
+            <div id="e-bio-status" class="text-[11px] text-slate-500 mt-0.5">-</div>
+          </div>
         </div>
-        <div>
-          <label class="flat-label text-xs" for="e-NamaGuru">Guru Wali *</label>
-          <input id="e-NamaGuru" type="text" required class="flat-input text-sm">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label text-xs" for="e-NamaGuru">Guru Wali *</label>
+            <input id="e-NamaGuru" type="text" required class="flat-input text-sm">
+          </div>
+          <div>
+            <label class="flat-label text-xs" for="e-NIP">NIP Guru Wali</label>
+            <input id="e-NIP" type="text" class="flat-input text-sm font-mono-code">
+          </div>
         </div>
-        <div>
-          <label class="flat-label text-xs" for="e-NIP">NIP Guru Wali</label>
-          <input id="e-NIP" type="text" class="flat-input text-sm font-mono-code">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label text-xs" for="e-NISN">NISN (10 Digit)</label>
+            <input id="e-NISN" type="text" maxlength="10" class="flat-input text-sm font-mono-code" placeholder="00xxxxxxxx">
+          </div>
+          <div>
+            <label class="flat-label text-xs" for="e-NIS">NIS</label>
+            <input id="e-NIS" type="text" class="flat-input text-sm font-mono-code" placeholder="Nomor Induk Siswa">
+          </div>
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label text-xs" for="e-JenisKelamin">Jenis Kelamin</label>
+            <select id="e-JenisKelamin" class="flat-select text-sm">
+              <option value="">-- Belum diisi --</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="flat-label text-xs" for="e-NoWAMurid">No. WA Murid</label>
+            <input id="e-NoWAMurid" type="tel" class="flat-input text-sm font-mono-code" placeholder="08xxxxxxxxxx">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="flat-label text-xs" for="e-NamaOrtu">Nama Orang Tua / Wali</label>
+            <input id="e-NamaOrtu" type="text" class="flat-input text-sm" placeholder="Nama Ayah / Ibu / Wali">
+          </div>
+          <div>
+            <label class="flat-label text-xs" for="e-KontakOrtu">Kontak Orang Tua / Wali</label>
+            <input id="e-KontakOrtu" type="tel" class="flat-input text-sm font-mono-code" placeholder="08xxxxxxxxxx">
+          </div>
+        </div>
+
         <div>
           <label class="flat-label text-xs" for="e-StatusAktif">Status Perwalian</label>
           <select id="e-StatusAktif" class="flat-select text-sm">
@@ -159,6 +233,11 @@
             <option value="NONAKTIF">NONAKTIF</option>
           </select>
         </div>
+
+        <p class="text-[11px] text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5">
+          Perubahan otomatis tersinkron ke <strong>Data Murid</strong> dan melengkapi/memperbarui data koneksi dengan <strong>Biodata Murid</strong>.
+        </p>
+
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <button type="button" id="btn-cancel-edit" class="flat-btn flat-btn-secondary text-xs">Batal</button>
           <button type="submit" id="btn-save-edit" class="flat-btn flat-btn-primary text-xs">Simpan Perubahan</button>
@@ -176,7 +255,7 @@
       AppCore.renderAdminShell({
         user: user,
         title: 'Database Data Guru Wali',
-        subtitle: 'Pemetaan murid perwalian Guru Wali lengkap dengan foto profil & NISN'
+        subtitle: 'Pemetaan murid perwalian Guru Wali lengkap & terkoneksi otomatis dengan Form Biodata Murid'
       });
 
       var isAdmin = user.role === 'Admin';
@@ -191,7 +270,7 @@
       var filteredRows = [];
       var allStudents = [];
       var allTeachers = [];
-      var selectedModalIds = {};
+      var selectedModalData = {};
 
       var mGuruCombo = AppCore.createComboBox(document.getElementById('m-NamaGuru'), {
         items: [],
@@ -207,6 +286,40 @@
           if (raw && raw.NIP !== undefined) document.getElementById('e-NIP').value = raw.NIP || '';
         }
       });
+
+      function buildAvatarHtml(fotoIdOrUrl, nama, sizeClass) {
+        var initChar = AppCore.escapeHtml((nama || 'M').charAt(0).toUpperCase());
+        var thumb = fotoIdOrUrl ? AppCore.getDriveThumbUrl(fotoIdOrUrl) : '';
+        var cls = sizeClass || 'w-10 h-10';
+        if (thumb) {
+          return '<div class="' + cls + ' rounded-full border-2 border-indigo-600 bg-indigo-50 overflow-hidden flex items-center justify-center shrink-0">' +
+            '<img src="' + AppCore.escapeHtml(thumb) + '" alt="Foto" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');">' +
+            '<span class="hidden text-xs font-bold text-indigo-800">' + initChar + '</span>' +
+          '</div>';
+        }
+        return '<div class="' + cls + ' rounded-full border-2 border-indigo-500 bg-indigo-100 text-indigo-800 flex items-center justify-center text-xs font-extrabold shrink-0">' + initChar + '</div>';
+      }
+
+      function renderPhoneHtml(phone) {
+        var p = String(phone || '').trim();
+        if (!p || p === '-') {
+          return '<span class="text-[11px] italic text-slate-400">Menunggu biodata</span>';
+        }
+        var digits = p.replace(/[^0-9]/g, '');
+        if (digits.indexOf('0') === 0) digits = '62' + digits.slice(1);
+        else if (digits.indexOf('8') === 0) digits = '62' + digits;
+        if (digits.length >= 9) {
+          return '<a href="https://wa.me/' + AppCore.escapeHtml(digits) + '" target="_blank" rel="noopener noreferrer" class="font-mono-code text-xs font-semibold text-teal-700 hover:underline" title="Chat WhatsApp">' + AppCore.escapeHtml(p) + '</a>';
+        }
+        return '<span class="font-mono-code text-xs text-slate-700">' + AppCore.escapeHtml(p) + '</span>';
+      }
+
+      function renderGenderBadge(g) {
+        var norm = AppCore.normalizeGender(g);
+        if (norm === 'Laki-laki') return '<span class="flat-badge badge-info text-[10px]">Laki-laki</span>';
+        if (norm === 'Perempuan') return '<span class="flat-badge bg-pink-50 text-pink-800 border border-pink-200 text-[10px]">Perempuan</span>';
+        return '<span class="text-[11px] italic text-slate-400">-</span>';
+      }
 
       async function loadData(forceRefresh) {
         try {
@@ -285,76 +398,33 @@
         if (mCur) mFilKelas.value = mCur;
       }
 
-      function renderTable() {
-        var q = document.getElementById('inp-search').value.trim().toLowerCase();
-        var fg = document.getElementById('fil-guru').value;
-        var fk = document.getElementById('fil-kelas').value;
-        var limitVal = document.getElementById('sel-limit').value;
-
-        filteredRows = allRows.filter(function (r) {
-          if (fg && isAdmin && r.NamaGuru !== fg) return false;
-          if (fk && r.Kelas !== fk) return false;
-          if (q && (String(r.NamaMurid || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIS || '') + ' ' + String(r.NamaGuru || '') + ' ' + String(r.Kelas || '')).toLowerCase().indexOf(q) === -1) return false;
-          return true;
-        });
-
-        document.getElementById('lbl-count').textContent = filteredRows.length;
-        var displayRows = limitVal === 'all' ? filteredRows : filteredRows.slice(0, parseInt(limitVal, 10) || 10);
-
-        var tb = document.getElementById('table-body');
-        if (!displayRows.length) {
-          tb.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada murid perwalian sesuai filter. Klik <strong>+ Tambah Murid Perwalian</strong> untuk memilih dari Data Murid &amp; Data Guru.</td></tr>';
-          return;
-        }
-
-        tb.innerHTML = displayRows.map(function (r, idx) {
-          var initChar = AppCore.escapeHtml((r.NamaMurid || 'M').charAt(0).toUpperCase());
-          var thumb = (r.PasFotoFileId || r.PasFotoUrl) ? AppCore.getDriveThumbUrl(r.PasFotoFileId || r.PasFotoUrl) : '';
-          var avatarHtml = thumb
-            ? '<div class="w-10 h-10 rounded-full border-2 border-indigo-600 bg-indigo-50 overflow-hidden flex items-center justify-center shrink-0">' +
-                '<img src="' + AppCore.escapeHtml(thumb) + '" alt="Foto" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');">' +
-                '<span class="hidden text-xs font-bold text-indigo-800">' + initChar + '</span>' +
-              '</div>'
-            : '<div class="w-10 h-10 rounded-full border-2 border-indigo-500 bg-indigo-100 text-indigo-800 flex items-center justify-center text-xs font-extrabold shrink-0">' + initChar + '</div>';
-
-          var nisnStr = (r.NISN || '-') + (r.NIS ? (' / ' + r.NIS) : '');
-          var stBadge = String(r.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF'
-            ? '<span class="flat-badge badge-danger text-[10px] ml-1">NONAKTIF</span>' : '';
-
-          return '<tr class="hover:bg-slate-50">' +
-            '<td class="py-2.5 px-4 text-slate-500 font-semibold">' + (idx + 1) + '</td>' +
-            '<td class="py-2.5 px-4">' + avatarHtml + '</td>' +
-            '<td class="py-2.5 px-4 font-mono-code text-xs text-slate-600">' + AppCore.escapeHtml(nisnStr === '-' ? '' : nisnStr) + '</td>' +
-            '<td class="py-2.5 px-4 font-bold text-slate-900">' + AppCore.escapeHtml(r.NamaMurid) + stBadge + '</td>' +
-            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas || '-') + '</span></td>' +
-            '<td class="py-2.5 px-4 text-slate-700 font-medium">' + AppCore.escapeHtml(r.NamaGuru || '-') +
-              (r.NIP && r.NIP !== '-' ? '<div class="text-[11px] font-mono-code text-slate-400">NIP. ' + AppCore.escapeHtml(r.NIP) + '</div>' : '') +
-            '</td>' +
-            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
-              '<button type="button" data-edit="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Perwalian">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
-              '<button type="button" data-del="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus dari Perwalian">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
-            '</td>' +
-          '</tr>';
-        }).join('');
-
-        tb.querySelectorAll('[data-edit]').forEach(function (btn) {
+      function bindTableActions(container) {
+        container.querySelectorAll('[data-edit]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var row = allRows.find(function (x) { return x.GuruWaliID === btn.getAttribute('data-edit'); });
             if (!row) return;
             document.getElementById('e-GuruWaliID').value = row.GuruWaliID;
+            document.getElementById('e-avatar-wrap').innerHTML = buildAvatarHtml(row.PasFotoFileId || row.PasFotoUrl, row.NamaMurid, 'w-11 h-11');
             document.getElementById('e-student-info').textContent = row.NamaMurid + ' (' + (row.Kelas || '-') + ')';
+            document.getElementById('e-bio-status').textContent = 'Status Biodata: ' + (row.BiodataStatus || 'BELUM MENGISI');
             var gInp = document.getElementById('e-NamaGuru');
             gInp.value = row.NamaGuru || '';
             gInp.disabled = !isAdmin;
             var nInp = document.getElementById('e-NIP');
             nInp.value = row.NIP || '';
             nInp.disabled = !isAdmin;
+            document.getElementById('e-NISN').value = row.NISN || '';
+            document.getElementById('e-NIS').value = row.NIS || '';
+            document.getElementById('e-JenisKelamin').value = AppCore.normalizeGender(row.JenisKelamin || '') || '';
+            document.getElementById('e-NoWAMurid').value = row.NoWAMurid || '';
+            document.getElementById('e-NamaOrtu').value = row.NamaOrtu || '';
+            document.getElementById('e-KontakOrtu').value = row.KontakOrtu || '';
             document.getElementById('e-StatusAktif').value = String(row.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
             document.getElementById('modal-edit-gw').classList.add('open');
           });
         });
 
-        tb.querySelectorAll('[data-del]').forEach(function (btn) {
+        container.querySelectorAll('[data-del]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             if (!(await AppCore.confirmPopup('Hapus murid ini dari daftar bimbingan Guru Wali?'))) return;
             var res = await AppCore.apiCall('deleteGuruWaliRow', { guruWaliId: btn.getAttribute('data-del') });
@@ -368,7 +438,115 @@
         });
       }
 
+      function renderTable() {
+        var q = document.getElementById('inp-search').value.trim().toLowerCase();
+        var fg = document.getElementById('fil-guru').value;
+        var fk = document.getElementById('fil-kelas').value;
+        var limitVal = document.getElementById('sel-limit').value;
+
+        filteredRows = allRows.filter(function (r) {
+          if (fg && isAdmin && r.NamaGuru !== fg) return false;
+          if (fk && r.Kelas !== fk) return false;
+          if (q) {
+            var hay = [r.NamaMurid, r.NISN, r.NIS, r.NamaGuru, r.Kelas, r.JenisKelamin, r.NoWAMurid, r.NamaOrtu, r.KontakOrtu].join(' ').toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('lbl-count').textContent = filteredRows.length;
+        var displayRows = limitVal === 'all' ? filteredRows : filteredRows.slice(0, parseInt(limitVal, 10) || 10);
+
+        var tb = document.getElementById('table-body');
+        var mList = document.getElementById('mobile-card-list');
+
+        if (!displayRows.length) {
+          tb.innerHTML = '<tr><td colspan="11" class="py-8 text-center text-slate-400">Belum ada murid perwalian sesuai filter. Klik <strong>+ Tambah Murid Perwalian</strong> untuk memilih dari Data Murid &amp; Data Guru.</td></tr>';
+          mList.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Belum ada murid perwalian sesuai filter.</div>';
+          return;
+        }
+
+        tb.innerHTML = displayRows.map(function (r, idx) {
+          var nisnStr = (r.NISN || '-') + (r.NIS ? (' / ' + r.NIS) : '');
+          var stBadge = String(r.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF'
+            ? '<span class="flat-badge badge-danger text-[10px] ml-1">NONAKTIF</span>' : '';
+          var bioBadge = r.BiodataStatus === 'FINAL'
+            ? '<span class="flat-badge badge-ok text-[9px] ml-1" title="Biodata Lengkap">Biodata</span>'
+            : (r.BiodataStatus === 'DRAF' ? '<span class="flat-badge badge-warn text-[9px] ml-1" title="Biodata Masih Draf">Draf</span>' : '');
+          var parentNameHtml = r.NamaOrtu
+            ? '<span class="text-slate-800 font-medium">' + AppCore.escapeHtml(r.NamaOrtu) + '</span>'
+            : '<span class="text-[11px] italic text-slate-400">Menunggu biodata</span>';
+
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-3 text-slate-500 font-semibold">' + (idx + 1) + '</td>' +
+            '<td class="py-2.5 px-3">' + buildAvatarHtml(r.PasFotoFileId || r.PasFotoUrl, r.NamaMurid, 'w-9 h-9') + '</td>' +
+            '<td class="py-2.5 px-3 font-mono-code text-xs text-slate-600 whitespace-nowrap">' + AppCore.escapeHtml(nisnStr === '-' ? '' : nisnStr) + '</td>' +
+            '<td class="py-2.5 px-3 font-bold text-slate-900">' + AppCore.escapeHtml(r.NamaMurid) + bioBadge + stBadge + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap">' + renderGenderBadge(r.JenisKelamin) + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas || '-') + '</span></td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap">' + renderPhoneHtml(r.NoWAMurid) + '</td>' +
+            '<td class="py-2.5 px-3">' + parentNameHtml + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap">' + renderPhoneHtml(r.KontakOrtu) + '</td>' +
+            '<td class="py-2.5 px-3 text-slate-700 font-medium">' + AppCore.escapeHtml(r.NamaGuru || '-') +
+              (r.NIP && r.NIP !== '-' ? '<div class="text-[10px] font-mono-code text-slate-400">NIP. ' + AppCore.escapeHtml(r.NIP) + '</div>' : '') +
+            '</td>' +
+            '<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Perwalian">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus dari Perwalian">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        mList.innerHTML = displayRows.map(function (r, idx) {
+          return '<div class="p-3.5 space-y-2.5">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                buildAvatarHtml(r.PasFotoFileId || r.PasFotoUrl, r.NamaMurid, 'w-10 h-10') +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold text-slate-900 truncate">' + (idx + 1) + '. ' + AppCore.escapeHtml(r.NamaMurid) + '</div>' +
+                  '<div class="text-[11px] font-mono-code text-slate-500">' + AppCore.escapeHtml((r.NISN || '-') + (r.NIS ? ' / ' + r.NIS : '')) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<span class="flat-badge badge-info text-[10px]">' + AppCore.escapeHtml(r.Kelas || '-') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px]">' +
+              '<div><span class="text-slate-500">Gender:</span> ' + renderGenderBadge(r.JenisKelamin) + '</div>' +
+              '<div><span class="text-slate-500">WA Murid:</span> ' + renderPhoneHtml(r.NoWAMurid) + '</div>' +
+              '<div><span class="text-slate-500">Nama Ortu:</span> <span class="font-semibold text-slate-800">' + AppCore.escapeHtml(r.NamaOrtu || '-') + '</span></div>' +
+              '<div><span class="text-slate-500">Kontak Ortu:</span> ' + renderPhoneHtml(r.KontakOrtu) + '</div>' +
+              '<div class="col-span-2 pt-1 border-t border-slate-200"><span class="text-slate-500">Guru Wali:</span> <span class="font-semibold text-slate-800">' + AppCore.escapeHtml(r.NamaGuru || '-') + '</span></div>' +
+            '</div>' +
+            '<div class="flex justify-end gap-1.5">' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-secondary text-xs py-1.5 px-3 inline-flex items-center gap-1">' + AppCore.iconSvg('edit', 'w-3.5 h-3.5') + '<span>Edit</span></button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-danger text-xs py-1.5 px-3 inline-flex items-center gap-1">' + AppCore.iconSvg('trash', 'w-3.5 h-3.5') + '<span>Hapus</span></button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        bindTableActions(tb);
+        bindTableActions(mList);
+      }
+
       /* ==================== MODAL TAMBAH / PILIH MURID PERWALIAN ==================== */
+      function buildDefaultModalItem(st) {
+        return {
+          MuridID: st.MuridID,
+          Nama: st.Nama || '',
+          Kelas: st.Kelas || '',
+          PasFotoFileId: st.PasFotoFileId || '',
+          PasFotoUrl: st.PasFotoUrl || '',
+          BiodataStatus: st.BiodataStatus || 'BELUM MENGISI',
+          NISN: st.NISN || '',
+          NIS: st.NIS || '',
+          JenisKelamin: AppCore.normalizeGender(st.JenisKelamin || '') || '',
+          NoWAMurid: st.NoWAMurid || '',
+          NamaOrtu: st.NamaOrtu || '',
+          KontakOrtu: st.KontakOrtu || ''
+        };
+      }
+
       function getFilteredModalStudents() {
         var k = document.getElementById('m-fil-kelas').value;
         var q = document.getElementById('m-search-student').value.trim().toLowerCase();
@@ -379,9 +557,91 @@
         });
       }
 
-      function updateModalSelectedCount() {
-        var cnt = Object.keys(selectedModalIds).filter(function (k) { return selectedModalIds[k]; }).length;
-        document.getElementById('m-selected-count').textContent = cnt + ' murid dipilih';
+      function renderSelectedStudentInputs() {
+        var wrap = document.getElementById('m-selected-inputs-wrap');
+        var listEl = document.getElementById('m-selected-inputs-list');
+        var keys = Object.keys(selectedModalData);
+        document.getElementById('m-selected-count').textContent = keys.length + ' murid dipilih';
+
+        if (!keys.length) {
+          wrap.classList.add('hidden');
+          listEl.innerHTML = '';
+          return;
+        }
+        wrap.classList.remove('hidden');
+
+        listEl.innerHTML = keys.map(function (mid) {
+          var it = selectedModalData[mid];
+          var bioBadge = it.BiodataStatus === 'FINAL'
+            ? '<span class="flat-badge badge-ok text-[10px]">Biodata Lengkap</span>'
+            : (it.BiodataStatus === 'DRAF'
+              ? '<span class="flat-badge badge-warn text-[10px]">Biodata Draf</span>'
+              : '<span class="flat-badge bg-amber-50 text-amber-800 border border-amber-200 text-[10px]">Belum Isi Biodata</span>');
+
+          return '<div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5" data-row-mid="' + AppCore.escapeHtml(mid) + '">' +
+            '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">' +
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                buildAvatarHtml(it.PasFotoFileId || it.PasFotoUrl, it.Nama, 'w-8 h-8') +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold text-slate-900 truncate">' + AppCore.escapeHtml(it.Nama) + '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1.5 mt-0.5">' +
+                    '<span class="flat-badge badge-info text-[10px]">' + AppCore.escapeHtml(it.Kelas || '-') + '</span>' +
+                    bioBadge +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" data-unpick="' + AppCore.escapeHtml(mid) + '" class="text-slate-400 hover:text-rose-600 text-base font-bold px-1.5" title="Batalkan pilihan murid ini">&times;</button>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">' +
+              '<div>' +
+                '<label class="block text-[10px] font-bold text-slate-600 mb-0.5">NISN</label>' +
+                '<input type="text" maxlength="10" data-field="NISN" data-mid="' + AppCore.escapeHtml(mid) + '" value="' + AppCore.escapeHtml(it.NISN) + '" class="m-fld flat-input text-xs py-1.5 font-mono-code" placeholder="00xxxxxxxx">' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-[10px] font-bold text-slate-600 mb-0.5">NIS</label>' +
+                '<input type="text" data-field="NIS" data-mid="' + AppCore.escapeHtml(mid) + '" value="' + AppCore.escapeHtml(it.NIS) + '" class="m-fld flat-input text-xs py-1.5 font-mono-code" placeholder="NIS">' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-[10px] font-bold text-slate-600 mb-0.5">Jenis Kelamin</label>' +
+                '<select data-field="JenisKelamin" data-mid="' + AppCore.escapeHtml(mid) + '" class="m-fld flat-select text-xs py-1.5">' +
+                  '<option value=""' + (!it.JenisKelamin ? ' selected' : '') + '>-- Pilih --</option>' +
+                  '<option value="Laki-laki"' + (it.JenisKelamin === 'Laki-laki' ? ' selected' : '') + '>Laki-laki</option>' +
+                  '<option value="Perempuan"' + (it.JenisKelamin === 'Perempuan' ? ' selected' : '') + '>Perempuan</option>' +
+                '</select>' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-[10px] font-bold text-slate-600 mb-0.5">No. WA Murid</label>' +
+                '<input type="tel" data-field="NoWAMurid" data-mid="' + AppCore.escapeHtml(mid) + '" value="' + AppCore.escapeHtml(it.NoWAMurid) + '" class="m-fld flat-input text-xs py-1.5 font-mono-code" placeholder="08xxxx (opsional)">' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-[10px] font-bold text-slate-600 mb-0.5">Nama Ortu</label>' +
+                '<input type="text" data-field="NamaOrtu" data-mid="' + AppCore.escapeHtml(mid) + '" value="' + AppCore.escapeHtml(it.NamaOrtu) + '" class="m-fld flat-input text-xs py-1.5" placeholder="Ayah/Ibu/Wali">' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-[10px] font-bold text-slate-600 mb-0.5">Kontak Ortu</label>' +
+                '<input type="tel" data-field="KontakOrtu" data-mid="' + AppCore.escapeHtml(mid) + '" value="' + AppCore.escapeHtml(it.KontakOrtu) + '" class="m-fld flat-input text-xs py-1.5 font-mono-code" placeholder="08xxxx (opsional)">' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        listEl.querySelectorAll('.m-fld').forEach(function (inp) {
+          var handler = function () {
+            var mid = inp.getAttribute('data-mid');
+            var fld = inp.getAttribute('data-field');
+            if (selectedModalData[mid]) selectedModalData[mid][fld] = inp.value;
+          };
+          inp.addEventListener('input', handler);
+          inp.addEventListener('change', handler);
+        });
+
+        listEl.querySelectorAll('[data-unpick]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var mid = btn.getAttribute('data-unpick');
+            delete selectedModalData[mid];
+            renderModalStudents();
+          });
+        });
       }
 
       function renderModalStudents() {
@@ -397,15 +657,22 @@
 
         if (!list.length) {
           box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tidak ada murid di Data Murid sesuai filter.</div>';
+          renderSelectedStudentInputs();
           return;
         }
+
         box.innerHTML = list.map(function (s) {
           var already = !!existingSet[s.MuridID];
-          var chk = !!selectedModalIds[s.MuridID];
-          return '<label class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs">' +
+          var chk = !!selectedModalData[s.MuridID];
+          var genderTxt = AppCore.normalizeGender(s.JenisKelamin || '') || '-';
+          return '<label class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs">' +
             '<span class="flex items-center gap-2.5 min-w-0">' +
               '<input type="checkbox" class="m-st-cb w-4 h-4 accent-teal-700" value="' + AppCore.escapeHtml(s.MuridID) + '" ' + (chk ? 'checked' : '') + (already ? ' disabled' : '') + '>' +
-              '<span class="font-semibold text-slate-900 truncate">' + AppCore.escapeHtml(s.Nama) + '</span>' +
+              buildAvatarHtml(s.PasFotoFileId || s.PasFotoUrl, s.Nama, 'w-7 h-7') +
+              '<span class="min-w-0">' +
+                '<span class="font-semibold text-slate-900 block truncate">' + AppCore.escapeHtml(s.Nama) + '</span>' +
+                '<span class="text-[10px] text-slate-500">' + AppCore.escapeHtml(genderTxt) + (s.NoWAMurid ? ' &middot; WA: ' + AppCore.escapeHtml(s.NoWAMurid) : '') + (s.NamaOrtu ? ' &middot; Ortu: ' + AppCore.escapeHtml(s.NamaOrtu) : '') + '</span>' +
+              '</span>' +
               (already ? '<span class="flat-badge badge-ok text-[10px]">Sudah Ada</span>' : '') +
             '</span>' +
             '<span class="flex items-center gap-2 shrink-0">' +
@@ -417,16 +684,20 @@
 
         box.querySelectorAll('.m-st-cb').forEach(function (cb) {
           cb.addEventListener('change', function () {
-            if (cb.checked) selectedModalIds[cb.value] = true;
-            else delete selectedModalIds[cb.value];
-            updateModalSelectedCount();
+            if (cb.checked) {
+              var st = allStudents.find(function (x) { return x.MuridID === cb.value; });
+              if (st) selectedModalData[cb.value] = buildDefaultModalItem(st);
+            } else {
+              delete selectedModalData[cb.value];
+            }
+            renderSelectedStudentInputs();
           });
         });
-        updateModalSelectedCount();
+        renderSelectedStudentInputs();
       }
 
       document.getElementById('btn-assign-gw').addEventListener('click', function () {
-        selectedModalIds = {};
+        selectedModalData = {};
         var gInp = document.getElementById('m-NamaGuru');
         if (!isAdmin) {
           gInp.value = user.namaLengkap || '';
@@ -453,21 +724,37 @@
       document.getElementById('btn-m-select-all').addEventListener('click', function () {
         document.querySelectorAll('#m-student-list .m-st-cb:not(:disabled)').forEach(function (cb) {
           cb.checked = true;
-          selectedModalIds[cb.value] = true;
+          if (!selectedModalData[cb.value]) {
+            var st = allStudents.find(function (x) { return x.MuridID === cb.value; });
+            if (st) selectedModalData[cb.value] = buildDefaultModalItem(st);
+          }
         });
-        updateModalSelectedCount();
+        renderSelectedStudentInputs();
       });
       document.getElementById('btn-m-clear-all').addEventListener('click', function () {
-        selectedModalIds = {};
+        selectedModalData = {};
         document.querySelectorAll('#m-student-list .m-st-cb').forEach(function (cb) { cb.checked = false; });
-        updateModalSelectedCount();
+        renderSelectedStudentInputs();
       });
 
       document.getElementById('btn-save-assign').addEventListener('click', async function () {
         var namaGuru = document.getElementById('m-NamaGuru').value.trim();
-        var ids = Object.keys(selectedModalIds).filter(function (k) { return selectedModalIds[k]; });
+        var ids = Object.keys(selectedModalData);
         if (!namaGuru) { AppCore.showToast('Pilih Guru Wali terlebih dahulu.', 'warn'); return; }
         if (!ids.length) { AppCore.showToast('Pilih minimal 1 murid.', 'warn'); return; }
+
+        var studentsPayload = ids.map(function (mid) {
+          var d = selectedModalData[mid];
+          return {
+            MuridID: mid,
+            NISN: AppCore.padNisn10(d.NISN || ''),
+            NIS: String(d.NIS || '').trim(),
+            JenisKelamin: d.JenisKelamin || '',
+            NoWAMurid: String(d.NoWAMurid || '').trim(),
+            NamaOrtu: String(d.NamaOrtu || '').trim(),
+            KontakOrtu: String(d.KontakOrtu || '').trim()
+          };
+        });
 
         var tMatch = allTeachers.find(function (t) { return String(t.NamaGuru || '').trim().toLowerCase() === namaGuru.toLowerCase(); });
         var btn = this;
@@ -477,7 +764,7 @@
             guruId: tMatch ? tMatch.GuruID : '',
             namaGuru: namaGuru,
             nip: tMatch ? (tMatch.NIP || '') : '',
-            muridIds: ids
+            students: studentsPayload
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan perwalian.');
           AppCore.showToast('Berhasil menambahkan ' + res.inserted + ' murid perwalian.', 'success');
@@ -505,11 +792,17 @@
               GuruWaliID: document.getElementById('e-GuruWaliID').value,
               NamaGuru: document.getElementById('e-NamaGuru').value.trim(),
               NIP: document.getElementById('e-NIP').value.trim(),
+              NISN: AppCore.padNisn10(document.getElementById('e-NISN').value.trim()),
+              NIS: document.getElementById('e-NIS').value.trim(),
+              JenisKelamin: document.getElementById('e-JenisKelamin').value,
+              NoWAMurid: document.getElementById('e-NoWAMurid').value.trim(),
+              NamaOrtu: document.getElementById('e-NamaOrtu').value.trim(),
+              KontakOrtu: document.getElementById('e-KontakOrtu').value.trim(),
               StatusAktif: document.getElementById('e-StatusAktif').value
             }
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memperbarui.');
-          AppCore.showToast('Data perwalian diperbarui.', 'success');
+          AppCore.showToast('Data perwalian diperbarui & disinkronkan.', 'success');
           closeEditModal();
           loadData(true);
         } catch (err) {
@@ -521,7 +814,7 @@
 
       /* ==================== SINKRON & EXCEL ==================== */
       document.getElementById('btn-sync-walikelas').addEventListener('click', async function () {
-        if (!(await AppCore.confirmPopup('Sinkronkan otomatis semua murid dari Data_Murid yang kelasnya sama dengan WaliKelas pada Data_Guru ke Data Guru Wali?'))) return;
+        if (!(await AppCore.confirmPopup('Sinkronkan otomatis semua murid dari Data_Murid & Biodata_Murid yang kelasnya sama dengan WaliKelas pada Data_Guru ke Data Guru Wali?'))) return;
         try {
           var res = await AppCore.apiCall('syncGuruWaliFromWaliKelas', {});
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal sinkron');
@@ -532,7 +825,18 @@
 
       document.getElementById('btn-template').addEventListener('click', function () {
         AppCore.exportToExcel('Template_Data_Guru_Wali.xlsx', 'Data_Guru_Wali', [
-          { NISN: '0092240484', NIS: '14076', NamaMurid: 'Contoh Nama Murid', Kelas: 'X DKV', NamaGuru: 'Contoh Guru Wali, S.Pd.', NIP: '199404132024211001' }
+          {
+            NISN: '0092240484',
+            NIS: '14076',
+            NamaMurid: 'Contoh Nama Murid',
+            JenisKelamin: 'Laki-laki',
+            Kelas: 'X DKV',
+            NoWAMurid: '081234567890',
+            NamaOrtu: 'Contoh Nama Orang Tua',
+            KontakOrtu: '081298765432',
+            NamaGuru: 'Contoh Guru Wali, S.Pd.',
+            NIP: '199404132024211001'
+          }
         ]);
       });
 
@@ -542,7 +846,11 @@
             NISN: r.NISN,
             NIS: r.NIS,
             NamaMurid: r.NamaMurid,
+            JenisKelamin: r.JenisKelamin,
             Kelas: r.Kelas,
+            NoWAMurid: r.NoWAMurid,
+            NamaOrtu: r.NamaOrtu,
+            KontakOrtu: r.KontakOrtu,
             NamaGuru: r.NamaGuru,
             NIP: r.NIP,
             StatusAktif: r.StatusAktif
@@ -564,7 +872,11 @@
                 NISN: AppCore.padNisn10(row.NISN || row.nisn || ''),
                 NIS: row.NIS || row.nis || '',
                 NamaMurid: row.NamaMurid || row['Nama Murid'] || row.Nama || '',
+                JenisKelamin: row.JenisKelamin || row['Jenis Kelamin'] || '',
                 Kelas: row.Kelas || row.kelas || '',
+                NoWAMurid: row.NoWAMurid || row['No WA Murid'] || row['NO WA Murid'] || row.NoWA || '',
+                NamaOrtu: row.NamaOrtu || row['Nama Ortu'] || row['Nama Orang Tua'] || '',
+                KontakOrtu: row.KontakOrtu || row['Kontak Ortu'] || row.NoHPOrtu || '',
                 NamaGuru: row.NamaGuru || row['Guru Wali'] || row['Nama Guru'] || '',
                 NIP: row.NIP || row.nip || ''
               };

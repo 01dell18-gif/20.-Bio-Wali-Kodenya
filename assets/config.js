@@ -2,12 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.0',
+  APP_VERSION: 'v2.9.1',
   VERSION_DATE: '19 Des 2026',
   VERSION_NOTES: [
-    'Penambahan menu Data Guru Wali (Grup Database): daftar murid perwalian Guru Wali lengkap dengan Foto Murid dari Biodata, NISN/NIS, Kelas, dan Guru Wali beserta tombol Atur/Pilih Murid dari Data Murid & Data Guru, Sinkron Wali Kelas, serta Excel & Impor',
-    'Penambahan menu Kegiatan Guru Wali (Grup Input Wali) & sheet Data_Guru_Wali + Kegiatan_Guru_Wali: Tanggal, Semester, Tahun Ajaran, Nama Guru Wali & NIP (terkunci untuk non-Admin), pilih >1 Murid perwalian, Kategori, Topik/Masalah, Tindak Lanjut, Keterangan ComboBox, Bukti Foto Drive, dan TTD Elektronik',
-    'Penambahan menu Rekap Guru Wali (Grup Hasil Data): filter lengkap, detail & bukti foto, edit/hapus, Ekspor PDF ber-kop & TTD Kepsek/Guru Wali berserta NIP, serta Export Excel'
+    'Pembaruan Data Guru Wali: penambahan kolom tabel Jenis Kelamin, No. WA Murid, Nama Ortu, & Kontak Ortu beserta penyesuaian penuh inputan pada modal Tambah & Edit Murid Perwalian',
+    'Koneksi Otomatis 2 Arah: Data Guru Wali, Data Murid, & Form Biodata Murid saling tersinkron (pengisian/pembaruan Form Biodata otomatis melengkapi Data Guru Wali, dan data Guru Wali otomatis prefill Form Biodata)',
+    'Modul lengkap Guru Wali: Data Guru Wali (Database), Kegiatan Guru Wali (Input Wali), & Rekap Guru Wali (Hasil Data + Ekspor PDF/Excel)'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
