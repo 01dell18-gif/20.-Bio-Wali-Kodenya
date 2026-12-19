@@ -1015,20 +1015,26 @@
               return {
                 NISN: AppCore.padNisn10(row.NISN || row.nisn || ''),
                 NIS: row.NIS || row.nis || '',
-                NamaMurid: row.NamaMurid || row['Nama Murid'] || row.Nama || '',
+                NamaMurid: row.NamaMurid || row['Nama Murid'] || row['Nama Lengkap'] || row.Nama || '',
                 JenisKelamin: row.JenisKelamin || row['Jenis Kelamin'] || '',
-                Kelas: row.Kelas || row.kelas || '',
-                NoWAMurid: row.NoWAMurid || row['No WA Murid'] || row['NO WA Murid'] || row.NoWA || '',
+                Kelas: row.Kelas || row.kelas || row.Rombel || '',
+                NoWAMurid: row.NoWAMurid || row['No WA Murid'] || row['NO WA Murid'] || row['No. WA Murid'] || row.NoWA || '',
                 NamaOrtu: row.NamaOrtu || row['Nama Ortu'] || row['Nama Orang Tua'] || '',
-                KontakOrtu: row.KontakOrtu || row['Kontak Ortu'] || row.NoHPOrtu || '',
-                NamaGuru: row.NamaGuru || row['Guru Wali'] || row['Nama Guru'] || '',
-                NIP: row.NIP || row.nip || ''
+                KontakOrtu: row.KontakOrtu || row['Kontak Ortu'] || row['Kontak Orang Tua'] || row.NoHPOrtu || '',
+                NamaGuru: row.NamaGuru || row['Guru Wali'] || row['Nama Guru'] || row['Nama Guru Wali'] || '',
+                NIP: row.NIP || row.nip || '',
+                StatusAktif: row.StatusAktif || row['Status Aktif'] || row.Status || 'AKTIF'
               };
             }).filter(function (x) { return x.NamaMurid && x.NamaGuru; });
             if (!mapped.length) throw new Error('Kolom NamaMurid dan NamaGuru tidak ditemukan.');
             var res = await AppCore.apiCall('bulkImportGuruWali', { rows: mapped });
             if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import.');
-            AppCore.showToast('Import selesai: ' + res.inserted + ' data perwalian ditambahkan.', 'success');
+            var impParts = [];
+            if (res.inserted) impParts.push(res.inserted + ' perwalian baru');
+            if (res.updated) impParts.push(res.updated + ' perwalian diperbarui');
+            if (res.createdStudents) impParts.push(res.createdStudents + ' ditambah ke Data Murid');
+            if (res.updatedStudents) impParts.push(res.updatedStudents + ' Data Murid diperbarui');
+            AppCore.showToast('Import selesai: ' + (impParts.length ? impParts.join(', ') : '0 perubahan') + '.', 'success');
             loadData(true);
           } catch (err) { AppCore.showToast(err.message, 'error'); }
           e.target.value = '';
