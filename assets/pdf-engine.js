@@ -927,12 +927,117 @@
     outputPdf(doc, 'Rekap_Jurnal_Mengajar.pdf', true, previewWin);
   }
 
+  /* ==================== 6. PDF REKAP KEGIATAN GURU WALI ==================== */
+  async function generateRekapGuruWaliPdf(rows, filterInfo, settings, teacherInfo) {
+    var previewWin = openPendingPreviewTab('Rekap Kegiatan Guru Wali');
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    var y = await drawKopSurat(doc, settings);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('REKAPITULASI KEGIATAN PENDAMPINGAN GURU WALI', 148.5, y + 1, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text(toPdfSafeText(filterInfo || 'Semua Data'), 148.5, y + 6, { align: 'center' });
+
+    var sigMap = (teacherInfo && teacherInfo.signaturesMap) || {};
+    var rowMeta = await Promise.all(rows.map(async function (r) {
+      var bArr = parseBuktiArray(r.BuktiJson);
+      var linkUrl = bArr.length ? resolveBuktiUrl(bArr[0]) : '';
+      var guruKey = String(r.NamaGuru || '').trim().toLowerCase();
+      var ttdRef = r.TtdDataUrl || sigMap[guruKey] || (teacherInfo && teacherInfo.name && guruKey === String(teacherInfo.name).trim().toLowerCase() ? (teacherInfo.ttdDataUrl || '') : '');
+      var ttdImg = null;
+      if (ttdRef) {
+        ttdImg = String(ttdRef).indexOf('data:image/') === 0 ? ttdRef : await fetchAssetBase64(ttdRef);
+      }
+      return { bArr: bArr, linkUrl: linkUrl, ttdImg: (ttdImg && String(ttdImg).indexOf('data:image/') === 0) ? ttdImg : null };
+    }));
+
+    doc.autoTable({
+      startY: y + 10,
+      margin: { left: 14, right: 14 },
+      theme: 'grid',
+      headStyles: { fillColor: [15, 118, 110], textColor: 255, fontSize: 7.5 },
+      styles: { fontSize: 7.3, cellPadding: 1.6, minCellHeight: 11, valign: 'middle' },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 26 },
+        2: { cellWidth: 34 },
+        3: { cellWidth: 40 },
+        4: { cellWidth: 20 },
+        5: { cellWidth: 44 },
+        6: { cellWidth: 40 },
+        7: { cellWidth: 28 },
+        8: { cellWidth: 16, halign: 'center' },
+        9: { cellWidth: 13, halign: 'center' }
+      },
+      head: [['No', 'Tanggal', 'Guru Wali & NIP', 'Murid Didampingi', 'Kategori', 'Topik / Masalah', 'Tindak Lanjut', 'Keterangan', 'Bukti', 'TTD']],
+      body: rows.map(function (r, idx) {
+        var meta = rowMeta[idx] || {};
+        var bArr = meta.bArr || [];
+        var buktiLabel = '-';
+        if (bArr.length) {
+          buktiLabel = meta.linkUrl ? (bArr.length > 1 ? ('Buka (' + bArr.length + ')') : 'Buka Link') : (bArr.length + ' file');
+        }
+        var tglFmt = (global.AppCore && global.AppCore.formatDateLongId) ? global.AppCore.formatDateLongId(r.Tanggal) : String(r.Tanggal || '').slice(0, 10);
+        var guruTxt = toPdfSafeText(r.NamaGuru) + (r.NIP && r.NIP !== '-' ? ('\nNIP. ' + toPdfSafeText(r.NIP)) : '');
+        return [
+          idx + 1,
+          toPdfSafeText(tglFmt),
+          guruTxt,
+          toPdfSafeText(r.NamaMuridList),
+          toPdfSafeText(r.Kategori || 'Individu'),
+          toPdfSafeText(r.TopikMasalah),
+          toPdfSafeText(r.TindakLanjut || '-'),
+          toPdfSafeText(r.Keterangan || '-'),
+          buktiLabel,
+          meta.ttdImg ? '' : '-'
+        ];
+      }),
+      didParseCell: function (data) {
+        if (data.section === 'body' && data.column.index === 8) {
+          var meta = rowMeta[data.row.index];
+          if (meta && meta.linkUrl) {
+            data.cell.styles.textColor = [3, 105, 161];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+      didDrawCell: function (data) {
+        if (data.section !== 'body') return;
+        var meta = rowMeta[data.row.index];
+        if (!meta) return;
+        if (data.column.index === 8 && meta.linkUrl && typeof doc.link === 'function') {
+          doc.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: meta.linkUrl });
+        }
+        if (data.column.index === 9 && meta.ttdImg) {
+          drawProportionalImage(doc, meta.ttdImg, data.cell.x + 1.2, data.cell.y + 1.2, data.cell.width - 2.4, data.cell.height - 2.4, true);
+        }
+      }
+    });
+
+    var groups = rows.map(function (r) {
+      return {
+        tanggal: String(r.Tanggal || '').slice(0, 10),
+        heading: toPdfSafeText(String(r.Tanggal || '').slice(0, 10)) + ' | ' + toPdfSafeText(r.NamaMuridList) + ' (' + toPdfSafeText(r.Kategori || 'Individu') + ') - ' + toPdfSafeText(r.NamaGuru),
+        bukti: parseBuktiArray(r.BuktiJson)
+      };
+    });
+    var fy = await drawEvidenceImagesGrid(doc, doc.lastAutoTable.finalY + 4, groups, 'LAMPIRAN BUKTI KEGIATAN GURU WALI');
+    await drawKepsekAndTeacherSignatures(doc, fy, settings, teacherInfo || { roleLabel: 'Guru Wali,' });
+
+    addFooterPageNumbers(doc);
+    outputPdf(doc, 'Rekap_Kegiatan_Guru_Wali.pdf', true, previewWin);
+  }
+
   global.PdfEngine = {
     generateStudentBiodataPdf: generateStudentBiodataPdf,
     generateRekapBiodataPdf: generateRekapBiodataPdf,
     generateRekapAbsensiPdf: generateRekapAbsensiPdf,
     generateDailyAttendancePdf: generateDailyAttendancePdf,
     generateRekapKejadianPdf: generateRekapKejadianPdf,
-    generateRekapJurnalPdf: generateRekapJurnalPdf
+    generateRekapJurnalPdf: generateRekapJurnalPdf,
+    generateRekapGuruWaliPdf: generateRekapGuruWaliPdf
   };
 })(window);

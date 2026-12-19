@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Guru Wali — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-4 morph-panel">
+    <!-- Filter & Aksi (Layout rapi tidak penuh) -->
+    <section class="flat-card p-4 space-y-3">
+      <div class="grid grid-cols-2 lg:grid-cols-12 gap-2.5">
+        <input id="inp-search" type="search" class="flat-input text-sm col-span-2 lg:col-span-5" placeholder="Cari Nama Murid atau NISN/NIS...">
+        <select id="fil-guru" class="flat-select text-sm lg:col-span-4">
+          <option value="">Semua Guru Wali</option>
+        </select>
+        <select id="fil-kelas" class="flat-select text-sm lg:col-span-3">
+          <option value="">Semua Kelas</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-sync-walikelas" class="flat-btn flat-btn-info text-xs py-2 hidden" title="Ambil otomatis murid sesuai Wali Kelas di Data Guru">Sinkron Wali Kelas</button>
+          <div class="action-dd-wrap">
+            <button type="button" data-dd-trigger class="flat-btn flat-btn-secondary text-xs py-2">Excel &amp; Impor &#9662;</button>
+            <div class="action-dd-menu action-dd-left">
+              <button type="button" id="btn-template" class="action-dd-item">Download Template Excel</button>
+              <label id="wrap-import" class="action-dd-item">
+                <span>Import Excel (.xlsx/.csv)</span>
+                <input id="inp-import-xlsx" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+              </label>
+              <button type="button" id="btn-export-xlsx" class="action-dd-item">Export Data ke Excel</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" id="btn-assign-gw" class="flat-btn flat-btn-primary text-xs py-2 w-full sm:w-auto">+ Tambah Murid Perwalian</button>
+      </div>
+    </section>
+
+    <!-- Tabel Data Guru Wali -->
+    <section class="flat-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold text-slate-800">Daftar Murid Perwalian Guru Wali (<span id="lbl-count">0</span>)</span>
+          <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-600 font-semibold">Tampilkan:</span>
+          <select id="sel-limit" class="flat-select text-xs w-24 py-1.5">
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="all">Semua</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-4 w-12">NO</th>
+              <th class="py-2.5 px-4 w-20">FOTO MURID</th>
+              <th class="py-2.5 px-4">NISN / NIS</th>
+              <th class="py-2.5 px-4">NAMA MURID</th>
+              <th class="py-2.5 px-4">KELAS</th>
+              <th class="py-2.5 px-4">GURU WALI</th>
+              <th class="py-2.5 px-4 text-right">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data perwalian Guru Wali...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Tambah / Pilih Murid Perwalian (Ambil dari Data Murid & Data Guru) -->
+  <div id="modal-assign-gw" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Pilih Murid Perwalian Guru Wali</h3>
+          <p class="text-xs text-slate-500">Pilih Guru Wali (dari Data Guru) lalu centang murid bimbingan (dari Data Murid)</p>
+        </div>
+        <button type="button" id="btn-close-assign" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="flat-label text-xs" for="m-NamaGuru">Nama Guru Wali *</label>
+          <input id="m-NamaGuru" type="text" class="flat-input text-sm" placeholder="Pilih atau ketik nama Guru Wali...">
+          <p id="m-nip-hint" class="text-[11px] text-slate-500 mt-0.5">-</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="flat-label text-xs" for="m-fil-kelas">Filter Kelas (Data Murid)</label>
+            <select id="m-fil-kelas" class="flat-select text-xs">
+              <option value="">Semua Kelas</option>
+            </select>
+          </div>
+          <div>
+            <label class="flat-label text-xs" for="m-search-student">Cari Murid</label>
+            <input id="m-search-student" type="search" class="flat-input text-xs" placeholder="Ketik nama / NISN / NIS...">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-m-select-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Pilih Semua Tampil</button>
+            <button type="button" id="btn-m-clear-all" class="flat-btn flat-btn-secondary text-xs py-1 px-2.5">Lepas Pilihan</button>
+          </div>
+          <span id="m-selected-count" class="font-bold text-teal-800">0 murid dipilih</span>
+        </div>
+      </div>
+
+      <div id="m-student-list" class="border border-slate-200 rounded-xl overflow-y-auto max-h-64 flex-1 divide-y divide-slate-100 bg-white">
+        <div class="p-6 text-center text-xs text-slate-400">Memuat Data Murid...</div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-cancel-assign" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+        <button type="button" id="btn-save-assign" class="flat-btn flat-btn-primary text-xs px-5">Simpan Perwalian</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Perwalian (Ganti Guru Wali / Status) -->
+  <div id="modal-edit-gw" class="morph-backdrop sheet-mobile">
+    <div class="morph-modal max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Edit Data Perwalian</h3>
+        <button type="button" id="btn-close-edit" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="edit-gw-form" class="space-y-3 text-xs">
+        <input type="hidden" id="e-GuruWaliID">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div id="e-student-info" class="font-bold text-slate-900">-</div>
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="e-NamaGuru">Guru Wali *</label>
+          <input id="e-NamaGuru" type="text" required class="flat-input text-sm">
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="e-NIP">NIP Guru Wali</label>
+          <input id="e-NIP" type="text" class="flat-input text-sm font-mono-code">
+        </div>
+        <div>
+          <label class="flat-label text-xs" for="e-StatusAktif">Status Perwalian</label>
+          <select id="e-StatusAktif" class="flat-select text-sm">
+            <option value="AKTIF">AKTIF</option>
+            <option value="NONAKTIF">NONAKTIF</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="btn-cancel-edit" class="flat-btn flat-btn-secondary text-xs">Batal</button>
+          <button type="submit" id="btn-save-edit" class="flat-btn flat-btn-primary text-xs">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Database Data Guru Wali',
+        subtitle: 'Pemetaan murid perwalian Guru Wali lengkap dengan foto profil & NISN'
+      });
+
+      var isAdmin = user.role === 'Admin';
+      if (isAdmin) {
+        document.getElementById('btn-sync-walikelas').classList.remove('hidden');
+      } else {
+        document.getElementById('wrap-import').classList.add('hidden');
+        document.getElementById('btn-template').classList.add('hidden');
+      }
+
+      var allRows = [];
+      var filteredRows = [];
+      var allStudents = [];
+      var allTeachers = [];
+      var selectedModalIds = {};
+
+      var mGuruCombo = AppCore.createComboBox(document.getElementById('m-NamaGuru'), {
+        items: [],
+        emptyText: 'Pilih dari Data Guru atau ketik manual',
+        onSelect: function (raw) {
+          document.getElementById('m-nip-hint').textContent = (raw && raw.NIP && raw.NIP !== '-') ? ('NIP: ' + raw.NIP) : 'NIP: -';
+        }
+      });
+      var eGuruCombo = AppCore.createComboBox(document.getElementById('e-NamaGuru'), {
+        items: [],
+        emptyText: 'Pilih Guru Wali dari Data Guru',
+        onSelect: function (raw) {
+          if (raw && raw.NIP !== undefined) document.getElementById('e-NIP').value = raw.NIP || '';
+        }
+      });
+
+      async function loadData(forceRefresh) {
+        try {
+          var fetchLive = function () {
+            return AppCore.apiCall('getGuruWaliList', {}, forceRefresh ? { bypassCache: true } : {});
+          };
+          var applyRes = function (res) {
+            if (!res || !res.ok) return;
+            allRows = res.rows || [];
+            allStudents = res.students || [];
+            allTeachers = res.teachers || [];
+            populateSelectors(res.kelasList || []);
+            renderTable();
+          };
+          if (forceRefresh) {
+            AppCore.invalidateApiCache();
+            var res = await fetchLive();
+            AppCore.writeSwr('guru_wali_list', res);
+            applyRes(res);
+          } else {
+            await AppCore.swrFetch('guru_wali_list', fetchLive, applyRes);
+          }
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
+      }
+
+      function populateSelectors(kelasList) {
+        var guruItems = allTeachers.map(function (t) {
+          return {
+            value: t.NamaGuru,
+            label: t.NamaGuru,
+            sub: t.NIP && t.NIP !== '-' ? ('NIP. ' + t.NIP) : (t.WaliKelas || t.Jabatan || ''),
+            raw: t
+          };
+        });
+        mGuruCombo.setItems(guruItems);
+        eGuruCombo.setItems(guruItems);
+
+        var filGuru = document.getElementById('fil-guru');
+        var curGuru = filGuru.value;
+        var guruSet = {};
+        allTeachers.forEach(function (t) { if (t.NamaGuru) guruSet[t.NamaGuru] = true; });
+        allRows.forEach(function (r) { if (r.NamaGuru) guruSet[r.NamaGuru] = true; });
+        var gHtml = '<option value="">Semua Guru Wali</option>';
+        Object.keys(guruSet).sort().forEach(function (g) {
+          gHtml += '<option value="' + AppCore.escapeHtml(g) + '">' + AppCore.escapeHtml(g) + '</option>';
+        });
+        filGuru.innerHTML = gHtml;
+        if (!isAdmin) {
+          filGuru.innerHTML = '<option value="' + AppCore.escapeHtml(user.namaLengkap || '') + '">' + AppCore.escapeHtml(user.namaLengkap || '') + '</option>';
+          filGuru.value = user.namaLengkap || '';
+          filGuru.disabled = true;
+        } else if (curGuru) {
+          filGuru.value = curGuru;
+        }
+
+        var kelasSet = {};
+        (kelasList || []).forEach(function (k) { if (k) kelasSet[k] = true; });
+        allStudents.forEach(function (s) { if (s.Kelas) kelasSet[s.Kelas] = true; });
+        allRows.forEach(function (r) { if (r.Kelas) kelasSet[r.Kelas] = true; });
+        var sortedKelas = Object.keys(kelasSet).sort();
+
+        var filKelas = document.getElementById('fil-kelas');
+        var curKelas = filKelas.value;
+        var kHtml = '<option value="">Semua Kelas</option>';
+        sortedKelas.forEach(function (k) {
+          kHtml += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
+        });
+        filKelas.innerHTML = kHtml;
+        if (curKelas) filKelas.value = curKelas;
+
+        var mFilKelas = document.getElementById('m-fil-kelas');
+        var mCur = mFilKelas.value;
+        mFilKelas.innerHTML = kHtml;
+        if (mCur) mFilKelas.value = mCur;
+      }
+
+      function renderTable() {
+        var q = document.getElementById('inp-search').value.trim().toLowerCase();
+        var fg = document.getElementById('fil-guru').value;
+        var fk = document.getElementById('fil-kelas').value;
+        var limitVal = document.getElementById('sel-limit').value;
+
+        filteredRows = allRows.filter(function (r) {
+          if (fg && isAdmin && r.NamaGuru !== fg) return false;
+          if (fk && r.Kelas !== fk) return false;
+          if (q && (String(r.NamaMurid || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIS || '') + ' ' + String(r.NamaGuru || '') + ' ' + String(r.Kelas || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        document.getElementById('lbl-count').textContent = filteredRows.length;
+        var displayRows = limitVal === 'all' ? filteredRows : filteredRows.slice(0, parseInt(limitVal, 10) || 10);
+
+        var tb = document.getElementById('table-body');
+        if (!displayRows.length) {
+          tb.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada murid perwalian sesuai filter. Klik <strong>+ Tambah Murid Perwalian</strong> untuk memilih dari Data Murid &amp; Data Guru.</td></tr>';
+          return;
+        }
+
+        tb.innerHTML = displayRows.map(function (r, idx) {
+          var initChar = AppCore.escapeHtml((r.NamaMurid || 'M').charAt(0).toUpperCase());
+          var thumb = (r.PasFotoFileId || r.PasFotoUrl) ? AppCore.getDriveThumbUrl(r.PasFotoFileId || r.PasFotoUrl) : '';
+          var avatarHtml = thumb
+            ? '<div class="w-10 h-10 rounded-full border-2 border-indigo-600 bg-indigo-50 overflow-hidden flex items-center justify-center shrink-0">' +
+                '<img src="' + AppCore.escapeHtml(thumb) + '" alt="Foto" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');">' +
+                '<span class="hidden text-xs font-bold text-indigo-800">' + initChar + '</span>' +
+              '</div>'
+            : '<div class="w-10 h-10 rounded-full border-2 border-indigo-500 bg-indigo-100 text-indigo-800 flex items-center justify-center text-xs font-extrabold shrink-0">' + initChar + '</div>';
+
+          var nisnStr = (r.NISN || '-') + (r.NIS ? (' / ' + r.NIS) : '');
+          var stBadge = String(r.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF'
+            ? '<span class="flat-badge badge-danger text-[10px] ml-1">NONAKTIF</span>' : '';
+
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2.5 px-4 text-slate-500 font-semibold">' + (idx + 1) + '</td>' +
+            '<td class="py-2.5 px-4">' + avatarHtml + '</td>' +
+            '<td class="py-2.5 px-4 font-mono-code text-xs text-slate-600">' + AppCore.escapeHtml(nisnStr === '-' ? '' : nisnStr) + '</td>' +
+            '<td class="py-2.5 px-4 font-bold text-slate-900">' + AppCore.escapeHtml(r.NamaMurid) + stBadge + '</td>' +
+            '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Kelas || '-') + '</span></td>' +
+            '<td class="py-2.5 px-4 text-slate-700 font-medium">' + AppCore.escapeHtml(r.NamaGuru || '-') +
+              (r.NIP && r.NIP !== '-' ? '<div class="text-[11px] font-mono-code text-slate-400">NIP. ' + AppCore.escapeHtml(r.NIP) + '</div>' : '') +
+            '</td>' +
+            '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Perwalian">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.GuruWaliID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus dari Perwalian">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        tb.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var row = allRows.find(function (x) { return x.GuruWaliID === btn.getAttribute('data-edit'); });
+            if (!row) return;
+            document.getElementById('e-GuruWaliID').value = row.GuruWaliID;
+            document.getElementById('e-student-info').textContent = row.NamaMurid + ' (' + (row.Kelas || '-') + ')';
+            var gInp = document.getElementById('e-NamaGuru');
+            gInp.value = row.NamaGuru || '';
+            gInp.disabled = !isAdmin;
+            var nInp = document.getElementById('e-NIP');
+            nInp.value = row.NIP || '';
+            nInp.disabled = !isAdmin;
+            document.getElementById('e-StatusAktif').value = String(row.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+            document.getElementById('modal-edit-gw').classList.add('open');
+          });
+        });
+
+        tb.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!(await AppCore.confirmPopup('Hapus murid ini dari daftar bimbingan Guru Wali?'))) return;
+            var res = await AppCore.apiCall('deleteGuruWaliRow', { guruWaliId: btn.getAttribute('data-del') });
+            if (res && res.ok) {
+              AppCore.showToast('Murid dihapus dari perwalian Guru Wali.', 'success');
+              loadData(true);
+            } else {
+              AppCore.showToast((res && res.error) || 'Gagal menghapus.', 'error');
+            }
+          });
+        });
+      }
+
+      /* ==================== MODAL TAMBAH / PILIH MURID PERWALIAN ==================== */
+      function getFilteredModalStudents() {
+        var k = document.getElementById('m-fil-kelas').value;
+        var q = document.getElementById('m-search-student').value.trim().toLowerCase();
+        return allStudents.filter(function (s) {
+          if (k && s.Kelas !== k) return false;
+          if (q && (String(s.Nama || '') + ' ' + String(s.NISN || '') + ' ' + String(s.NIS || '')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      function updateModalSelectedCount() {
+        var cnt = Object.keys(selectedModalIds).filter(function (k) { return selectedModalIds[k]; }).length;
+        document.getElementById('m-selected-count').textContent = cnt + ' murid dipilih';
+      }
+
+      function renderModalStudents() {
+        var list = getFilteredModalStudents();
+        var box = document.getElementById('m-student-list');
+        var curGuru = document.getElementById('m-NamaGuru').value.trim().toLowerCase();
+        var existingSet = {};
+        allRows.forEach(function (r) {
+          if (String(r.NamaGuru || '').trim().toLowerCase() === curGuru && r.MuridID) {
+            existingSet[r.MuridID] = true;
+          }
+        });
+
+        if (!list.length) {
+          box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Tidak ada murid di Data Murid sesuai filter.</div>';
+          return;
+        }
+        box.innerHTML = list.map(function (s) {
+          var already = !!existingSet[s.MuridID];
+          var chk = !!selectedModalIds[s.MuridID];
+          return '<label class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs">' +
+            '<span class="flex items-center gap-2.5 min-w-0">' +
+              '<input type="checkbox" class="m-st-cb w-4 h-4 accent-teal-700" value="' + AppCore.escapeHtml(s.MuridID) + '" ' + (chk ? 'checked' : '') + (already ? ' disabled' : '') + '>' +
+              '<span class="font-semibold text-slate-900 truncate">' + AppCore.escapeHtml(s.Nama) + '</span>' +
+              (already ? '<span class="flat-badge badge-ok text-[10px]">Sudah Ada</span>' : '') +
+            '</span>' +
+            '<span class="flex items-center gap-2 shrink-0">' +
+              '<span class="font-mono-code text-[11px] text-slate-400">' + AppCore.escapeHtml(s.NISN || s.NIS || '') + '</span>' +
+              '<span class="flat-badge badge-info text-[10px]">' + AppCore.escapeHtml(s.Kelas || '-') + '</span>' +
+            '</span>' +
+          '</label>';
+        }).join('');
+
+        box.querySelectorAll('.m-st-cb').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            if (cb.checked) selectedModalIds[cb.value] = true;
+            else delete selectedModalIds[cb.value];
+            updateModalSelectedCount();
+          });
+        });
+        updateModalSelectedCount();
+      }
+
+      document.getElementById('btn-assign-gw').addEventListener('click', function () {
+        selectedModalIds = {};
+        var gInp = document.getElementById('m-NamaGuru');
+        if (!isAdmin) {
+          gInp.value = user.namaLengkap || '';
+          gInp.disabled = true;
+          document.getElementById('m-nip-hint').textContent = user.nip ? ('NIP: ' + user.nip) : 'NIP: -';
+        } else {
+          gInp.disabled = false;
+          if (!gInp.value && allTeachers.length) {
+            gInp.value = allTeachers[0].NamaGuru || '';
+            document.getElementById('m-nip-hint').textContent = allTeachers[0].NIP ? ('NIP: ' + allTeachers[0].NIP) : '-';
+          }
+        }
+        renderModalStudents();
+        document.getElementById('modal-assign-gw').classList.add('open');
+      });
+
+      function closeAssignModal() { document.getElementById('modal-assign-gw').classList.remove('open'); }
+      document.getElementById('btn-close-assign').addEventListener('click', closeAssignModal);
+      document.getElementById('btn-cancel-assign').addEventListener('click', closeAssignModal);
+      document.getElementById('m-fil-kelas').addEventListener('change', renderModalStudents);
+      document.getElementById('m-search-student').addEventListener('input', renderModalStudents);
+      document.getElementById('m-NamaGuru').addEventListener('input', renderModalStudents);
+
+      document.getElementById('btn-m-select-all').addEventListener('click', function () {
+        document.querySelectorAll('#m-student-list .m-st-cb:not(:disabled)').forEach(function (cb) {
+          cb.checked = true;
+          selectedModalIds[cb.value] = true;
+        });
+        updateModalSelectedCount();
+      });
+      document.getElementById('btn-m-clear-all').addEventListener('click', function () {
+        selectedModalIds = {};
+        document.querySelectorAll('#m-student-list .m-st-cb').forEach(function (cb) { cb.checked = false; });
+        updateModalSelectedCount();
+      });
+
+      document.getElementById('btn-save-assign').addEventListener('click', async function () {
+        var namaGuru = document.getElementById('m-NamaGuru').value.trim();
+        var ids = Object.keys(selectedModalIds).filter(function (k) { return selectedModalIds[k]; });
+        if (!namaGuru) { AppCore.showToast('Pilih Guru Wali terlebih dahulu.', 'warn'); return; }
+        if (!ids.length) { AppCore.showToast('Pilih minimal 1 murid.', 'warn'); return; }
+
+        var tMatch = allTeachers.find(function (t) { return String(t.NamaGuru || '').trim().toLowerCase() === namaGuru.toLowerCase(); });
+        var btn = this;
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('saveGuruWaliBatch', {
+            guruId: tMatch ? tMatch.GuruID : '',
+            namaGuru: namaGuru,
+            nip: tMatch ? (tMatch.NIP || '') : '',
+            muridIds: ids
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan perwalian.');
+          AppCore.showToast('Berhasil menambahkan ' + res.inserted + ' murid perwalian.', 'success');
+          closeAssignModal();
+          loadData(true);
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      /* ==================== EDIT MODAL ==================== */
+      function closeEditModal() { document.getElementById('modal-edit-gw').classList.remove('open'); }
+      document.getElementById('btn-close-edit').addEventListener('click', closeEditModal);
+      document.getElementById('btn-cancel-edit').addEventListener('click', closeEditModal);
+
+      document.getElementById('edit-gw-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btn-save-edit');
+        btn.disabled = true;
+        try {
+          var res = await AppCore.apiCall('updateGuruWaliRow', {
+            item: {
+              GuruWaliID: document.getElementById('e-GuruWaliID').value,
+              NamaGuru: document.getElementById('e-NamaGuru').value.trim(),
+              NIP: document.getElementById('e-NIP').value.trim(),
+              StatusAktif: document.getElementById('e-StatusAktif').value
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memperbarui.');
+          AppCore.showToast('Data perwalian diperbarui.', 'success');
+          closeEditModal();
+          loadData(true);
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      /* ==================== SINKRON & EXCEL ==================== */
+      document.getElementById('btn-sync-walikelas').addEventListener('click', async function () {
+        if (!(await AppCore.confirmPopup('Sinkronkan otomatis semua murid dari Data_Murid yang kelasnya sama dengan WaliKelas pada Data_Guru ke Data Guru Wali?'))) return;
+        try {
+          var res = await AppCore.apiCall('syncGuruWaliFromWaliKelas', {});
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal sinkron');
+          AppCore.showToast('Sinkronisasi selesai: ' + res.inserted + ' murid perwalian baru ditambahkan.', 'success');
+          loadData(true);
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+      });
+
+      document.getElementById('btn-template').addEventListener('click', function () {
+        AppCore.exportToExcel('Template_Data_Guru_Wali.xlsx', 'Data_Guru_Wali', [
+          { NISN: '0092240484', NIS: '14076', NamaMurid: 'Contoh Nama Murid', Kelas: 'X DKV', NamaGuru: 'Contoh Guru Wali, S.Pd.', NIP: '199404132024211001' }
+        ]);
+      });
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', function () {
+        AppCore.exportToExcel('Data_Guru_Wali.xlsx', 'Data_Guru_Wali', filteredRows.map(function (r) {
+          return {
+            NISN: r.NISN,
+            NIS: r.NIS,
+            NamaMurid: r.NamaMurid,
+            Kelas: r.Kelas,
+            NamaGuru: r.NamaGuru,
+            NIP: r.NIP,
+            StatusAktif: r.StatusAktif
+          };
+        }));
+      });
+
+      document.getElementById('inp-import-xlsx').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            var sheet = wb.Sheets[wb.SheetNames[0]];
+            var json = XLSX.utils.sheet_to_json(sheet, { raw: false });
+            var mapped = json.map(function (row) {
+              return {
+                NISN: AppCore.padNisn10(row.NISN || row.nisn || ''),
+                NIS: row.NIS || row.nis || '',
+                NamaMurid: row.NamaMurid || row['Nama Murid'] || row.Nama || '',
+                Kelas: row.Kelas || row.kelas || '',
+                NamaGuru: row.NamaGuru || row['Guru Wali'] || row['Nama Guru'] || '',
+                NIP: row.NIP || row.nip || ''
+              };
+            }).filter(function (x) { return x.NamaMurid && x.NamaGuru; });
+            if (!mapped.length) throw new Error('Kolom NamaMurid dan NamaGuru tidak ditemukan.');
+            var res = await AppCore.apiCall('bulkImportGuruWali', { rows: mapped });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal import.');
+            AppCore.showToast('Import selesai: ' + res.inserted + ' data perwalian ditambahkan.', 'success');
+            loadData(true);
+          } catch (err) { AppCore.showToast(err.message, 'error'); }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(f);
+      });
+
+      document.getElementById('inp-search').addEventListener('input', renderTable);
+      document.getElementById('fil-guru').addEventListener('change', renderTable);
+      document.getElementById('fil-kelas').addEventListener('change', renderTable);
+      document.getElementById('sel-limit').addEventListener('change', renderTable);
+      document.getElementById('btn-refresh').addEventListener('click', function () { loadData(true); });
+
+      loadData(false);
+    })();
+  </script>
+</body>
+</html>

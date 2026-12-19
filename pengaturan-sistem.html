@@ -214,6 +214,14 @@
           <span><strong class="block text-slate-900">Data Mata Pelajaran</strong><span class="text-slate-500">Master daftar mata pelajaran</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-rose-200 cursor-pointer hover:border-rose-400">
+          <input type="checkbox" class="wipe-target mt-0.5 w-4 h-4 accent-rose-600" value="guruWali" data-label="Data Guru Wali (Data_Guru_Wali)" checked>
+          <span><strong class="block text-slate-900">Data Guru Wali</strong><span class="text-slate-500">Pemetaan murid perwalian guru</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-rose-200 cursor-pointer hover:border-rose-400">
+          <input type="checkbox" class="wipe-target mt-0.5 w-4 h-4 accent-rose-600" value="kegiatanGuruWali" data-label="Kegiatan Guru Wali (Kegiatan_Guru_Wali)" checked>
+          <span><strong class="block text-slate-900">Kegiatan Guru Wali</strong><span class="text-slate-500">Jurnal pendampingan &amp; bukti</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-rose-200 cursor-pointer hover:border-rose-400">
           <input type="checkbox" class="wipe-target mt-0.5 w-4 h-4 accent-rose-600" value="usersNonAdmin" data-label="Akun Pengguna Non-Admin (Wali Kelas, Guru BK, Instruktur PKL)" checked>
           <span><strong class="block text-slate-900">Pengguna Non-Admin</strong><span class="text-slate-500">Hapus akun non-Admin (Admin aman)</span></span>
         </label>
@@ -417,7 +425,7 @@
         wipeCheckboxes.forEach(function (cb) { cb.checked = true; });
       });
       document.getElementById('btn-wipe-select-tx').addEventListener('click', function () {
-        var txSet = { murid: true, biodata: true, absensi: true, kejadian: true, jurnal: true, includeDriveFiles: true };
+        var txSet = { murid: true, biodata: true, absensi: true, kejadian: true, jurnal: true, guruWali: true, kegiatanGuruWali: true, includeDriveFiles: true };
         wipeCheckboxes.forEach(function (cb) { cb.checked = !!txSet[cb.value]; });
       });
 

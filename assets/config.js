@@ -2,10 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.8.20',
-  VERSION_DATE: '18 Des 2026',
+  APP_VERSION: 'v2.9.0',
+  VERSION_DATE: '19 Des 2026',
   VERSION_NOTES: [
-    'Pemindahan koneksi Database Spreadsheet (1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE), Apps Script (1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO), Folder Drive Upload (1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu), Web App /exec, dan GitHub 20.-Bio-Wali-Kodenya.git dengan membawa pembaruan format tanggal dd mmmm yyyy, wajib Pas Foto Murid (*), dan perbaikan tombol Keluar mobile'
+    'Penambahan menu Data Guru Wali (Grup Database): daftar murid perwalian Guru Wali lengkap dengan Foto Murid dari Biodata, NISN/NIS, Kelas, dan Guru Wali beserta tombol Atur/Pilih Murid dari Data Murid & Data Guru, Sinkron Wali Kelas, serta Excel & Impor',
+    'Penambahan menu Kegiatan Guru Wali (Grup Input Wali) & sheet Data_Guru_Wali + Kegiatan_Guru_Wali: Tanggal, Semester, Tahun Ajaran, Nama Guru Wali & NIP (terkunci untuk non-Admin), pilih >1 Murid perwalian, Kategori, Topik/Masalah, Tindak Lanjut, Keterangan ComboBox, Bukti Foto Drive, dan TTD Elektronik',
+    'Penambahan menu Rekap Guru Wali (Grup Hasil Data): filter lengkap, detail & bukti foto, edit/hapus, Ekspor PDF ber-kop & TTD Kepsek/Guru Wali berserta NIP, serta Export Excel'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
@@ -27,6 +29,7 @@ window.APP_CONFIG = {
       items: [
         { label: 'Data Murid', href: 'data-murid.html', icon: 'students', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
         { label: 'Data Guru', href: 'data-guru.html', icon: 'teachers', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
+        { label: 'Data Guru Wali', href: 'data-guru-wali.html', icon: 'students', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Data Jurusan', href: 'data-jurusan.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK'] },
         { label: 'Data Mata Pelajaran', href: 'data-mapel.html', icon: 'book', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] }
       ]
@@ -35,6 +38,7 @@ window.APP_CONFIG = {
       group: 'Input Wali',
       items: [
         { label: 'Absensi Harian', href: 'absensi-harian.html', icon: 'attendance', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
+        { label: 'Kegiatan Guru Wali', href: 'kegiatan-guru-wali.html', icon: 'form', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Jurnal Mengajar', href: 'jurnal-mengajar.html', icon: 'book', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Kejadian / Bimbingan', href: 'kejadian-bimbingan.html', icon: 'incident', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] }
       ]
@@ -44,6 +48,7 @@ window.APP_CONFIG = {
       items: [
         { label: 'Rekap Biodata Murid', href: 'rekap-biodata.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Rekap Absen', href: 'rekap-absensi.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
+        { label: 'Rekap Guru Wali', href: 'rekap-guru-wali.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Rekap Jurnal', href: 'rekap-jurnal.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] },
         { label: 'Rekap Kejadian / Bimbingan', href: 'rekap-kejadian.html', icon: 'recap', roles: ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'] }
       ]

@@ -6,7 +6,7 @@
  */
 
 var CONFIG = {
-  SCHEMA_VERSION: '2.8.20',
+  SCHEMA_VERSION: '2.9.0',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
   UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
@@ -21,12 +21,14 @@ var SHEETS = {
   USERS: 'Users',
   MURID: 'Data_Murid',
   GURU: 'Data_Guru',
+  GURU_WALI: 'Data_Guru_Wali',
   JURUSAN: 'Data_Jurusan',
   MAPEL: 'Data_Mapel',
   BIODATA: 'Biodata_Murid',
   ABSENSI: 'Absensi_Harian',
   ABSENSI_BUKTI: 'Absensi_Bukti',
   KEJADIAN: 'Kejadian_Bimbingan',
+  KEGIATAN_GURU_WALI: 'Kegiatan_Guru_Wali',
   JURNAL: 'Jurnal_Mengajar',
   SESSIONS: 'Sessions'
 };
@@ -36,6 +38,7 @@ var HEADERS = {
   Users: ['UserID', 'Username', 'PasswordHash', 'Salt', 'NamaLengkap', 'Role', 'NIP', 'WaliKelas', 'NoWA', 'Status', 'CreatedAt', 'LastLogin', 'TtdDataUrl', 'PasswordEnc'],
   Data_Murid: ['MuridID', 'NISN', 'NIS', 'Nama', 'JenisKelamin', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Guru: ['GuruID', 'NamaGuru', 'NIP', 'WaliKelas', 'NoWA', 'Jabatan', 'StatusAktif', 'UpdatedAt'],
+  Data_Guru_Wali: ['GuruWaliID', 'GuruID', 'NamaGuru', 'NIP', 'MuridID', 'NISN', 'NIS', 'NamaMurid', 'Kelas', 'StatusAktif', 'UpdatedAt'],
   Data_Jurusan: ['JurusanID', 'KodeJurusan', 'NamaJurusan', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
   Data_Mapel: ['MapelID', 'KodeMapel', 'NamaMapel', 'Kelompok', 'Keterangan', 'StatusAktif', 'UpdatedAt'],
   Biodata_Murid: [
@@ -54,6 +57,7 @@ var HEADERS = {
   Absensi_Harian: ['AbsensiID', 'SesiKey', 'Tanggal', 'Kelas', 'WaliKelas', 'Semester', 'TahunAjaran', 'MuridID', 'NISN', 'NIS', 'NamaMurid', 'Status', 'Keterangan', 'DiinputOleh', 'UpdatedAt'],
   Absensi_Bukti: ['SesiKey', 'Tanggal', 'Kelas', 'WaliKelas', 'Semester', 'TahunAjaran', 'TotalHadir', 'TotalSakit', 'TotalIjin', 'TotalAlpa', 'BuktiMode', 'BuktiJson', 'DiinputOleh', 'UpdatedAt', 'KonteksKegiatan'],
   Kejadian_Bimbingan: ['KejadianID', 'Tanggal', 'Kelas', 'Semester', 'TahunAjaran', 'MuridID', 'NISN', 'NamaMurid', 'KonteksLokasi', 'KategoriMasalah', 'TingkatUrgensi', 'UraianMasalah', 'Penanganan', 'TindakLanjut', 'BuktiMode', 'BuktiJson', 'Pelapor', 'PenanganOleh', 'TanggalSelesai', 'CreatedAt', 'UpdatedAt'],
+  Kegiatan_Guru_Wali: ['KegiatanGWID', 'Tanggal', 'Semester', 'TahunAjaran', 'GuruID', 'NamaGuru', 'NIP', 'MuridIdsJson', 'NamaMuridList', 'Kategori', 'TopikMasalah', 'TindakLanjut', 'Keterangan', 'BuktiMode', 'BuktiJson', 'TtdDataUrl', 'DiinputOleh', 'CreatedAt', 'UpdatedAt'],
   Jurnal_Mengajar: ['JurnalID', 'Tanggal', 'NamaGuru', 'Semester', 'TahunAjaran', 'MataPelajaran', 'JamKe', 'Kelas', 'PertemuanKe', 'ModelPembelajaran', 'MateriPembelajaran', 'MuridTidakHadir', 'KetuntasanMateri', 'BuktiMode', 'BuktiJson', 'TtdDataUrl', 'DiinputOleh', 'CreatedAt', 'UpdatedAt'],
   Sessions: ['Token', 'UserID', 'Username', 'NamaLengkap', 'Role', 'WaliKelas', 'ExpiresAt', 'CreatedAt']
 };
@@ -61,11 +65,13 @@ var HEADERS = {
 var TEXT_COLUMNS = {
   Data_Murid: ['NISN', 'NIS'],
   Data_Guru: ['NIP', 'NoWA'],
+  Data_Guru_Wali: ['NISN', 'NIS', 'NIP'],
   Users: ['NIP', 'NoWA'],
   Biodata_Murid: ['NISN', 'NIS', 'NIK', 'KodePos', 'NoWA', 'NoHPOrtu', 'BansosNomor', 'TahunMasukSMK'],
   Absensi_Harian: ['Tanggal', 'NISN', 'NIS'],
   Absensi_Bukti: ['Tanggal'],
   Kejadian_Bimbingan: ['Tanggal', 'NISN', 'TanggalSelesai'],
+  Kegiatan_Guru_Wali: ['Tanggal', 'TahunAjaran', 'NIP'],
   Jurnal_Mengajar: ['Tanggal', 'TahunAjaran', 'JamKe', 'PertemuanKe']
 };
 
@@ -256,6 +262,24 @@ function handleApiRaw_(action, payload) {
         return clearServerCache(payload.token);
       case 'resetDataExceptAdmin':
         return resetDataExceptAdmin(payload.token, payload);
+      case 'getGuruWaliList':
+        return getGuruWaliList(payload.token, payload);
+      case 'saveGuruWaliBatch':
+        return saveGuruWaliBatch(payload.token, payload);
+      case 'updateGuruWaliRow':
+        return updateGuruWaliRow(payload.token, payload);
+      case 'deleteGuruWaliRow':
+        return deleteGuruWaliRow(payload.token, payload);
+      case 'bulkImportGuruWali':
+        return bulkImportGuruWali(payload.token, payload);
+      case 'syncGuruWaliFromWaliKelas':
+        return syncGuruWaliFromWaliKelas(payload.token);
+      case 'getKegiatanGuruWali':
+        return getKegiatanGuruWali(payload.token, payload);
+      case 'saveKegiatanGuruWali':
+        return saveKegiatanGuruWali(payload.token, payload);
+      case 'deleteKegiatanGuruWali':
+        return deleteKegiatanGuruWali(payload.token, payload);
       default:
         return { ok: false, error: 'Action tidak dikenali: ' + action };
     }
@@ -2940,7 +2964,7 @@ function clearSheetKeepHeader_(ss, sheetName) {
 function resetDataExceptAdmin(token, payload) {
   var actor = requireRole_(token, ['Admin']);
   var t = (payload && payload.targets) || {};
-  var anySelected = !!(t.murid || t.biodata || t.absensi || t.kejadian || t.jurnal || t.guru || t.jurusan || t.mapel || t.usersNonAdmin);
+  var anySelected = !!(t.murid || t.biodata || t.absensi || t.kejadian || t.jurnal || t.guru || t.jurusan || t.mapel || t.guruWali || t.kegiatanGuruWali || t.usersNonAdmin);
   if (!anySelected) {
     return { ok: false, error: 'Pilih minimal satu jenis data yang akan dihapus.' };
   }
@@ -2991,6 +3015,7 @@ function resetDataExceptAdmin(token, payload) {
       if (t.absensi) collectBuktiFromSheet(SHEETS.ABSENSI_BUKTI);
       if (t.kejadian) collectBuktiFromSheet(SHEETS.KEJADIAN);
       if (t.jurnal) collectBuktiFromSheet(SHEETS.JURNAL);
+      if (t.kegiatanGuruWali) collectBuktiFromSheet(SHEETS.KEGIATAN_GURU_WALI);
     }
 
     var summary = {};
@@ -3009,8 +3034,10 @@ function resetDataExceptAdmin(token, payload) {
     if (t.kejadian) addCount('Kejadian_Bimbingan', clearSheetKeepHeader_(ss, SHEETS.KEJADIAN));
     if (t.jurnal) addCount('Jurnal_Mengajar', clearSheetKeepHeader_(ss, SHEETS.JURNAL));
     if (t.guru) addCount('Data_Guru', clearSheetKeepHeader_(ss, SHEETS.GURU));
+    if (t.guruWali) addCount('Data_Guru_Wali', clearSheetKeepHeader_(ss, SHEETS.GURU_WALI));
     if (t.jurusan) addCount('Data_Jurusan', clearSheetKeepHeader_(ss, SHEETS.JURUSAN));
     if (t.mapel) addCount('Data_Mapel', clearSheetKeepHeader_(ss, SHEETS.MAPEL));
+    if (t.kegiatanGuruWali) addCount('Kegiatan_Guru_Wali', clearSheetKeepHeader_(ss, SHEETS.KEGIATAN_GURU_WALI));
 
     if (t.usersNonAdmin) {
       var shUsers = ensureSheet_(ss, SHEETS.USERS);
@@ -3036,6 +3063,518 @@ function resetDataExceptAdmin(token, payload) {
       summary: summary,
       message: 'Berhasil menghapus ' + totalRowsDeleted + ' baris data terpilih' + (driveTrashed ? (' & ' + driveTrashed + ' file Drive') : '') + '. Akun Admin & Pengaturan Sistem tetap aman.'
     };
+  });
+}
+
+/* ==================== DATA & KEGIATAN GURU WALI ==================== */
+
+function isSameTeacherUser_(row, user) {
+  if (!user) return false;
+  var rName = String(row.NamaGuru || '').trim().toLowerCase();
+  var uName = String(user.namaLengkap || '').trim().toLowerCase();
+  var rNip = String(row.NIP || '').trim();
+  var uNip = String(user.nip || '').trim();
+  if (rName && uName && rName === uName) return true;
+  if (rNip && rNip !== '-' && uNip && uNip !== '-' && rNip === uNip) return true;
+  return false;
+}
+
+function getMergedTeachersWithNip_() {
+  var guruRows = readSheetCached_(SHEETS.GURU).filter(function (g) {
+    return String(g.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  }).map(stripRowMeta_);
+  var byName = {};
+  guruRows.forEach(function (g) {
+    if (g.NamaGuru) byName[String(g.NamaGuru).trim().toLowerCase()] = g;
+  });
+  readSheetCached_(SHEETS.USERS).forEach(function (u) {
+    if (!u.NamaLengkap || String(u.Role || '') === 'Admin') return;
+    var k = String(u.NamaLengkap).trim().toLowerCase();
+    if (!byName[k]) {
+      var pseudo = {
+        GuruID: u.UserID || '',
+        NamaGuru: String(u.NamaLengkap).trim(),
+        NIP: String(u.NIP || '').trim(),
+        WaliKelas: String(u.WaliKelas || '').trim(),
+        NoWA: String(u.NoWA || '').trim(),
+        Jabatan: u.Role || 'Guru',
+        StatusAktif: u.Status || 'AKTIF'
+      };
+      byName[k] = pseudo;
+      guruRows.push(pseudo);
+    } else if ((!byName[k].NIP || byName[k].NIP === '-') && u.NIP && u.NIP !== '-') {
+      byName[k].NIP = String(u.NIP).trim();
+    }
+  });
+  guruRows.sort(function (a, b) {
+    return String(a.NamaGuru || '').localeCompare(String(b.NamaGuru || ''));
+  });
+  return guruRows;
+}
+
+function getEnrichedGuruWaliRows_() {
+  var gwRows = readSheetCached_(SHEETS.GURU_WALI).map(stripRowMeta_);
+  var studentRows = readSheetCached_(SHEETS.MURID).map(stripRowMeta_);
+  var bioRows = readSheetCached_(SHEETS.BIODATA);
+  var teachers = getMergedTeachersWithNip_();
+
+  var stById = {};
+  var stByNisn = {};
+  var stByKelasNama = {};
+  studentRows.forEach(function (s) {
+    if (s.MuridID) stById[s.MuridID] = s;
+    if (s.NISN) stByNisn[padNisn10_(s.NISN)] = s;
+    if (s.Kelas && s.Nama) stByKelasNama[(String(s.Kelas).trim() + '|' + String(s.Nama).trim()).toLowerCase()] = s;
+  });
+
+  var photoById = {};
+  var photoByKelasNama = {};
+  bioRows.forEach(function (b) {
+    var p = { PasFotoFileId: b.PasFotoFileId || '', PasFotoUrl: b.PasFotoUrl || '' };
+    if (b.MuridID && (p.PasFotoFileId || p.PasFotoUrl)) photoById[b.MuridID] = p;
+    if (b.Kelas && b.NamaLengkap && (p.PasFotoFileId || p.PasFotoUrl)) {
+      photoByKelasNama[(String(b.Kelas).trim() + '|' + String(b.NamaLengkap).trim()).toLowerCase()] = p;
+    }
+  });
+
+  var teacherById = {};
+  var teacherByName = {};
+  teachers.forEach(function (t) {
+    if (t.GuruID) teacherById[t.GuruID] = t;
+    if (t.NamaGuru) teacherByName[String(t.NamaGuru).trim().toLowerCase()] = t;
+  });
+
+  return gwRows.map(function (r) {
+    var st = (r.MuridID && stById[r.MuridID]) ||
+      (r.NISN && stByNisn[padNisn10_(r.NISN)]) ||
+      ((r.Kelas && r.NamaMurid) ? stByKelasNama[(String(r.Kelas).trim() + '|' + String(r.NamaMurid).trim()).toLowerCase()] : null);
+    var resolvedMuridId = (st && st.MuridID) || r.MuridID || '';
+    var resolvedNama = (st && st.Nama) || r.NamaMurid || '';
+    var resolvedKelas = (st && st.Kelas) || r.Kelas || '';
+    var ph = (resolvedMuridId && photoById[resolvedMuridId]) ||
+      ((resolvedKelas && resolvedNama) ? photoByKelasNama[(String(resolvedKelas).trim() + '|' + String(resolvedNama).trim()).toLowerCase()] : null);
+    var tInfo = (r.GuruID && teacherById[r.GuruID]) || (r.NamaGuru ? teacherByName[String(r.NamaGuru).trim().toLowerCase()] : null);
+
+    return {
+      GuruWaliID: r.GuruWaliID || '',
+      GuruID: r.GuruID || (tInfo ? tInfo.GuruID : ''),
+      NamaGuru: r.NamaGuru || (tInfo ? tInfo.NamaGuru : ''),
+      NIP: (tInfo && tInfo.NIP) ? tInfo.NIP : (r.NIP || ''),
+      MuridID: resolvedMuridId,
+      NISN: padNisn10_((st && st.NISN) || r.NISN || ''),
+      NIS: String((st && st.NIS) || r.NIS || '').trim(),
+      NamaMurid: resolvedNama,
+      Kelas: resolvedKelas,
+      PasFotoFileId: ph ? ph.PasFotoFileId : '',
+      PasFotoUrl: ph ? ph.PasFotoUrl : '',
+      StatusAktif: r.StatusAktif || 'AKTIF',
+      UpdatedAt: r.UpdatedAt || ''
+    };
+  });
+}
+
+function getGuruWaliList(token, params) {
+  var user = requireAuth_(token);
+  var rows = getEnrichedGuruWaliRows_();
+  var isAdmin = user.role === 'Admin';
+  if (!isAdmin) {
+    rows = rows.filter(function (r) { return isSameTeacherUser_(r, user); });
+  }
+  if (params) {
+    if (params.namaGuru) rows = rows.filter(function (r) { return String(r.NamaGuru || '').trim() === String(params.namaGuru).trim(); });
+    if (params.kelas) rows = rows.filter(function (r) { return String(r.Kelas || '').trim() === String(params.kelas).trim(); });
+  }
+  rows.sort(function (a, b) {
+    var kCmp = String(a.Kelas || '').localeCompare(String(b.Kelas || ''));
+    return kCmp !== 0 ? kCmp : String(a.NamaMurid || '').localeCompare(String(b.NamaMurid || ''));
+  });
+
+  var activeStudents = readSheetCached_(SHEETS.MURID).filter(function (s) {
+    return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  }).map(stripRowMeta_);
+  var teachers = getMergedTeachersWithNip_();
+
+  return {
+    ok: true,
+    version: getDataVersion_(),
+    kelasList: getAllKelasList_(),
+    teachers: teachers,
+    students: activeStudents,
+    rows: rows
+  };
+}
+
+function saveGuruWaliBatch(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var isAdmin = user.role === 'Admin';
+  var muridIds = Array.isArray(payload.muridIds) ? payload.muridIds.map(function (x) { return String(x || '').trim(); }).filter(Boolean) : [];
+  if (!muridIds.length) return { ok: false, error: 'Pilih minimal satu murid dari Data Murid.' };
+
+  return withScriptLock_(function () {
+    var teachers = getMergedTeachersWithNip_();
+    var targetNama = isAdmin ? String(payload.namaGuru || '').trim() : String(user.namaLengkap || '').trim();
+    var targetGuruId = String(payload.guruId || '').trim();
+    var tObj = null;
+    for (var ti = 0; ti < teachers.length; ti++) {
+      if ((targetGuruId && teachers[ti].GuruID === targetGuruId) ||
+          (targetNama && String(teachers[ti].NamaGuru || '').trim().toLowerCase() === targetNama.toLowerCase())) {
+        tObj = teachers[ti];
+        break;
+      }
+    }
+    var namaGuruFinal = (tObj && tObj.NamaGuru) || targetNama;
+    var nipFinal = (tObj && tObj.NIP) || (!isAdmin ? (user.nip || '') : String(payload.nip || '').trim());
+    var guruIdFinal = (tObj && tObj.GuruID) || targetGuruId || '';
+    if (!namaGuruFinal) return { ok: false, error: 'Pilih Guru Wali terlebih dahulu.' };
+
+    var allStudents = readSheetRows_(SHEETS.MURID);
+    var stById = {};
+    allStudents.forEach(function (s) { if (s.MuridID) stById[s.MuridID] = s; });
+
+    var existing = readSheetRows_(SHEETS.GURU_WALI);
+    var dupMap = {};
+    existing.forEach(function (e) {
+      var key = (String(e.NamaGuru || '').trim().toLowerCase() + '|' + String(e.MuridID || '').trim());
+      dupMap[key] = true;
+    });
+
+    var ss = getSpreadsheet_();
+    var sh = ensureSheet_(ss, SHEETS.GURU_WALI);
+    var now = nowIso_();
+    var toAdd = [];
+    var skipped = 0;
+
+    muridIds.forEach(function (mid) {
+      var st = stById[mid];
+      if (!st) return;
+      var k = namaGuruFinal.toLowerCase() + '|' + mid;
+      if (dupMap[k]) {
+        skipped++;
+        return;
+      }
+      dupMap[k] = true;
+      toAdd.push(buildRowArray_(SHEETS.GURU_WALI, {
+        GuruWaliID: 'GW-' + generateRandomCode_(6),
+        GuruID: guruIdFinal,
+        NamaGuru: namaGuruFinal,
+        NIP: nipFinal,
+        MuridID: st.MuridID,
+        NISN: padNisn10_(st.NISN),
+        NIS: String(st.NIS || '').trim(),
+        NamaMurid: String(st.Nama || '').trim(),
+        Kelas: String(st.Kelas || '').trim(),
+        StatusAktif: 'AKTIF',
+        UpdatedAt: now
+      }));
+    });
+
+    if (toAdd.length) {
+      sh.getRange(sh.getLastRow() + 1, 1, toAdd.length, toAdd[0].length).setValues(toAdd);
+      bumpDataVersion_();
+    }
+    return { ok: true, inserted: toAdd.length, skipped: skipped };
+  });
+}
+
+function updateGuruWaliRow(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var d = payload.item || payload;
+  var id = String(d.GuruWaliID || '').trim();
+  if (!id) return { ok: false, error: 'GuruWaliID wajib diisi.' };
+
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.GURU_WALI);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].GuruWaliID === id) {
+        var r = rows[i];
+        if (user.role !== 'Admin' && !isSameTeacherUser_(r, user)) {
+          return { ok: false, error: 'FORBIDDEN: Hanya dapat mengubah perwalian Anda sendiri.' };
+        }
+        if (user.role === 'Admin') {
+          if (d.GuruID !== undefined) r.GuruID = String(d.GuruID || '').trim();
+          if (d.NamaGuru) r.NamaGuru = String(d.NamaGuru).trim();
+          if (d.NIP !== undefined) r.NIP = String(d.NIP || '').trim();
+        }
+        if (d.StatusAktif) r.StatusAktif = String(d.StatusAktif).trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+        r.UpdatedAt = nowIso_();
+        updateSheetRow_(SHEETS.GURU_WALI, r._rowIndex, r);
+        bumpDataVersion_();
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: 'Data perwalian Guru Wali tidak ditemukan.' };
+  });
+}
+
+function deleteGuruWaliRow(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var id = String(payload.guruWaliId || '').trim();
+  if (!id) return { ok: false, error: 'GuruWaliID wajib diisi.' };
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.GURU_WALI);
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.GURU_WALI);
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].GuruWaliID === id) {
+        if (user.role !== 'Admin' && !isSameTeacherUser_(rows[i], user)) {
+          return { ok: false, error: 'FORBIDDEN: Tidak diizinkan menghapus perwalian guru lain.' };
+        }
+        sh.deleteRow(rows[i]._rowIndex);
+        bumpDataVersion_();
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: 'Data perwalian tidak ditemukan.' };
+  });
+}
+
+function syncGuruWaliFromWaliKelas(token) {
+  requireRole_(token, ['Admin']);
+  return withScriptLock_(function () {
+    var teachers = readSheetRows_(SHEETS.GURU).filter(function (g) {
+      return g.WaliKelas && String(g.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+    });
+    var students = readSheetRows_(SHEETS.MURID).filter(function (s) {
+      return s.Kelas && String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+    });
+    var existing = readSheetRows_(SHEETS.GURU_WALI);
+    var dupMap = {};
+    existing.forEach(function (e) {
+      dupMap[String(e.NamaGuru || '').trim().toLowerCase() + '|' + String(e.MuridID || '').trim()] = true;
+    });
+
+    var teacherByKelas = {};
+    teachers.forEach(function (t) {
+      var k = String(t.WaliKelas || '').trim();
+      if (!teacherByKelas[k]) teacherByKelas[k] = [];
+      teacherByKelas[k].push(t);
+    });
+
+    var ss = getSpreadsheet_();
+    var sh = ensureSheet_(ss, SHEETS.GURU_WALI);
+    var now = nowIso_();
+    var toAdd = [];
+
+    students.forEach(function (s) {
+      var listT = teacherByKelas[String(s.Kelas || '').trim()] || [];
+      listT.forEach(function (t) {
+        var key = String(t.NamaGuru || '').trim().toLowerCase() + '|' + s.MuridID;
+        if (dupMap[key]) return;
+        dupMap[key] = true;
+        toAdd.push(buildRowArray_(SHEETS.GURU_WALI, {
+          GuruWaliID: 'GW-' + generateRandomCode_(6),
+          GuruID: t.GuruID || '',
+          NamaGuru: String(t.NamaGuru || '').trim(),
+          NIP: String(t.NIP || '').trim(),
+          MuridID: s.MuridID,
+          NISN: padNisn10_(s.NISN),
+          NIS: String(s.NIS || '').trim(),
+          NamaMurid: String(s.Nama || '').trim(),
+          Kelas: String(s.Kelas || '').trim(),
+          StatusAktif: 'AKTIF',
+          UpdatedAt: now
+        }));
+      });
+    });
+
+    if (toAdd.length) {
+      sh.getRange(sh.getLastRow() + 1, 1, toAdd.length, toAdd[0].length).setValues(toAdd);
+      bumpDataVersion_();
+    }
+    return { ok: true, inserted: toAdd.length };
+  });
+}
+
+function bulkImportGuruWali(token, payload) {
+  requireRole_(token, ['Admin']);
+  var list = payload.rows || [];
+  if (!list.length) return { ok: false, error: 'Daftar perwalian Guru Wali kosong.' };
+
+  return withScriptLock_(function () {
+    var allStudents = readSheetRows_(SHEETS.MURID);
+    var stByNisn = {};
+    var stByKelasNama = {};
+    allStudents.forEach(function (s) {
+      if (s.NISN) stByNisn[padNisn10_(s.NISN)] = s;
+      if (s.Kelas && s.Nama) stByKelasNama[(String(s.Kelas).trim() + '|' + String(s.Nama).trim()).toLowerCase()] = s;
+    });
+
+    var teachers = getMergedTeachersWithNip_();
+    var tByName = {};
+    teachers.forEach(function (t) {
+      if (t.NamaGuru) tByName[String(t.NamaGuru).trim().toLowerCase()] = t;
+    });
+
+    var existing = readSheetRows_(SHEETS.GURU_WALI);
+    var dupMap = {};
+    existing.forEach(function (e) {
+      dupMap[String(e.NamaGuru || '').trim().toLowerCase() + '|' + (e.MuridID || (e.Kelas + '|' + e.NamaMurid).toLowerCase())] = true;
+    });
+
+    var ss = getSpreadsheet_();
+    var sh = ensureSheet_(ss, SHEETS.GURU_WALI);
+    var now = nowIso_();
+    var toAdd = [];
+
+    list.forEach(function (item) {
+      var namaGuru = String(item.NamaGuru || '').trim();
+      var namaMurid = String(item.NamaMurid || '').trim();
+      var kelas = String(item.Kelas || '').trim();
+      if (!namaGuru || !namaMurid) return;
+
+      var nisn = padNisn10_(item.NISN);
+      var st = (nisn && stByNisn[nisn]) || (kelas ? stByKelasNama[(kelas + '|' + namaMurid).toLowerCase()] : null);
+      var tObj = tByName[namaGuru.toLowerCase()];
+      var mid = (st && st.MuridID) || '';
+      var dupKey = namaGuru.toLowerCase() + '|' + (mid || (kelas + '|' + namaMurid).toLowerCase());
+      if (dupMap[dupKey]) return;
+      dupMap[dupKey] = true;
+
+      toAdd.push(buildRowArray_(SHEETS.GURU_WALI, {
+        GuruWaliID: 'GW-' + generateRandomCode_(6),
+        GuruID: (tObj && tObj.GuruID) || '',
+        NamaGuru: namaGuru,
+        NIP: (tObj && tObj.NIP) || String(item.NIP || '').trim(),
+        MuridID: mid,
+        NISN: nisn || (st ? padNisn10_(st.NISN) : ''),
+        NIS: String(item.NIS || (st ? st.NIS : '') || '').trim(),
+        NamaMurid: (st && st.Nama) || namaMurid,
+        Kelas: (st && st.Kelas) || kelas,
+        StatusAktif: 'AKTIF',
+        UpdatedAt: now
+      }));
+    });
+
+    if (toAdd.length) {
+      sh.getRange(sh.getLastRow() + 1, 1, toAdd.length, toAdd[0].length).setValues(toAdd);
+      bumpDataVersion_();
+    }
+    return { ok: true, inserted: toAdd.length };
+  });
+}
+
+function getKegiatanGuruWali(token, params) {
+  var user = requireAuth_(token);
+  var isAdmin = user.role === 'Admin';
+  var settings = getSettingsMap_();
+  var rows = readSheetCached_(SHEETS.KEGIATAN_GURU_WALI).map(stripRowMeta_);
+
+  if (!isAdmin) {
+    rows = rows.filter(function (r) {
+      return isSameTeacherUser_(r, user) || String(r.DiinputOleh || '').trim().toLowerCase() === String(user.namaLengkap || '').trim().toLowerCase();
+    });
+  }
+  if (params) {
+    if (params.semester) rows = rows.filter(function (r) { return r.Semester === params.semester; });
+    if (params.tahunAjaran) rows = rows.filter(function (r) { return r.TahunAjaran === params.tahunAjaran; });
+    if (isAdmin && params.namaGuru) rows = rows.filter(function (r) { return r.NamaGuru === params.namaGuru; });
+    if (params.kategori) rows = rows.filter(function (r) { return r.Kategori === params.kategori; });
+    if (params.startDate) rows = rows.filter(function (r) { return r.Tanggal >= params.startDate; });
+    if (params.endDate) rows = rows.filter(function (r) { return r.Tanggal <= params.endDate; });
+  }
+  rows.sort(function (a, b) {
+    return String((b.Tanggal || '') + '|' + (b.CreatedAt || '')).localeCompare(String((a.Tanggal || '') + '|' + (a.CreatedAt || '')));
+  });
+
+  var gwRows = getEnrichedGuruWaliRows_().filter(function (x) {
+    return String(x.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  });
+  var activeStudents = readSheetCached_(SHEETS.MURID).filter(function (s) {
+    return String(s.StatusAktif || 'AKTIF').toUpperCase() !== 'NONAKTIF';
+  }).map(stripRowMeta_);
+
+  return {
+    ok: true,
+    settings: settings,
+    kelasList: getAllKelasList_(),
+    teachers: getMergedTeachersWithNip_(),
+    guruWaliList: isAdmin ? gwRows : gwRows.filter(function (r) { return isSameTeacherUser_(r, user); }),
+    students: activeStudents,
+    teacherSignatures: getTeacherSignaturesMap_(),
+    teacherNips: getTeacherNipsMap_(),
+    rows: rows
+  };
+}
+
+function saveKegiatanGuruWali(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var isAdmin = user.role === 'Admin';
+  var d = payload.kegiatan || payload;
+  var namaGuru = isAdmin ? String(d.NamaGuru || '').trim() : String(user.namaLengkap || d.NamaGuru || '').trim();
+  if (!d.Tanggal || !namaGuru || !d.TopikMasalah) {
+    return { ok: false, error: 'Tanggal, Nama Guru Wali, dan Topik/Masalah wajib diisi.' };
+  }
+  var muridIds = Array.isArray(d.muridIds) ? d.muridIds : [];
+  var namaMuridList = String(d.NamaMuridList || '').trim();
+  if (!muridIds.length && !namaMuridList) {
+    return { ok: false, error: 'Pilih minimal 1 murid yang didampingi.' };
+  }
+
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.KEGIATAN_GURU_WALI);
+    var existing = null;
+    if (d.KegiatanGWID) {
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].KegiatanGWID === d.KegiatanGWID) {
+          existing = rows[i];
+          break;
+        }
+      }
+      if (existing && !isAdmin && !isSameTeacherUser_(existing, user)) {
+        return { ok: false, error: 'FORBIDDEN: Hanya dapat mengedit kegiatan milik sendiri.' };
+      }
+    }
+
+    var nipsMap = getTeacherNipsMap_();
+    var nipResolved = String(d.NIP || nipsMap[namaGuru.toLowerCase()] || (!isAdmin ? user.nip : '') || '').trim();
+    var now = nowIso_();
+    var obj = {
+      KegiatanGWID: existing ? existing.KegiatanGWID : ('KGW-' + generateRandomCode_(6)),
+      Tanggal: String(d.Tanggal).trim(),
+      Semester: String(d.Semester || '').trim(),
+      TahunAjaran: String(d.TahunAjaran || '').trim(),
+      GuruID: String(d.GuruID || (existing ? existing.GuruID : '') || '').trim(),
+      NamaGuru: namaGuru,
+      NIP: nipResolved,
+      MuridIdsJson: JSON.stringify(muridIds),
+      NamaMuridList: namaMuridList,
+      Kategori: String(d.Kategori || 'Individu').trim(),
+      TopikMasalah: String(d.TopikMasalah || '').trim(),
+      TindakLanjut: String(d.TindakLanjut || '').trim(),
+      Keterangan: String(d.Keterangan || '').trim(),
+      BuktiMode: String(d.BuktiMode || 'URL').trim(),
+      BuktiJson: typeof d.BuktiJson === 'string' ? d.BuktiJson : JSON.stringify(d.buktiList || []),
+      TtdDataUrl: String(d.TtdDataUrl || (existing ? existing.TtdDataUrl : '') || ''),
+      DiinputOleh: existing ? existing.DiinputOleh : user.namaLengkap,
+      CreatedAt: existing ? existing.CreatedAt : now,
+      UpdatedAt: now
+    };
+    if (existing) updateSheetRow_(SHEETS.KEGIATAN_GURU_WALI, existing._rowIndex, obj);
+    else appendSheetRow_(SHEETS.KEGIATAN_GURU_WALI, obj);
+    bumpDataVersion_();
+    return { ok: true, kegiatan: obj };
+  });
+}
+
+function deleteKegiatanGuruWali(token, payload) {
+  var user = requireRole_(token, ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+  var isAdmin = user.role === 'Admin';
+  var id = String(payload.kegiatanGwId || '').trim();
+  if (!id) return { ok: false, error: 'KegiatanGWID wajib diisi.' };
+  return withScriptLock_(function () {
+    var rows = readSheetRows_(SHEETS.KEGIATAN_GURU_WALI);
+    var sh = ensureSheet_(getSpreadsheet_(), SHEETS.KEGIATAN_GURU_WALI);
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].KegiatanGWID === id) {
+        if (!isAdmin && !isSameTeacherUser_(rows[i], user)) {
+          return { ok: false, error: 'FORBIDDEN: Hanya dapat menghapus kegiatan milik sendiri.' };
+        }
+        trashDriveFilesFromBuktiJson_(rows[i].BuktiJson);
+        sh.deleteRow(rows[i]._rowIndex);
+        bumpDataVersion_();
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: 'Kegiatan Guru Wali tidak ditemukan.' };
   });
 }
 

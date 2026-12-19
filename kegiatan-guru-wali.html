@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kegiatan Guru Wali — Portal Kesiswaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/app-theme.css">
+</head>
+<body>
+  <div id="app-shell-root"></div>
+
+  <div id="page-content" class="hidden space-y-5 morph-panel">
+    <form id="gw-form" class="flat-card overflow-hidden">
+      <!-- Header Banner -->
+      <div class="bg-indigo-700 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="form-heading" class="text-base sm:text-lg font-extrabold text-white">Form Input Kegiatan Pendampingan Guru Wali</h2>
+          <p class="text-xs text-indigo-100 mt-0.5">Silakan isi jurnal pendampingan murid di bawah ini.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-reset-form" class="flat-btn bg-white text-indigo-900 text-xs py-1.5 px-3 hidden">Batal Edit</button>
+          <div class="w-9 h-9 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4">
+        <input type="hidden" id="f-KegiatanGWID">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-Tanggal">Tanggal *</label>
+            <input id="f-Tanggal" type="date" required class="flat-input">
+          </div>
+          <div>
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-Semester">Semester *</label>
+            <select id="f-Semester" required class="flat-select">
+              <option value="Ganjil">Ganjil</option>
+              <option value="Genap">Genap</option>
+            </select>
+          </div>
+          <div>
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-TahunAjaran">Tahun Ajaran *</label>
+            <input id="f-TahunAjaran" type="text" required class="flat-input font-mono-code" placeholder="2025/2026">
+          </div>
+          <div>
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="sel-guru-wali">Nama Guru Wali &amp; NIP *</label>
+            <select id="sel-guru-wali" required class="flat-select"></select>
+          </div>
+        </div>
+
+        <!-- NAMA MURID (DAPAT PILIH LEBIH DARI 1) -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900 mb-0">Nama Murid (Dapat Pilih Lebih Dari 1) *</label>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span id="lbl-murid-count" class="flat-badge badge-indigo">0 dipilih</span>
+              <a href="data-guru-wali.html" class="text-[11px] font-semibold text-teal-700 hover:underline no-underline">Atur Data Guru Wali</a>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="inp-search-murid" type="search" class="flat-input text-xs flex-1 min-w-[180px]" placeholder="Cari nama murid / kelas...">
+            <button type="button" id="btn-sel-all-murid" class="flat-btn flat-btn-secondary text-xs py-1.5 px-3">Pilih Semua</button>
+            <button type="button" id="btn-clr-all-murid" class="flat-btn flat-btn-secondary text-xs py-1.5 px-3">Reset</button>
+          </div>
+
+          <div id="murid-checkbox-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto bg-slate-50 border-2 border-slate-300 border-l-[4px] border-l-indigo-600 rounded-xl p-3">
+            <div class="col-span-full text-xs text-slate-400 text-center py-4">Memuat daftar murid perwalian...</div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <input type="checkbox" id="chk-show-all-students" class="rounded border-slate-300 accent-indigo-600">
+            <span>Tampilkan seluruh murid dari Data Murid (jika belum dipetakan di Data Guru Wali)</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-Kategori">Kategori *</label>
+            <select id="f-Kategori" required class="flat-select">
+              <option value="Individu">Individu</option>
+              <option value="Kelompok">Kelompok</option>
+              <option value="Bimbingan Kelas">Bimbingan Kelas</option>
+              <option value="Komunikasi Orang Tua / Wali">Komunikasi Orang Tua / Wali</option>
+              <option value="Kunjungan Rumah / Home Visit">Kunjungan Rumah / Home Visit</option>
+            </select>
+          </div>
+          <div>
+            <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-Keterangan">Keterangan</label>
+            <input id="f-Keterangan" type="text" class="flat-input" value="Tidak ada permasalahan yang signifikan" placeholder="Pilih atau ketik keterangan...">
+          </div>
+        </div>
+
+        <div>
+          <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-TopikMasalah">Topik atau Masalah yang Dibahas *</label>
+          <textarea id="f-TopikMasalah" rows="3" required class="flat-textarea" placeholder="Jelaskan topik atau permasalahan..."></textarea>
+        </div>
+
+        <div>
+          <label class="flat-label uppercase text-xs tracking-wide text-indigo-900" for="f-TindakLanjut">Tindak Lanjut</label>
+          <textarea id="f-TindakLanjut" rows="2" class="flat-textarea" placeholder="Rencana aksi atau rekomendasi tindak lanjut..."></textarea>
+        </div>
+
+        <!-- FILE BUKTI (URL GOOGLE DRIVE / UPLOAD FILE) -->
+        <div id="evidence-guru-wali"></div>
+
+        <!-- TTD Elektronik Guru Wali -->
+        <div class="ttd-card space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-indigo-950">TTD Elektronik Guru Wali</div>
+              <div class="text-[11px] text-indigo-900/80">Gunakan TTD Profil tersimpan, coret di kanvas, atau unggah gambar TTD</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-use-profile-ttd" class="flat-btn flat-btn-soft text-xs py-1 px-2.5 hidden">Pakai TTD Profil</button>
+              <label class="flat-btn flat-btn-info text-xs py-1 px-2.5 cursor-pointer mb-0">
+                <span>Upload TTD</span>
+                <input id="inp-upload-ttd" type="file" accept="image/*" class="hidden">
+              </label>
+              <button type="button" id="btn-clear-ttd" class="flat-btn flat-btn-danger text-xs py-1 px-2.5">Hapus</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div>
+              <div class="text-[11px] font-bold text-indigo-950 mb-1">Kanvas TTD (Sentuh / Mouse)</div>
+              <canvas id="gw-ttd-canvas" width="340" height="130" class="w-full h-28 ttd-canvas-box touch-none cursor-crosshair"></canvas>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-teal-900 mb-1">Preview TTD Aktif</div>
+              <div class="w-full h-28 ttd-preview-box flex items-center justify-center p-2">
+                <img id="gw-ttd-preview" src="" alt="Preview TTD" class="max-h-24 max-w-full object-contain hidden">
+                <span id="gw-ttd-empty" class="text-xs text-slate-500">Belum ada tanda tangan</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <a href="rekap-guru-wali.html" class="text-xs font-semibold text-teal-700 no-underline hover:underline">Lihat Rekap Guru Wali &amp; Ekspor PDF &rarr;</a>
+          <button type="submit" id="btn-save-gw" class="flat-btn flat-btn-primary px-6 py-2.5 text-sm w-full sm:w-auto">Simpan Kegiatan Guru Wali</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Daftar Kegiatan Terbaru -->
+    <section class="flat-card p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="text-sm font-bold text-slate-900">Kegiatan Pendampingan Guru Wali Terbaru</h2>
+        <a href="rekap-guru-wali.html" class="text-xs font-semibold text-teal-700 no-underline hover:underline">Buka Rekap Lengkap &rarr;</a>
+      </div>
+      <div id="recent-list" class="space-y-2.5">
+        <div class="text-xs text-slate-400 text-center py-4">Memuat log kegiatan...</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app-core.js"></script>
+  <script>
+    (async function () {
+      var user = await AppCore.requireAuthPage(['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL']);
+      if (!user) return;
+      AppCore.renderAdminShell({
+        user: user,
+        title: 'Kegiatan Guru Wali',
+        subtitle: 'Input kegiatan pendampingan & bimbingan murid oleh Guru Wali'
+      });
+
+      var isAdmin = user.role === 'Admin';
+      var cachedSt = AppCore.getCachedSettings();
+      document.getElementById('f-Tanggal').value = AppCore.todayYmd();
+      document.getElementById('f-Semester').value = cachedSt.SEMESTER_AKTIF || 'Genap';
+      document.getElementById('f-TahunAjaran').value = cachedSt.TAHUN_AJARAN_AKTIF || '2025/2026';
+
+      AppCore.createComboBox(document.getElementById('f-Keterangan'), {
+        items: [
+          'Tidak ada permasalahan yang signifikan',
+          'Perlu pemantauan berkelanjutan',
+          'Menunjukkan perkembangan positif',
+          'Dikoordinasikan dengan Wali Kelas / Guru BK',
+          'Perlu komunikasi dengan Orang Tua / Wali'
+        ],
+        emptyText: 'Ketik keterangan secara manual'
+      });
+
+      var evidenceMgr = AppCore.createEvidenceManager('evidence-guru-wali', 'GuruWali');
+
+      var ttdDataUrl = user.ttdDataUrl || '';
+      var canvas = document.getElementById('gw-ttd-canvas');
+      var ctx = canvas.getContext('2d');
+      var isDrawing = false;
+
+      if (user.ttdDataUrl) document.getElementById('btn-use-profile-ttd').classList.remove('hidden');
+
+      function updateTtdPreview(src) {
+        ttdDataUrl = src || '';
+        var img = document.getElementById('gw-ttd-preview');
+        var emp = document.getElementById('gw-ttd-empty');
+        if (ttdDataUrl) {
+          img.src = ttdDataUrl;
+          img.classList.remove('hidden');
+          emp.classList.add('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+          emp.classList.remove('hidden');
+        }
+      }
+      if (ttdDataUrl) updateTtdPreview(ttdDataUrl);
+
+      function getPt(e) {
+        var r = canvas.getBoundingClientRect();
+        var cx = e.touches ? e.touches[0].clientX : e.clientX;
+        var cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (cx - r.left) * (canvas.width / r.width), y: (cy - r.top) * (canvas.height / r.height) };
+      }
+      function startD(e) {
+        e.preventDefault();
+        isDrawing = true;
+        var p = getPt(e);
+        ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y);
+      }
+      function moveD(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        var p = getPt(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      function endD() {
+        if (!isDrawing) return;
+        isDrawing = false;
+        var off = document.createElement('canvas');
+        off.width = 360; off.height = 130;
+        var octx = off.getContext('2d');
+        octx.fillStyle = '#FFFFFF'; octx.fillRect(0, 0, off.width, off.height);
+        octx.drawImage(canvas, 0, 0, off.width, off.height);
+        updateTtdPreview(off.toDataURL('image/png'));
+      }
+      canvas.addEventListener('mousedown', startD);
+      canvas.addEventListener('mousemove', moveD);
+      window.addEventListener('mouseup', endD);
+      canvas.addEventListener('touchstart', startD, { passive: false });
+      canvas.addEventListener('touchmove', moveD, { passive: false });
+      canvas.addEventListener('touchend', endD);
+
+      document.getElementById('btn-clear-ttd').addEventListener('click', function () {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        updateTtdPreview('');
+      });
+      document.getElementById('btn-use-profile-ttd').addEventListener('click', function () {
+        if (user.ttdDataUrl) updateTtdPreview(user.ttdDataUrl);
+      });
+      document.getElementById('inp-upload-ttd').addEventListener('change', async function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          var comp = await AppCore.compressImageFile(f, 420, 0.85);
+          updateTtdPreview(comp.dataUrl);
+        } catch (err) { AppCore.showToast(err.message, 'error'); }
+        e.target.value = '';
+      });
+
+      var state = {
+        teachers: [],
+        guruWaliList: [],
+        students: [],
+        recentRows: [],
+        settings: cachedSt,
+        selectedMuridMap: {}
+      };
+
+      function populateGuruSelect() {
+        var sel = document.getElementById('sel-guru-wali');
+        var list = state.teachers || [];
+        if (!isAdmin) {
+          var myNip = user.nip && user.nip !== '-' ? user.nip : '';
+          var match = list.find(function (t) { return String(t.NamaGuru || '').trim().toLowerCase() === String(user.namaLengkap || '').trim().toLowerCase(); });
+          var dispNip = (match && match.NIP && match.NIP !== '-') ? match.NIP : myNip;
+          var label = (user.namaLengkap || '-') + (dispNip ? (' (NIP. ' + dispNip + ')') : '');
+          sel.innerHTML = '<option value="' + AppCore.escapeHtml(user.namaLengkap || '') + '" data-nip="' + AppCore.escapeHtml(dispNip) + '" data-id="' + AppCore.escapeHtml(match ? match.GuruID : '') + '">' + AppCore.escapeHtml(label) + '</option>';
+          sel.disabled = true;
+          return;
+        }
+        var html = '<option value="">-- Pilih Nama Guru Wali --</option>';
+        list.forEach(function (t) {
+          var lbl = t.NamaGuru + (t.NIP && t.NIP !== '-' ? (' (NIP. ' + t.NIP + ')') : '');
+          html += '<option value="' + AppCore.escapeHtml(t.NamaGuru) + '" data-nip="' + AppCore.escapeHtml(t.NIP || '') + '" data-id="' + AppCore.escapeHtml(t.GuruID || '') + '">' + AppCore.escapeHtml(lbl) + '</option>';
+        });
+        sel.innerHTML = html;
+        var defMatch = list.find(function (t) { return String(t.NamaGuru || '').trim().toLowerCase() === String(user.namaLengkap || '').trim().toLowerCase(); });
+        if (defMatch) sel.value = defMatch.NamaGuru;
+        else if (list.length) sel.value = list[0].NamaGuru;
+      }
+
+      function getMenteesForSelectedGuru() {
+        var gName = document.getElementById('sel-guru-wali').value.trim().toLowerCase();
+        var showAll = document.getElementById('chk-show-all-students').checked;
+        var q = document.getElementById('inp-search-murid').value.trim().toLowerCase();
+
+        var source = [];
+        if (!showAll) {
+          source = (state.guruWaliList || []).filter(function (gw) {
+            return !gName || String(gw.NamaGuru || '').trim().toLowerCase() === gName;
+          }).map(function (gw) {
+            return { MuridID: gw.MuridID, Nama: gw.NamaMurid, Kelas: gw.Kelas };
+          });
+        }
+        if (showAll || !source.length) {
+          if (showAll) {
+            source = (state.students || []).map(function (s) {
+              return { MuridID: s.MuridID, Nama: s.Nama, Kelas: s.Kelas };
+            });
+          }
+        }
+
+        if (q) {
+          source = source.filter(function (s) {
+            return (String(s.Nama || '') + ' ' + String(s.Kelas || '')).toLowerCase().indexOf(q) !== -1;
+          });
+        }
+        return source;
+      }
+
+      function updateMuridCounter() {
+        var cnt = Object.keys(state.selectedMuridMap).filter(function (k) { return state.selectedMuridMap[k]; }).length;
+        document.getElementById('lbl-murid-count').textContent = cnt + ' dipilih';
+      }
+
+      function renderMuridCheckboxes() {
+        var box = document.getElementById('murid-checkbox-grid');
+        var list = getMenteesForSelectedGuru();
+        var showAll = document.getElementById('chk-show-all-students').checked;
+        if (!list.length) {
+          box.innerHTML = '<div class="col-span-full text-xs text-slate-500 text-center py-4">' +
+            (showAll ? 'Data Murid masih kosong atau tidak cocok pencarian.' : 'Belum ada murid perwalian di <strong>Data Guru Wali</strong> untuk guru ini. Centang opsi di bawah untuk menampilkan seluruh Data Murid, atau tambahkan di menu <a href="data-guru-wali.html" class="underline text-teal-700 font-bold">Data Guru Wali</a>.') +
+          '</div>';
+          updateMuridCounter();
+          return;
+        }
+        box.innerHTML = list.map(function (s) {
+          var key = s.MuridID || (s.Nama + '|' + s.Kelas);
+          var checked = !!state.selectedMuridMap[key];
+          return '<label class="flex items-center gap-2 p-2 rounded-lg hover:bg-white border border-transparent hover:border-indigo-200 cursor-pointer text-xs">' +
+            '<input type="checkbox" class="gw-m-cb w-4 h-4 accent-indigo-700 shrink-0" value="' + AppCore.escapeHtml(key) + '" data-nama="' + AppCore.escapeHtml(s.Nama + ' (' + (s.Kelas || '-') + ')') + '" ' + (checked ? 'checked' : '') + '>' +
+            '<span class="font-semibold text-slate-900 truncate">' + AppCore.escapeHtml(s.Nama) + ' <span class="text-slate-500 font-normal">(' + AppCore.escapeHtml(s.Kelas || '-') + ')</span></span>' +
+          '</label>';
+        }).join('');
+
+        box.querySelectorAll('.gw-m-cb').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            if (cb.checked) state.selectedMuridMap[cb.value] = cb.getAttribute('data-nama');
+            else delete state.selectedMuridMap[cb.value];
+            updateMuridCounter();
+          });
+        });
+        updateMuridCounter();
+      }
+
+      function renderRecent() {
+        var box = document.getElementById('recent-list');
+        var list = (state.recentRows || []).slice(0, 10);
+        if (!list.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">Belum ada catatan kegiatan Guru Wali.</div>';
+          return;
+        }
+        box.innerHTML = list.map(function (r) {
+          return '<div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-start justify-between gap-3">' +
+            '<div class="space-y-1 min-w-0 flex-1">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="text-xs font-bold text-slate-900">' + AppCore.escapeHtml(AppCore.formatDateLongId(r.Tanggal)) + '</span>' +
+                '<span class="flat-badge badge-indigo">' + AppCore.escapeHtml(r.Kategori || 'Individu') + '</span>' +
+                '<span class="text-[11px] text-slate-500">' + AppCore.escapeHtml(r.NamaGuru) + '</span>' +
+              '</div>' +
+              '<div class="text-xs font-semibold text-teal-900">' + AppCore.escapeHtml(r.NamaMuridList) + '</div>' +
+              '<p class="text-xs text-slate-700">' + AppCore.escapeHtml(r.TopikMasalah) + '</p>' +
+              (r.TindakLanjut ? '<p class="text-[11px] text-slate-500"><strong>Tindak lanjut:</strong> ' + AppCore.escapeHtml(r.TindakLanjut) + '</p>' : '') +
+            '</div>' +
+            '<div class="flex items-center gap-1">' +
+              '<button type="button" data-edit="' + AppCore.escapeHtml(r.KegiatanGWID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Kegiatan">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
+              '<button type="button" data-del="' + AppCore.escapeHtml(r.KegiatanGWID) + '" class="flat-btn flat-btn-danger p-1.5" title="Hapus Kegiatan">' + AppCore.iconSvg('trash', 'w-4 h-4') + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        box.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var row = state.recentRows.find(function (x) { return x.KegiatanGWID === btn.getAttribute('data-edit'); });
+            if (row) openForEdit(row);
+          });
+        });
+        box.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            if (!(await AppCore.confirmPopup('Hapus catatan kegiatan Guru Wali ini beserta bukti fotonya di Drive?'))) return;
+            var res = await AppCore.apiCall('deleteKegiatanGuruWali', { kegiatanGwId: btn.getAttribute('data-del') });
+            if (res && res.ok) { AppCore.showToast('Kegiatan Guru Wali dihapus.', 'success'); initData(true); }
+            else AppCore.showToast((res && res.error) || 'Gagal menghapus.', 'error');
+          });
+        });
+      }
+
+      function openForEdit(row) {
+        if (!row) return;
+        document.getElementById('f-KegiatanGWID').value = row.KegiatanGWID || '';
+        document.getElementById('f-Tanggal').value = String(row.Tanggal || AppCore.todayYmd()).slice(0, 10);
+        document.getElementById('f-Semester').value = row.Semester || 'Ganjil';
+        document.getElementById('f-TahunAjaran').value = row.TahunAjaran || '';
+        if (isAdmin && row.NamaGuru) {
+          document.getElementById('sel-guru-wali').value = row.NamaGuru;
+        }
+        document.getElementById('f-Kategori').value = row.Kategori || 'Individu';
+        document.getElementById('f-TopikMasalah').value = row.TopikMasalah || '';
+        document.getElementById('f-TindakLanjut').value = row.TindakLanjut || '';
+        document.getElementById('f-Keterangan').value = row.Keterangan || '';
+
+        state.selectedMuridMap = {};
+        try {
+          var ids = JSON.parse(row.MuridIdsJson || '[]');
+          var names = String(row.NamaMuridList || '').split(',').map(function (s) { return s.trim(); });
+          ids.forEach(function (id, idx) {
+            state.selectedMuridMap[id] = names[idx] || id;
+          });
+        } catch (e) {}
+        renderMuridCheckboxes();
+
+        try { evidenceMgr.setValue(row.BuktiMode || 'URL', JSON.parse(row.BuktiJson || '[]')); }
+        catch (e) { evidenceMgr.reset(); }
+        updateTtdPreview(row.TtdDataUrl || user.ttdDataUrl || '');
+
+        document.getElementById('form-heading').textContent = 'Edit Kegiatan Guru Wali (' + row.KegiatanGWID + ')';
+        document.getElementById('btn-reset-form').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function resetForm() {
+        document.getElementById('f-KegiatanGWID').value = '';
+        document.getElementById('f-Tanggal').value = AppCore.todayYmd();
+        document.getElementById('f-Semester').value = state.settings.SEMESTER_AKTIF || 'Genap';
+        document.getElementById('f-TahunAjaran').value = state.settings.TAHUN_AJARAN_AKTIF || '2025/2026';
+        document.getElementById('f-Kategori').value = 'Individu';
+        document.getElementById('f-TopikMasalah').value = '';
+        document.getElementById('f-TindakLanjut').value = '';
+        document.getElementById('f-Keterangan').value = 'Tidak ada permasalahan yang signifikan';
+        state.selectedMuridMap = {};
+        renderMuridCheckboxes();
+        evidenceMgr.reset();
+        updateTtdPreview(user.ttdDataUrl || '');
+        document.getElementById('form-heading').textContent = 'Form Input Kegiatan Pendampingan Guru Wali';
+        document.getElementById('btn-reset-form').classList.add('hidden');
+      }
+      document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+
+      async function initData(force) {
+        try {
+          var res = await AppCore.apiCall('getKegiatanGuruWali', {}, force ? { bypassCache: true } : {});
+          if (res && res.ok) {
+            state.teachers = res.teachers || [];
+            state.guruWaliList = res.guruWaliList || [];
+            state.students = res.students || [];
+            state.recentRows = res.rows || [];
+            state.settings = res.settings || cachedSt;
+            AppCore.setCachedSettings(state.settings);
+            if (!document.getElementById('f-KegiatanGWID').value) {
+              document.getElementById('f-Semester').value = state.settings.SEMESTER_AKTIF || 'Genap';
+              document.getElementById('f-TahunAjaran').value = state.settings.TAHUN_AJARAN_AKTIF || '2025/2026';
+            }
+            populateGuruSelect();
+            renderMuridCheckboxes();
+            renderRecent();
+
+            var editId = new URLSearchParams(window.location.search).get('editId');
+            if (editId && !document.getElementById('f-KegiatanGWID').value) {
+              var found = state.recentRows.find(function (x) { return x.KegiatanGWID === editId; });
+              if (found) openForEdit(found);
+            }
+          }
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('sel-guru-wali').addEventListener('change', function () {
+        state.selectedMuridMap = {};
+        renderMuridCheckboxes();
+      });
+      document.getElementById('inp-search-murid').addEventListener('input', renderMuridCheckboxes);
+      document.getElementById('chk-show-all-students').addEventListener('change', renderMuridCheckboxes);
+
+      document.getElementById('btn-sel-all-murid').addEventListener('click', function () {
+        document.querySelectorAll('#murid-checkbox-grid .gw-m-cb').forEach(function (cb) {
+          cb.checked = true;
+          state.selectedMuridMap[cb.value] = cb.getAttribute('data-nama');
+        });
+        updateMuridCounter();
+      });
+      document.getElementById('btn-clr-all-murid').addEventListener('click', function () {
+        state.selectedMuridMap = {};
+        document.querySelectorAll('#murid-checkbox-grid .gw-m-cb').forEach(function (cb) { cb.checked = false; });
+        updateMuridCounter();
+      });
+
+      document.getElementById('gw-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var muridIds = Object.keys(state.selectedMuridMap).filter(function (k) { return state.selectedMuridMap[k]; });
+        if (!muridIds.length) {
+          AppCore.showToast('Pilih minimal 1 murid yang didampingi terlebih dahulu.', 'warn');
+          return;
+        }
+        var namaMuridList = muridIds.map(function (id) { return state.selectedMuridMap[id]; }).join(', ');
+        var selG = document.getElementById('sel-guru-wali');
+        var optG = selG.options[selG.selectedIndex];
+        var guruId = optG ? (optG.getAttribute('data-id') || '') : '';
+        var nip = optG ? (optG.getAttribute('data-nip') || '') : '';
+        var ev = evidenceMgr.getValue();
+
+        var btn = document.getElementById('btn-save-gw');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          var res = await AppCore.apiCall('saveKegiatanGuruWali', {
+            kegiatan: {
+              KegiatanGWID: document.getElementById('f-KegiatanGWID').value,
+              Tanggal: document.getElementById('f-Tanggal').value,
+              Semester: document.getElementById('f-Semester').value,
+              TahunAjaran: document.getElementById('f-TahunAjaran').value.trim(),
+              GuruID: guruId,
+              NamaGuru: selG.value,
+              NIP: nip,
+              muridIds: muridIds,
+              NamaMuridList: namaMuridList,
+              Kategori: document.getElementById('f-Kategori').value,
+              TopikMasalah: document.getElementById('f-TopikMasalah').value.trim(),
+              TindakLanjut: document.getElementById('f-TindakLanjut').value.trim(),
+              Keterangan: document.getElementById('f-Keterangan').value.trim(),
+              BuktiMode: ev.mode,
+              buktiList: ev.list,
+              TtdDataUrl: ttdDataUrl
+            }
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan.');
+          AppCore.showToast('Kegiatan Guru Wali berhasil disimpan.', 'success');
+          resetForm();
+          initData(true);
+        } catch (err) {
+          AppCore.showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Kegiatan Guru Wali';
+        }
+      });
+
+      initData(false);
+    })();
+  </script>
+</body>
+</html>
