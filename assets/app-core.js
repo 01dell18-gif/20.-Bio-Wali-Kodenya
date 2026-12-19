@@ -101,6 +101,11 @@
       }
       keys.forEach(function (k) { sessionStorage.removeItem(k); });
     } catch (e) {}
+    try {
+      ['students_list', 'guru_wali_list', 'kegiatan_guru_wali_list', 'biodata_list', 'pub_bootstrap', 'dashboard_summary', 'teachers_list'].forEach(function (swrKey) {
+        localStorage.removeItem(CACHE_PREFIX + swrKey);
+      });
+    } catch (e2) {}
   }
 
   function getCachedApiResponse(cacheKey, ttl) {
