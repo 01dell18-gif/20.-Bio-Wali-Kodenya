@@ -9,9 +9,9 @@ window.APP_CONFIG = {
     'Filter Kelas Dapat Diketik + Input Murid Baru Manual: di modal Tambah Murid Perwalian kini tersedia ComboBox Filter Kelas (bisa ketik kelas baru), tombol + Input Murid Baru (Manual), & seluruh kolom tabel',
     'Invalidasi cache lintas halaman otomatis agar perubahan di Data Murid, Data Guru Wali, dan Form Biodata langsung sinkron seketika'
   ],
-  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxFYy4DtZmx8deClKgcElAE9b36JnIQ7SmWenC30iDX9RJDAtP9GTutGhylX4fMhjwa/exec',
-  SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
-  UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
+  DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
+  SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
+  UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
   DEFAULT_NAMA_SEKOLAH: 'SMK Negeri FYJ Channel',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
