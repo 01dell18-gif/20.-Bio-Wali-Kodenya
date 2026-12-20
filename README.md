@@ -46,7 +46,7 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.9.5`) untuk manajemen keseharian seko
 4. Script otomatis melakukan `clasp push --force`, `clasp deploy`, `git add -A`, `git commit`, dan `git push`.
 
 ## Langkah Otorisasi Pertama Kali di Google Apps Script
-1. Buka proyek Apps Script: `https://script.google.com/u/0/home/projects/1vaN0bTBHHMLIM-8TBAz-YZCQ_9cpfvLyllxeDBY3jrwjAB3twSsJ_ElO/edit`
+1. Buka proyek Apps Script: `https://script.google.com/u/0/home/projects/1WcpFS6LpgiUILpMVRP_4PlEa9Dl7j5lFTS8WdJoAZBZMOu5Dbc2MKsl4/edit`
 2. Pilih fungsi **`setupSheets`** di toolbar atas lalu klik **Run** satu kali, dan berikan izin akses (*Allow*) ke Google Sheets & Google Drive.
 3. Pastikan Web App di-deploy dengan **Execute as: Me** dan **Who has access: Anyone**.
 4. Login awal di web memakai akun Admin default (`admin` / `Admin@2026`), lalu segera ubah password di menu **Profil Saya**.

@@ -1,14 +1,14 @@
 /**
  * Sistem Informasi Biodata Murid, Absensi Harian & Kejadian/Bimbingan
  * Dual-Mode Backend: Google Apps Script Web App (doGet / doPost) & google.script.run
- * Spreadsheet DB: 1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE
- * Drive Upload Folder: 1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu
+ * Spreadsheet DB: 1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs
+ * Drive Upload Folder: 1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl
  */
 
 var CONFIG = {
   SCHEMA_VERSION: '2.9.4',
-  SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',
-  UPLOAD_FOLDER_ID: '1XuHYpCXdrGwGL5_FcAgMy1jXBFGivdMu',
+  SPREADSHEET_ID: '1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs',
+  UPLOAD_FOLDER_ID: '1XV1vNg7Ki_52pGx_bbK2D-ToNuup6bQl',
   DEFAULT_LOGO_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
   DEFAULT_KOP_ID: '1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-',
   DEFAULT_TTD_KEPSEK_ID: '1_4m0lkw99HvxaPXvOhy0UOudoPmiIRc-',
