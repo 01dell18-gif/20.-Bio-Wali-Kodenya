@@ -48,13 +48,14 @@
               <th class="py-2.5 px-4">Nama Guru</th>
               <th class="py-2.5 px-4">NIP</th>
               <th class="py-2.5 px-4">Wali Kelas</th>
+              <th class="py-2.5 px-4">Guru Wali</th>
               <th class="py-2.5 px-4">Jabatan</th>
               <th class="py-2.5 px-4">No. WA</th>
               <th class="py-2.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-100">
-            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data guru...</td></tr>
+            <tr><td colspan="8" class="py-6 text-center text-slate-400">Memuat data guru...</td></tr>
           </tbody>
         </table>
       </div>
@@ -95,6 +96,13 @@
           <div>
             <label class="flat-label" for="f-NoWA">No. WhatsApp</label>
             <input id="f-NoWA" type="tel" class="flat-input font-mono-code" placeholder="08xxxxxxxxxx">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="flat-label" for="f-GuruWali">Status Guru Wali (Sesuai Manajemen Pengguna)</label>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <input id="f-GuruWali" type="text" readonly class="flat-input font-bold w-28 text-center bg-slate-100 cursor-not-allowed" value="TIDAK">
+              <span id="f-GuruWali-hint" class="text-xs text-slate-500">Otomatis mengikuti status Guru Wali pada akun di Manajemen Pengguna.</span>
+            </div>
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -166,6 +174,7 @@
           }, function (res) {
             if (res && res.ok) {
               allRows = res.rows || [];
+              window._usersGuruWaliList = res.usersGuruWali || [];
               if (res.kelasList && res.kelasList.length) updateKelasCombo(res.kelasList);
               renderTable();
             }
@@ -173,6 +182,27 @@
         } catch (err) {
           AppCore.showToast(err.message, 'error');
         }
+      }
+
+      function syncModalGuruWaliFromUsers(nama, nip, fallbackVal) {
+        var list = window._usersGuruWaliList || [];
+        var nLow = String(nama || '').trim().toLowerCase();
+        var nNip = String(nip || '').trim();
+        var matched = null;
+        if (nNip && nNip !== '-') {
+          matched = list.find(function (u) { return u.NIP && u.NIP === nNip; });
+        }
+        if (!matched && nLow) {
+          matched = list.find(function (u) { return String(u.NamaLengkap || '').trim().toLowerCase() === nLow; });
+        }
+        var el = document.getElementById('f-GuruWali');
+        var hint = document.getElementById('f-GuruWali-hint');
+        var val = matched ? (String(matched.GuruWali || 'TIDAK').toUpperCase() === 'YA' ? 'YA' : 'TIDAK') : (String(fallbackVal || 'TIDAK').toUpperCase() === 'YA' ? 'YA' : 'TIDAK');
+        el.value = val;
+        el.className = 'flat-input font-bold w-28 text-center cursor-not-allowed ' + (val === 'YA' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600');
+        hint.textContent = matched
+          ? ('Tersinkron dengan akun "' + matched.Username + '" di Manajemen Pengguna (' + val + ').')
+          : 'Belum ada akun di Manajemen Pengguna (default TIDAK; ubah lewat Manajemen Pengguna).';
       }
 
       function renderTable() {
@@ -196,15 +226,20 @@
         document.getElementById('lbl-count').textContent = filteredRows.length;
         var tb = document.getElementById('table-body');
         if (!filteredRows.length) {
-          tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data guru.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data guru.</td></tr>';
           return;
         }
         tb.innerHTML = filteredRows.map(function (r, i) {
+          var isGw = String(r.GuruWali || 'TIDAK').toUpperCase() === 'YA';
+          var gwBadge = isGw
+            ? '<span class="flat-badge badge-ok">YA</span>'
+            : '<span class="flat-badge bg-slate-100 text-slate-600 border border-slate-300">TIDAK</span>';
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-4 text-slate-500">' + (i + 1) + '</td>' +
             '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaGuru) + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NIP || '-') + '</td>' +
             '<td class="py-2.5 px-4">' + (r.WaliKelas ? '<span class="flat-badge badge-info">' + AppCore.escapeHtml(r.WaliKelas) + '</span>' : '-') + '</td>' +
+            '<td class="py-2.5 px-4">' + gwBadge + '</td>' +
             '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.Jabatan || '-') + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code">' + AppCore.escapeHtml(r.NoWA || '-') + '</td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
@@ -240,9 +275,16 @@
         document.getElementById('f-WaliKelas').value = row ? (row.WaliKelas || '') : '';
         document.getElementById('f-Jabatan').value = row ? (row.Jabatan || 'Wali Kelas') : 'Wali Kelas';
         document.getElementById('f-NoWA').value = row ? (row.NoWA || '') : '';
+        syncModalGuruWaliFromUsers(row ? row.NamaGuru : '', row ? row.NIP : '', row ? row.GuruWali : 'TIDAK');
         document.getElementById('modal-teacher').classList.add('open');
       }
       function closeModal() { document.getElementById('modal-teacher').classList.remove('open'); }
+
+      ['f-NamaGuru', 'f-NIP'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', function () {
+          syncModalGuruWaliFromUsers(document.getElementById('f-NamaGuru').value, document.getElementById('f-NIP').value, 'TIDAK');
+        });
+      });
 
       document.getElementById('btn-add-teacher').addEventListener('click', function () { openModal(null); });
       document.getElementById('btn-close-modal').addEventListener('click', closeModal);
@@ -267,7 +309,8 @@
               NIP: document.getElementById('f-NIP').value.trim(),
               WaliKelas: document.getElementById('f-WaliKelas').value.trim(),
               Jabatan: document.getElementById('f-Jabatan').value,
-              NoWA: document.getElementById('f-NoWA').value.trim()
+              NoWA: document.getElementById('f-NoWA').value.trim(),
+              GuruWali: document.getElementById('f-GuruWali').value
             }
           });
           if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
@@ -290,7 +333,7 @@
 
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
         AppCore.exportToExcel('Data_Guru.xlsx', 'Data_Guru', filteredRows.map(function (r) {
-          return { NamaGuru: r.NamaGuru, NIP: r.NIP, WaliKelas: r.WaliKelas, Jabatan: r.Jabatan, NoWA: r.NoWA };
+          return { NamaGuru: r.NamaGuru, NIP: r.NIP, WaliKelas: r.WaliKelas, GuruWali: r.GuruWali || 'TIDAK', Jabatan: r.Jabatan, NoWA: r.NoWA };
         }));
       });
 

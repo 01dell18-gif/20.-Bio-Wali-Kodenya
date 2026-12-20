@@ -1,4 +1,4 @@
-# Teknik Pembuatan & Arsitektur Dual-Host (`BioWali` v2.9.2)
+# Teknik Pembuatan & Arsitektur Dual-Host (`BioWali` v2.9.3)
 
 Dokumen ini merangkum pola arsitektur dan teknik implementasi yang dipakai pada aplikasi **Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan (`BioWali`)** agar berjalan mulus di **hosting eksternal statis (GitHub Pages / Google Sites)** sekaligus terkoneksi aman dengan **Google Apps Script (`backend/Code.gs`) + Google Spreadsheet (14 Sheet) + Google Drive**.
 
@@ -46,9 +46,9 @@ Di sisi `Code.gs`, `doPost(e)` membaca body JSON lewat `JSON.parse(e.postData.co
    - Penulisan & pembaruan baris memakai `buildRowArray_()` berbasis nama header aktual sheet, mencegah pergeseran kolom saat penambahan kolom baru (seperti `KonteksKegiatan` atau `TtdDataUrl`).
 2. **Normalisasi Kolom Teks (`TEXT_COLUMNS` + Prefix `'`)**:
    - Kolom sensitif (`NISN`, `NIS`, `NIP`, `NIK`, `NoWA`, `Tanggal`, `TahunAjaran`, `JamKe`, `PertemuanKe`) otomatis diprefiks `'` saat ditulis ke Google Sheets agar angka `0` di depan (`0092240484`) atau format seperti `2026/2027` dan `1-12` tidak diubah otomatis menjadi angka/tanggal oleh Sheets.
-3. **RBAC & Penguncian Role (`Wali Kelas`)**:
-   - Token sesi (`Sessions` + `CacheService`) dan hash password `salted SHA-256` divalidasi di server (`requireAuth_`, `requireRole_`, `assertKelasAllowed_`).
-   - Role `Wali Kelas` otomatis dikunci ke kelas binaannya baik di frontend maupun backend.
+3. **RBAC & Penguncian Role (`Wali Kelas` & `GuruWali`)**:
+   - Token sesi (`Sessions` + `CacheService`) dan hash password `salted SHA-256` divalidasi di server (`requireAuth_`, `requireRole_`, `assertKelasAllowed_`, `assertBiodataAccessAllowed_`).
+   - Role `Wali Kelas` otomatis dikunci ke kelas binaannya baik di frontend maupun backend, kecuali saat akun tersebut diaktifkan sebagai **Guru Wali (`GuruWali = 'YA'`)** di `Manajemen Pengguna` untuk menampilkan/mengelola biodata murid perwalian lintas kelasnya dari `Data_Guru_Wali` di `Rekap Biodata Murid` (bila `TIDAK`, data perwalian Guru Wali tidak ditampilkan).
 4. **Manajemen Aset Google Drive Rekursif**:
    - File foto bukti absensi, kejadian, jurnal, kegiatan guru wali, maupun pas foto murid yang dihapus dari UI akan otomatis dibuang ke Trash Drive melalui pencarian/traversing folder rekursif `deleteFileFromDrive` hingga subfolder terdalam agar kuota Drive tetap bersih.
 5. **Kompresi Gambar & Kanvas TTD Digital**:

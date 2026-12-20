@@ -29,12 +29,13 @@
               <th class="py-2.5 px-4">Nama Lengkap</th>
               <th class="py-2.5 px-4">Role</th>
               <th class="py-2.5 px-4">Wali Kelas</th>
+              <th class="py-2.5 px-4">Guru Wali</th>
               <th class="py-2.5 px-4">Status</th>
               <th class="py-2.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-100">
-            <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat pengguna...</td></tr>
+            <tr><td colspan="8" class="py-6 text-center text-slate-400">Memuat pengguna...</td></tr>
           </tbody>
         </table>
       </div>
@@ -69,7 +70,7 @@
           <label class="flat-label" for="u-NamaLengkap">Nama Lengkap (Pilih dari Data Guru atau Ketik) *</label>
           <input id="u-NamaLengkap" type="text" required class="flat-input" placeholder="Klik panah atau ketik nama guru...">
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="flat-label" for="u-NIP">NIP</label>
             <input id="u-NIP" type="text" class="flat-input font-mono-code">
@@ -77,6 +78,14 @@
           <div>
             <label class="flat-label" for="u-WaliKelas">Kelas Binaan</label>
             <input id="u-WaliKelas" type="text" class="flat-input" placeholder="Contoh: XI DKV 1">
+          </div>
+          <div>
+            <label class="flat-label" for="u-GuruWali">Guru Wali (Perwalian)</label>
+            <select id="u-GuruWali" class="flat-select">
+              <option value="TIDAK">TIDAK</option>
+              <option value="YA">YA</option>
+            </select>
+            <p class="text-[11px] text-slate-500 mt-1">Jika YA, akun dapat melihat biodata murid perwaliannya di Rekap Biodata Murid.</p>
           </div>
           <div>
             <label class="flat-label" for="u-Status">Status</label>
@@ -124,6 +133,9 @@
         if (match.WaliKelas) document.getElementById('u-WaliKelas').value = match.WaliKelas;
         if (match.Jabatan && ['Admin', 'Wali Kelas', 'Guru BK', 'Instruktur PKL'].indexOf(match.Jabatan) !== -1) {
           document.getElementById('u-Role').value = match.Jabatan;
+        }
+        if (match.GuruWali) {
+          document.getElementById('u-GuruWali').value = String(match.GuruWali).toUpperCase() === 'YA' ? 'YA' : 'TIDAK';
         }
         if (!document.getElementById('u-Username').disabled && !document.getElementById('u-Username').value) {
           document.getElementById('u-Username').value = match.NamaGuru.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
@@ -192,11 +204,15 @@
       function renderTable() {
         var tb = document.getElementById('table-body');
         if (!rows.length) {
-          tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada pengguna.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada pengguna.</td></tr>';
           return;
         }
         tb.innerHTML = rows.map(function (r) {
           var st = r.Status === 'AKTIF' ? '<span class="flat-badge badge-ok">AKTIF</span>' : '<span class="flat-badge badge-danger">NONAKTIF</span>';
+          var isGw = String(r.GuruWali || 'TIDAK').toUpperCase() === 'YA';
+          var gwBadge = isGw
+            ? '<span class="flat-badge badge-ok">YA</span>'
+            : '<span class="flat-badge bg-slate-100 text-slate-600 border border-slate-300">TIDAK</span>';
           var isShown = !!revealedPwIds[r.UserID];
           var pwText = isShown
             ? (r.PasswordPlain ? AppCore.escapeHtml(r.PasswordPlain) : 'Reset lewat Edit / Login ulang')
@@ -215,6 +231,7 @@
             '<td class="py-2.5 px-4 font-semibold text-slate-900">' + AppCore.escapeHtml(r.NamaLengkap) + '</td>' +
             '<td class="py-2.5 px-4"><span class="flat-badge badge-info">' + AppCore.escapeHtml(r.Role) + '</span></td>' +
             '<td class="py-2.5 px-4">' + AppCore.escapeHtml(r.WaliKelas || '-') + '</td>' +
+            '<td class="py-2.5 px-4">' + gwBadge + '</td>' +
             '<td class="py-2.5 px-4">' + st + '</td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' +
               '<button type="button" data-edit="' + AppCore.escapeHtml(r.UserID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Edit Pengguna" aria-label="Edit Pengguna">' + AppCore.iconSvg('edit', 'w-4 h-4') + '</button>' +
@@ -256,6 +273,7 @@
         document.getElementById('u-NamaLengkap').value = r ? r.NamaLengkap : '';
         document.getElementById('u-NIP').value = r ? (r.NIP || '') : '';
         document.getElementById('u-WaliKelas').value = r ? (r.WaliKelas || '') : '';
+        document.getElementById('u-GuruWali').value = r && String(r.GuruWali || 'TIDAK').toUpperCase() === 'YA' ? 'YA' : 'TIDAK';
         document.getElementById('u-Status').value = r ? (r.Status || 'AKTIF') : 'AKTIF';
         var pwInp = document.getElementById('u-Password');
         pwInp.value = '';
@@ -283,6 +301,7 @@
               NamaLengkap: document.getElementById('u-NamaLengkap').value.trim(),
               NIP: document.getElementById('u-NIP').value.trim(),
               WaliKelas: document.getElementById('u-WaliKelas').value.trim(),
+              GuruWali: document.getElementById('u-GuruWali').value,
               Status: document.getElementById('u-Status').value,
               Password: document.getElementById('u-Password').value
             }

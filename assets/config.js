@@ -2,12 +2,12 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.2',
-  VERSION_DATE: '19 Des 2026',
+  APP_VERSION: 'v2.9.3',
+  VERSION_DATE: '20 Des 2026',
   VERSION_NOTES: [
-    'Koneksi Penuh 3 Menu (Data Murid, Data Guru Wali, & Form Murid): menambah/mengubah di Tambah atau Edit Perwalian Guru Wali otomatis menambah baris baru atau memperbarui Data Murid & Biodata Murid',
-    'Filter Kelas Dapat Diketik + Input Murid Baru Manual: di modal Tambah Murid Perwalian kini tersedia ComboBox Filter Kelas (bisa ketik kelas baru), tombol + Input Murid Baru (Manual), & seluruh kolom tabel',
-    'Invalidasi cache lintas halaman otomatis agar perubahan di Data Murid, Data Guru Wali, dan Form Biodata langsung sinkron seketika'
+    'Manajemen Pengguna kini memiliki pengaturan status Guru Wali (YA / TIDAK) untuk mengatur izin akses data perwalian Guru Wali di Rekap Biodata Murid',
+    'Rekap Biodata Murid kini dilengkapi filter & kolom Status Guru Wali (bersumber dari Data Guru Wali) serta akses khusus perwalian Guru Wali lintas kelas bila diaktifkan',
+    'Data Guru & Wali Kelas kini menampilkan kolom & info Status Guru Wali yang otomatis sinkron dengan Manajemen Pengguna'
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',

@@ -322,7 +322,7 @@
       theme: 'grid',
       headStyles: { fillColor: [15, 118, 110], textColor: 255, fontSize: 8 },
       styles: { fontSize: 7.6, cellPadding: 1.8 },
-      head: [['No', 'Kelas', 'NISN / NIS', 'Nama Lengkap', 'L/P', 'No. WA', 'Sekolah Asal', 'Ortu / No HP', 'Bansos', 'Status']],
+      head: [['No', 'Kelas', 'NISN / NIS', 'Nama Lengkap', 'L/P', 'No. WA', 'Sekolah Asal', 'Ortu / No HP', 'Bansos', 'Guru Wali', 'Status']],
       body: rows.map(function (r, idx) {
         return [
           idx + 1,
@@ -334,6 +334,7 @@
           toPdfSafeText(r.SekolahAsal),
           toPdfSafeText(r.NamaAyah || r.NamaIbu || r.NamaWali) + '\n' + toPdfSafeText(r.NoHPOrtu),
           r.BansosStatus === 'YA' ? (toPdfSafeText(r.BansosJenis) + ' ' + toPdfSafeText(r.BansosNomor)) : 'TIDAK',
+          r.IsGuruWaliMentee ? ('YA' + (r.GuruWaliNama ? ' (' + toPdfSafeText(r.GuruWaliNama) + ')' : '')) : 'TIDAK',
           toPdfSafeText(r.Status)
         ];
       })

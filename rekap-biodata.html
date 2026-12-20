@@ -16,7 +16,7 @@
   <div id="page-content" class="hidden space-y-4 morph-panel">
     <!-- Filter & Export -->
     <section class="flat-card p-4 space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
         <input id="inp-search" type="search" class="flat-input text-sm" placeholder="Cari Nama / NISN / NIK...">
         <select id="fil-kelas" class="flat-select text-sm">
           <option value="">Semua Kelas</option>
@@ -32,7 +32,13 @@
           <option value="YA">Penerima KIP/KKS/PKH (YA)</option>
           <option value="TIDAK">Non-Bansos (TIDAK)</option>
         </select>
+        <select id="fil-guru-wali" class="flat-select text-sm" title="Filter Status Guru Wali (berdasarkan Data Guru Wali & izin Manajemen Pengguna)">
+          <option value="">Semua Status Guru Wali</option>
+          <option value="YA">Murid Guru Wali (YA)</option>
+          <option value="TIDAK">Bukan Murid Guru Wali</option>
+        </select>
       </div>
+      <div id="guru-wali-status-banner" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
         <button type="button" id="btn-copy-form-link" class="flat-btn flat-btn-soft text-xs py-2 w-full sm:w-auto" title="Salin Link Form Murid untuk WA" aria-label="Salin Link Form">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -60,12 +66,13 @@
               <th class="py-2.5 px-4">NISN / NIS</th>
               <th class="py-2.5 px-4">No. WA</th>
               <th class="py-2.5 px-4">Bansos</th>
+              <th class="py-2.5 px-4">Guru Wali</th>
               <th class="py-2.5 px-4">Status</th>
               <th class="py-2.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-100">
-            <tr><td colspan="8" class="py-6 text-center text-slate-400">Memuat rekap biodata...</td></tr>
+            <tr><td colspan="9" class="py-6 text-center text-slate-400">Memuat rekap biodata...</td></tr>
           </tbody>
         </table>
       </div>
@@ -142,7 +149,34 @@
       var allMasterStudents = [];
       var filteredRows = [];
       var selectedBio = null;
+      var guruWaliActive = (user.role === 'Admin') || (String(user.guruWali || 'TIDAK').toUpperCase() === 'YA');
       var canReopen = ['Admin', 'Wali Kelas', 'Guru BK'].indexOf(user.role) !== -1;
+
+      function updateGuruWaliBanner() {
+        var el = document.getElementById('guru-wali-status-banner');
+        var filGw = document.getElementById('fil-guru-wali').value;
+        if (user.role === 'Admin') {
+          var gwCount = allRows.filter(function (r) { return !!r.IsGuruWaliMentee; }).length;
+          el.className = 'text-xs px-3 py-2 rounded-lg border bg-sky-50 border-sky-200 text-sky-900';
+          el.innerHTML = '<strong>Info Guru Wali (Admin):</strong> Terdapat <strong>' + gwCount + '</strong> biodata murid terdaftar pada Data Guru Wali. Gunakan filter <em>Status Guru Wali</em> untuk menyaring.';
+          el.classList.remove('hidden');
+          return;
+        }
+        if (guruWaliActive) {
+          var myGwCount = allRows.filter(function (r) { return !!r.IsGuruWaliMentee; }).length;
+          el.className = 'text-xs px-3 py-2 rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-900';
+          el.innerHTML = '<strong>Status Akun Guru Wali: AKTIF (YA)</strong> &mdash; Menampilkan data murid perwalian Anda (<strong>' + myGwCount + '</strong> biodata terdaftar di Data Guru Wali).';
+          el.classList.remove('hidden');
+        } else if (filGw === 'YA') {
+          el.className = 'text-xs px-3 py-2 rounded-lg border bg-amber-50 border-amber-300 text-amber-900';
+          el.innerHTML = '<strong>Status Akun Guru Wali: TIDAK AKTIF (TIDAK)</strong> &mdash; Data murid perwalian Guru Wali tidak ditampilkan sesuai pengaturan di Manajemen Pengguna.';
+          el.classList.remove('hidden');
+        } else {
+          el.className = 'text-xs px-3 py-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-600';
+          el.innerHTML = '<strong>Status Akun Guru Wali: TIDAK AKTIF</strong> &mdash; Fitur perwalian Guru Wali nonaktif di Manajemen Pengguna sehingga data murid Guru Wali tidak ditampilkan.';
+          el.classList.remove('hidden');
+        }
+      }
 
       async function loadData() {
         try {
@@ -150,6 +184,7 @@
           if (res && res.ok) {
             allRows = res.rows || [];
             allMasterStudents = res.allStudents || [];
+            if (typeof res.guruWaliActive === 'boolean') guruWaliActive = res.guruWaliActive;
             var map = {};
             (res.kelasList || []).forEach(function (k) { if (k) map[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
@@ -160,12 +195,17 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             sel.innerHTML = html;
-            if (user.role === 'Wali Kelas' && user.waliKelas) {
+            if (user.role === 'Wali Kelas' && user.waliKelas && !guruWaliActive) {
               sel.value = user.waliKelas;
               sel.disabled = true;
-            } else if (cur) {
-              sel.value = cur;
+            } else {
+              sel.disabled = false;
+              if (cur && map[cur]) sel.value = cur;
+              else if (user.role === 'Wali Kelas' && user.waliKelas && cur === '' && !document.getElementById('fil-guru-wali').value) {
+                sel.value = '';
+              }
             }
+            updateGuruWaliBanner();
             renderTable();
           }
         } catch (err) { AppCore.showToast(err.message, 'error'); }
@@ -176,6 +216,8 @@
         var k = document.getElementById('fil-kelas').value;
         var st = document.getElementById('fil-status').value;
         var bn = document.getElementById('fil-bansos').value;
+        var gw = document.getElementById('fil-guru-wali').value;
+        updateGuruWaliBanner();
 
         var bioByMurid = {};
         var bioByKey = {};
@@ -199,6 +241,8 @@
               NIS: s.NIS,
               NoWA: '-',
               BansosStatus: '-',
+              IsGuruWaliMentee: !!s.IsGuruWaliMentee,
+              GuruWaliNama: s.GuruWaliNama || '',
               Status: 'BELUM'
             };
           });
@@ -208,14 +252,19 @@
           if (k && r.Kelas !== k) return false;
           if (st && st !== 'BELUM' && r.Status !== st) return false;
           if (bn && r.BansosStatus !== bn) return false;
-          if (q && (String(r.NamaLengkap || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIK || '')).toLowerCase().indexOf(q) === -1) return false;
+          if (gw === 'YA' && !r.IsGuruWaliMentee) return false;
+          if (gw === 'TIDAK' && r.IsGuruWaliMentee) return false;
+          if (q && (String(r.NamaLengkap || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIK || '') + ' ' + String(r.GuruWaliNama || '')).toLowerCase().indexOf(q) === -1) return false;
           return true;
         });
 
         document.getElementById('lbl-count').textContent = filteredRows.length;
         var tb = document.getElementById('table-body');
         if (!filteredRows.length) {
-          tb.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data biodata sesuai filter.</td></tr>';
+          var emptyMsg = (gw === 'YA' && !guruWaliActive)
+            ? 'Status Guru Wali pada akun Anda tidak aktif (TIDAK) di Manajemen Pengguna, sehingga biodata murid perwalian tidak ditampilkan.'
+            : 'Belum ada data biodata sesuai filter.';
+          tb.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">' + emptyMsg + '</td></tr>';
           return;
         }
         tb.innerHTML = filteredRows.map(function (r, idx) {
@@ -223,6 +272,9 @@
             ? '<span class="flat-badge badge-ok">FINAL</span>'
             : (r.Status === 'DRAF' ? '<span class="flat-badge badge-warn">DRAF</span>' : '<span class="flat-badge badge-danger">BELUM</span>');
           var bnText = r.BansosStatus === 'YA' ? (AppCore.escapeHtml(r.BansosJenis) + ' (' + AppCore.escapeHtml(r.BansosNomor) + ')') : (r.BansosStatus === 'TIDAK' ? 'TIDAK' : '-');
+          var gwCell = r.IsGuruWaliMentee
+            ? '<div class="space-y-0.5"><span class="flat-badge badge-ok">Murid Guru Wali</span>' + (r.GuruWaliNama ? '<div class="text-[11px] text-slate-500">' + AppCore.escapeHtml(r.GuruWaliNama) + '</div>' : '') + '</div>'
+            : '<span class="text-xs text-slate-400">-</span>';
           var aksiHtml = r.BiodataID
             ? '<button type="button" data-view="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-soft p-1.5" title="Detail Biodata" aria-label="Detail">' + AppCore.iconSvg('eye', 'w-4 h-4') + '</button>' +
               '<button type="button" data-pdf="' + AppCore.escapeHtml(r.BiodataID) + '" class="flat-btn flat-btn-secondary p-1.5" title="Preview PDF" aria-label="PDF">' + AppCore.iconSvg('pdf', 'w-4 h-4') + '</button>' +
@@ -237,6 +289,7 @@
             '<td class="py-2.5 px-4 font-mono-code text-xs">' + AppCore.escapeHtml(r.NISN || '-') + ' / ' + AppCore.escapeHtml(r.NIS || '-') + '</td>' +
             '<td class="py-2.5 px-4 font-mono-code text-xs">' + AppCore.escapeHtml(r.NoWA || '-') + '</td>' +
             '<td class="py-2.5 px-4 text-xs">' + bnText + '</td>' +
+            '<td class="py-2.5 px-4 text-xs">' + gwCell + '</td>' +
             '<td class="py-2.5 px-4">' + stBadge + '</td>' +
             '<td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">' + aksiHtml + '</td>' +
           '</tr>';
@@ -392,14 +445,19 @@
         }
       });
       document.getElementById('btn-export-pdf').addEventListener('click', function () {
-        var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') + ' | Status: ' + (document.getElementById('fil-status').value || 'Semua');
+        var gwVal = document.getElementById('fil-guru-wali').value;
+        var info = 'Kelas: ' + (document.getElementById('fil-kelas').value || 'Semua') + ' | Status: ' + (document.getElementById('fil-status').value || 'Semua') + ' | Guru Wali: ' + (gwVal === 'YA' ? 'Murid Guru Wali' : (gwVal === 'TIDAK' ? 'Bukan' : 'Semua'));
         PdfEngine.generateRekapBiodataPdf(filteredRows, info, AppCore.getCachedSettings());
       });
       document.getElementById('btn-export-xlsx').addEventListener('click', function () {
-        AppCore.exportToExcel('Rekap_Biodata_Murid.xlsx', 'Biodata', filteredRows);
+        AppCore.exportToExcel('Rekap_Biodata_Murid.xlsx', 'Biodata', filteredRows.map(function (r) {
+          var copy = Object.assign({}, r);
+          copy.StatusGuruWali = r.IsGuruWaliMentee ? ('YA' + (r.GuruWaliNama ? ' (' + r.GuruWaliNama + ')' : '')) : 'TIDAK';
+          return copy;
+        }));
       });
 
-      ['inp-search', 'fil-kelas', 'fil-status', 'fil-bansos'].forEach(function (id) {
+      ['inp-search', 'fil-kelas', 'fil-status', 'fil-bansos', 'fil-guru-wali'].forEach(function (id) {
         document.getElementById(id).addEventListener(id === 'inp-search' ? 'input' : 'change', renderTable);
       });
       document.getElementById('btn-refresh').addEventListener('click', loadData);
