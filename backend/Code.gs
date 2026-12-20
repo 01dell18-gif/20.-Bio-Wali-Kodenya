@@ -1617,7 +1617,11 @@ function getAdminBootstrap(token) {
   var students = readSheetCached_(SHEETS.MURID);
   var teachers = readSheetCached_(SHEETS.GURU);
   var subjects = readSheetCached_(SHEETS.MAPEL);
-  var biodata = readSheetCached_(SHEETS.BIODATA);
+  var isAdmin = (user.role === 'Admin');
+  var isGuruWaliEnabled = isAdmin || (normalizeYesNo_(user.guruWali) === 'YA');
+  var allBiodata = readSheetCached_(SHEETS.BIODATA);
+  var gwRowsAll = readSheetCached_(SHEETS.GURU_WALI);
+  var biodata = allBiodata;
   var absBukti = readSheetCached_(SHEETS.ABSENSI_BUKTI);
   var absRows = readSheetRows_(SHEETS.ABSENSI);
   var incidents = readSheetCached_(SHEETS.KEJADIAN);
@@ -1681,6 +1685,54 @@ function getAdminBootstrap(token) {
     return { kelas: k, totalMurid: total, finalCount: done, drafCount: draf };
   });
 
+  // Hitung Kelengkapan Biodata Guru Wali berdasarkan Data_Guru_Wali & Biodata_Murid
+  var bioStatusById = {};
+  var bioStatusByKey = {};
+  allBiodata.forEach(function (b) {
+    var st = String(b.Status || '').trim().toUpperCase();
+    if (b.MuridID) bioStatusById[b.MuridID] = st;
+    if (b.Kelas && b.NamaLengkap) bioStatusByKey[(b.Kelas + '|' + b.NamaLengkap).toLowerCase()] = st;
+  });
+
+  var guruWaliProgress = [];
+  if (isGuruWaliEnabled) {
+    var gwMap = {};
+    gwRowsAll.forEach(function (gw) {
+      if (String(gw.StatusAktif || 'AKTIF').toUpperCase() === 'NONAKTIF') return;
+      if (!isAdmin && !isSameTeacherUser_(gw, user)) return;
+      var gName = String(gw.NamaGuru || '').trim();
+      if (!gName) return;
+      var gKey = gName.toLowerCase();
+      if (!gwMap[gKey]) {
+        gwMap[gKey] = {
+          guruId: gw.GuruID || '',
+          namaGuru: gName,
+          nip: gw.NIP || '',
+          totalMurid: 0,
+          finalCount: 0,
+          drafCount: 0,
+          belumCount: 0,
+          _seen: {}
+        };
+      }
+      var mKey = gw.MuridID || ((String(gw.Kelas || '') + '|' + String(gw.NamaMurid || '')).toLowerCase());
+      if (!mKey || gwMap[gKey]._seen[mKey]) return;
+      gwMap[gKey]._seen[mKey] = true;
+      gwMap[gKey].totalMurid++;
+      var st = (gw.MuridID && bioStatusById[gw.MuridID]) || bioStatusByKey[(String(gw.Kelas || '') + '|' + String(gw.NamaMurid || '')).toLowerCase()] || '';
+      if (st === 'FINAL') gwMap[gKey].finalCount++;
+      else if (st === 'DRAF') gwMap[gKey].drafCount++;
+      else gwMap[gKey].belumCount++;
+    });
+    guruWaliProgress = Object.keys(gwMap).map(function (k) {
+      var item = gwMap[k];
+      delete item._seen;
+      return item;
+    }).sort(function (a, b) {
+      return String(a.namaGuru || '').localeCompare(String(b.namaGuru || ''));
+    });
+  }
+
   return {
     ok: true,
     version: getDataVersion_(),
@@ -1703,6 +1755,8 @@ function getAdminBootstrap(token) {
       kejadianBelum: openIncidents.length
     },
     classProgress: classProgress,
+    guruWaliActive: isGuruWaliEnabled,
+    guruWaliProgress: guruWaliProgress,
     highAlpa: highAlpa,
     recentIncidents: recentIncidents,
     todaySessions: todaySessions.map(stripRowMeta_)

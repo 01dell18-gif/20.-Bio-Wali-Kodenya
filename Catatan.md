@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.9.6` (20 Desember 2026)
+* **Versi Aktif**: `v2.9.7` (20 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -43,7 +43,7 @@
 3. `login.html` — Halaman Login Admin/Staf (tanpa panel konfigurasi URL `/exec` demi keamanan).
 
 ### D. Halaman Dashboard Admin & Staf (18 File HTML)
-1. `dashboard.html` — Ringkasan KPI, *Welcome Hero Banner* edukasi, progres biodata per kelas, *Early Warning* Alpa ≥ 2, dan log kejadian terbaru.
+1. `dashboard.html` — Ringkasan KPI, *Welcome Hero Banner* edukasi, progres **Kelengkapan Biodata Per Kelas** & **Kelengkapan Biodata Guru Wali**, *Early Warning* Alpa ≥ 2, dan log kejadian terbaru.
 2. `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`), tombol popup **Kelola Status Aktif/Nonaktif** berdasarkan Kelas & Nama Murid, akses cepat pil & toggle Status langsung di tabel, *auto-filter* kelas binaan untuk `Wali Kelas`, ComboBox kelas, Import/Export & Template Excel.
 3. `data-guru.html` — Grup **Database**: CRUD Data Guru (`NamaGuru`, `NIP`, `WaliKelas` ComboBox dari `Data_Murid`, `GuruWali` tersinkron dari Manajemen Pengguna, `Jabatan`, `NoWA`), otomatis menampilkan data guru sesuai akun/kelas untuk non-Admin (dengan tombol toggle "Tampilkan Semua Guru").
 4. `data-guru-wali.html` — Grup **Database**: Data Guru Wali (`GuruWaliID`, `GuruID`, `NamaGuru`, `NIP`, `MuridID`, `NISN`, `NIS`, `NamaMurid`, `JenisKelamin`, `Kelas`, `NoWAMurid`, `NamaOrtu`, `KontakOrtu`) menampilkan daftar murid binaan per Guru Wali lengkap dengan foto murid, Jenis Kelamin, No. WA Murid (tautan WA), Nama Ortu, & Kontak Ortu (tautan WA), Filter Kelas ComboBox (dapat pilih/ketik kelas baru), pilihan multi-murid dari `Data_Murid` sekaligus tombol **`+ Input Murid Baru (Manual)`**, serta sinkronisasi penuh **3 arah** antara `Data_Murid`, `Data_Guru_Wali`, & `Biodata_Murid`.
@@ -142,3 +142,4 @@
 * **`v2.9.4`**: Penambahan tampilan **Wali Kelas** dan **Status Guru Wali** pada **`profil.html`** (sesuai Manajemen Pengguna, termasuk pada respons `updateProfile` di `Code.gs`); pemindahan banner keterangan koneksi 3 menu pada **`data-guru-wali.html`** ke tombol **Petunjuk** & panduan agar halaman tabel lebih bersih; serta pembaruan **`bindVersionModal`** (`app-core.js` & `VERSION_HISTORY` di `config.js`) agar menampilkan riwayat ringkas minimal 3 versi terakhir dengan bahasa umum.
 * **`v2.9.5`**: Pembukaan edit & simpan **Wali Kelas** dan **Status Guru Wali** pada **`profil.html`** (`updateProfile` di `Code.gs` ikut menyinkronkan `Users`, `Sessions`, dan `Data_Guru`); serta penyempurnaan filter gabungan **Kelas + Murid Guru Wali (YA)** di **`rekap-biodata.html`** agar menampilkan semua data kelas terpilih sekaligus seluruh murid Guru Wali tanpa menjadi kosong.
 * **`v2.9.6`**: Pengisian otomatis & penguncian filter **Kelas** (`#fil-kelas`) dan **Status Guru Wali** (`#fil-guru-wali`) pada **`rekap-biodata.html`** sesuai role akses dan status `GuruWali` akun non-Admin (Admin tetap bebas memilih semua filter).
+* **`v2.9.7`**: Penambahan informasi progres **Kelengkapan Biodata Guru Wali** (`guruWaliProgress` di `getAdminBootstrap` & `#guru-wali-progress-list` di **`dashboard.html`**) menampilkan jumlah `Final`, `Draf`, `Belum`, dan persentase kelengkapan per Guru Wali sesuai hak akses akun.

@@ -1,6 +1,6 @@
 # BioWali — Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan
 
-Aplikasi web **Dual-Host Multi-Page** (`v2.9.6`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (14 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
+Aplikasi web **Dual-Host Multi-Page** (`v2.9.7`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (14 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
 
 ---
 
@@ -12,7 +12,7 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.9.6`) untuk manajemen keseharian seko
 - `login.html` — Halaman Login Staf (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`)
 
 ### Halaman Dashboard Admin & Staf
-- `dashboard.html` — Ringkasan KPI, grafik/progres biodata per kelas, *Early Warning* Alpa, dan log kejadian terbaru
+- `dashboard.html` — Ringkasan KPI, grafik/progres **Kelengkapan Biodata Per Kelas** & **Kelengkapan Biodata Guru Wali**, *Early Warning* Alpa, dan log kejadian terbaru
 - `data-murid.html` — Grup **Database**: CRUD Data Murid (`NISN` 10 digit auto-pad, `NIS`, `Nama`, `JenisKelamin`, `Kelas`, `StatusAktif`), tombol popup **Kelola Status Aktif/Nonaktif** per Kelas & Nama, akses cepat filter/toggle Status tabel, Template/Import/Export Excel
 - `data-guru.html` — Grup **Database**: CRUD Data Guru (`NamaGuru`, `NIP`, `WaliKelas` ComboBox, `GuruWali` tersinkron dari Manajemen Pengguna, `Jabatan`, `NoWA`), auto-filter role, Template/Import/Export Excel
 - `data-guru-wali.html` — Grup **Database**: Data Guru Wali (daftar murid binaan per Guru Wali berfoto lengkap dengan `Jenis Kelamin`, `No. WA Murid`, `Nama Ortu`, & `Kontak Ortu`; Filter Kelas & Kelas modal dapat diketik ComboBox; bisa memilih dari Data Murid maupun `+ Input Murid Baru`; terkoneksi penuh **3 menu** `Data Murid` ↔ `Data Guru Wali` ↔ `Form Murid`, sinkronisasi Wali Kelas, & Template/Import/Export Excel)

@@ -2,12 +2,19 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.6',
+  APP_VERSION: 'v2.9.7',
   VERSION_DATE: '20 Des 2026',
   VERSION_NOTES: [
-    'Filter Kelas dan Status Guru Wali pada Rekap Biodata Murid kini otomatis terisi dan terkunci sesuai role akses akun'
+    'Menambahkan informasi Kelengkapan Biodata Guru Wali pada halaman Dashboard Informasi'
   ],
   VERSION_HISTORY: [
+    {
+      version: 'v2.9.7',
+      date: '20 Des 2026',
+      notes: [
+        'Menambahkan grafik progres Kelengkapan Biodata Guru Wali pada menu Dashboard Informasi.'
+      ]
+    },
     {
       version: 'v2.9.6',
       date: '20 Des 2026',
