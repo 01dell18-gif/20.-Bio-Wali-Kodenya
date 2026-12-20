@@ -155,26 +155,12 @@
       function updateGuruWaliBanner() {
         var el = document.getElementById('guru-wali-status-banner');
         var filGw = document.getElementById('fil-guru-wali').value;
-        if (user.role === 'Admin') {
-          var gwCount = allRows.filter(function (r) { return !!r.IsGuruWaliMentee; }).length;
-          el.className = 'text-xs px-3 py-2 rounded-lg border bg-sky-50 border-sky-200 text-sky-900';
-          el.innerHTML = '<strong>Info Guru Wali (Admin):</strong> Terdapat <strong>' + gwCount + '</strong> biodata murid terdaftar pada Data Guru Wali. Gunakan filter <em>Status Guru Wali</em> untuk menyaring.';
-          el.classList.remove('hidden');
-          return;
-        }
-        if (guruWaliActive) {
-          var myGwCount = allRows.filter(function (r) { return !!r.IsGuruWaliMentee; }).length;
-          el.className = 'text-xs px-3 py-2 rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-900';
-          el.innerHTML = '<strong>Status Akun Guru Wali: AKTIF (YA)</strong> &mdash; Menampilkan data murid perwalian Anda (<strong>' + myGwCount + '</strong> biodata terdaftar di Data Guru Wali).';
-          el.classList.remove('hidden');
-        } else if (filGw === 'YA') {
+        if (user.role !== 'Admin' && !guruWaliActive && filGw === 'YA') {
           el.className = 'text-xs px-3 py-2 rounded-lg border bg-amber-50 border-amber-300 text-amber-900';
-          el.innerHTML = '<strong>Status Akun Guru Wali: TIDAK AKTIF (TIDAK)</strong> &mdash; Data murid perwalian Guru Wali tidak ditampilkan sesuai pengaturan di Manajemen Pengguna.';
+          el.innerHTML = '<strong>Status Guru Wali Nonaktif (TIDAK)</strong> &mdash; Data murid perwalian Guru Wali tidak ditampilkan sesuai Manajemen Pengguna.';
           el.classList.remove('hidden');
         } else {
-          el.className = 'text-xs px-3 py-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-600';
-          el.innerHTML = '<strong>Status Akun Guru Wali: TIDAK AKTIF</strong> &mdash; Fitur perwalian Guru Wali nonaktif di Manajemen Pengguna sehingga data murid Guru Wali tidak ditampilkan.';
-          el.classList.remove('hidden');
+          el.classList.add('hidden');
         }
       }
 

@@ -42,17 +42,13 @@
       </div>
     </section>
 
-    <!-- Info Koneksi Otomatis 3 Arah -->
-    <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-900">
-      <strong>Terkoneksi Penuh 3 Menu:</strong> Tambah atau ubah di <em>Data Guru Wali</em> otomatis menambah/memperbarui <em>Data Murid</em> &amp; menjadi isian awal (<em>prefill</em>) di <em>Form Murid</em>. Sebaliknya, pembaruan di <em>Data Murid</em> atau <em>Form Biodata Murid</em> otomatis menyinkronkan tabel ini.
-    </div>
-
     <!-- Tabel Data Guru Wali -->
     <section class="flat-card overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="text-sm font-bold text-slate-800">Daftar Murid Perwalian Guru Wali (<span id="lbl-count">0</span>)</span>
           <button type="button" id="btn-refresh" class="text-xs font-semibold text-teal-700 hover:underline">Muat Ulang</button>
+          <button type="button" id="btn-petunjuk-gw" class="text-xs font-semibold text-sky-700 hover:underline" title="Lihat Petunjuk Penggunaan">Petunjuk</button>
         </div>
         <div class="flex items-center gap-2 text-xs">
           <span class="text-slate-600 font-semibold">Tampilkan:</span>
@@ -263,7 +259,15 @@
       AppCore.renderAdminShell({
         user: user,
         title: 'Database Data Guru Wali',
-        subtitle: 'Terkoneksi penuh antara Data Murid, Data Guru Wali & Form Biodata Murid'
+        subtitle: 'Pemetaan daftar murid perwalian per Guru Wali'
+      });
+
+      document.getElementById('btn-petunjuk-gw').addEventListener('click', function () {
+        AppCore.showToast(
+          'Terkoneksi Penuh 3 Menu: Tambah atau ubah di Data Guru Wali otomatis menambah/memperbarui Data Murid & menjadi isian awal (prefill) di Form Murid. Sebaliknya, pembaruan di Data Murid atau Form Biodata Murid otomatis menyinkronkan tabel ini.',
+          'info',
+          { title: 'Petunjuk Data Guru Wali' }
+        );
       });
 
       var isAdmin = user.role === 'Admin';

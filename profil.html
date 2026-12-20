@@ -17,7 +17,8 @@
         <h2 id="prof-nama" class="text-lg font-bold text-slate-900">-</h2>
         <div class="flex flex-wrap items-center gap-2 mt-1">
           <span id="prof-role" class="flat-badge badge-info">-</span>
-          <span id="prof-kelas" class="flat-badge badge-neutral hidden">Wali Kelas: -</span>
+          <span id="prof-kelas" class="flat-badge badge-neutral">Wali Kelas: -</span>
+          <span id="prof-guru-wali" class="flat-badge bg-slate-100 text-slate-600 border border-slate-300">Guru Wali: TIDAK</span>
         </div>
       </div>
     </section>
@@ -40,6 +41,14 @@
         <div>
           <label class="flat-label" for="p-nip">NIP</label>
           <input id="p-nip" type="text" class="flat-input font-mono-code">
+        </div>
+        <div>
+          <label class="flat-label" for="p-wali-kelas">Wali Kelas (Sesuai Manajemen Pengguna)</label>
+          <input id="p-wali-kelas" type="text" disabled class="flat-input bg-slate-50 text-slate-700 font-semibold" value="-">
+        </div>
+        <div>
+          <label class="flat-label" for="p-guru-wali">Status Guru Wali (Sesuai Manajemen Pengguna)</label>
+          <input id="p-guru-wali" type="text" disabled class="flat-input font-bold text-center w-28 bg-slate-100 text-slate-700" value="TIDAK">
         </div>
         <div class="sm:col-span-2">
           <label class="flat-label" for="p-wa">No. WhatsApp</label>
@@ -219,20 +228,32 @@
         document.getElementById('prof-avatar').textContent = (u.namaLengkap || 'U').charAt(0).toUpperCase();
         document.getElementById('prof-nama').textContent = u.namaLengkap;
         document.getElementById('prof-role').textContent = u.role;
-        if (u.waliKelas) {
-          var wk = document.getElementById('prof-kelas');
-          wk.textContent = 'Wali Kelas: ' + u.waliKelas;
-          wk.classList.remove('hidden');
-        }
+        var wkBadge = document.getElementById('prof-kelas');
+        wkBadge.textContent = 'Wali Kelas: ' + (u.waliKelas || '-');
+        var isGw = String(u.guruWali || 'TIDAK').toUpperCase() === 'YA';
+        var gwBadge = document.getElementById('prof-guru-wali');
+        gwBadge.textContent = 'Guru Wali: ' + (isGw ? 'YA' : 'TIDAK');
+        gwBadge.className = 'flat-badge ' + (isGw ? 'badge-ok' : 'bg-slate-100 text-slate-600 border border-slate-300');
+
         document.getElementById('p-username').value = u.username || '';
         document.getElementById('p-role').value = u.role || '';
         document.getElementById('p-nama').value = u.namaLengkap || '';
         document.getElementById('p-nip').value = u.nip || '';
+        document.getElementById('p-wali-kelas').value = u.waliKelas || '-';
+        var pGw = document.getElementById('p-guru-wali');
+        pGw.value = isGw ? 'YA' : 'TIDAK';
+        pGw.className = 'flat-input font-bold text-center w-28 ' + (isGw ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600');
         document.getElementById('p-wa').value = u.noWA || '';
         updateTtdPreview(u.ttdDataUrl || '');
       }
 
       fillUser(user);
+      AppCore.apiCall('verifySession', { token: AppCore.getAuthToken() }).then(function (res) {
+        if (res && res.ok && res.user) {
+          AppCore.setAuthSession(AppCore.getAuthToken(), res.user, res.settings || AppCore.getCachedSettings());
+          fillUser(res.user);
+        }
+      }).catch(function () {});
 
       document.getElementById('profile-form').addEventListener('submit', async function (e) {
         e.preventDefault();

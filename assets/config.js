@@ -2,12 +2,47 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.3',
+  APP_VERSION: 'v2.9.4',
   VERSION_DATE: '20 Des 2026',
   VERSION_NOTES: [
-    'Manajemen Pengguna kini memiliki pengaturan status Guru Wali (YA / TIDAK) untuk mengatur izin akses data perwalian Guru Wali di Rekap Biodata Murid',
-    'Rekap Biodata Murid kini dilengkapi filter & kolom Status Guru Wali (bersumber dari Data Guru Wali) serta akses khusus perwalian Guru Wali lintas kelas bila diaktifkan',
-    'Data Guru & Wali Kelas kini menampilkan kolom & info Status Guru Wali yang otomatis sinkron dengan Manajemen Pengguna'
+    'Menampilkan informasi Wali Kelas dan status Guru Wali pada halaman Profil Saya sesuai Manajemen Pengguna',
+    'Merapikan informasi halaman dengan memindahkan keterangan koneksi menu ke bagian Petunjuk',
+    'Menyederhanakan tampilan popup riwayat versi agar menampilkan beberapa versi terakhir secara ringkas'
+  ],
+  VERSION_HISTORY: [
+    {
+      version: 'v2.9.4',
+      date: '20 Des 2026',
+      notes: [
+        'Menampilkan informasi Wali Kelas dan status Guru Wali pada halaman Profil Saya.',
+        'Memindahkan keterangan panduan ke menu Petunjuk agar tampilan halaman lebih rapi.',
+        'Menampilkan ringkasan beberapa pembaruan versi terakhir pada popup info versi.'
+      ]
+    },
+    {
+      version: 'v2.9.3',
+      date: '20 Des 2026',
+      notes: [
+        'Menambahkan pengaturan status Guru Wali pada Manajemen Pengguna dan Data Guru.',
+        'Menambahkan filter dan keterangan status Guru Wali pada Rekap Biodata Murid.'
+      ]
+    },
+    {
+      version: 'v2.9.2',
+      date: '19 Des 2026',
+      notes: [
+        'Menyelaraskan data antara menu Data Murid, Data Guru Wali, dan Form Biodata Murid.',
+        'Menambahkan pilihan kelas yang dapat diketik serta input murid baru pada Data Guru Wali.'
+      ]
+    },
+    {
+      version: 'v2.9.1',
+      date: '19 Des 2026',
+      notes: [
+        'Melengkapi data kontak murid dan orang tua pada tabel Data Guru Wali.',
+        'Meningkatkan penyelarasan data saat pengisian biodata murid.'
+      ]
+    }
   ],
   DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxNw15V26etnYQ1dKExG1QmPsumgbjc-NOBjsf3y5f67WRWc3GBdyjcV-MogHHAIV4Axw/exec',
   SPREADSHEET_ID: '1y40yUNGl1-dbAiju2kQ0BqNWppqMhHwT11CGpBw-TrE',

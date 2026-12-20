@@ -3154,7 +3154,8 @@ function updateProfile(token, payload) {
             nip: u.NIP || '',
             waliKelas: u.WaliKelas || '',
             noWA: u.NoWA || '',
-            ttdDataUrl: u.TtdDataUrl || ''
+            ttdDataUrl: u.TtdDataUrl || '',
+            guruWali: normalizeYesNo_(u.GuruWali)
           }
         };
       }

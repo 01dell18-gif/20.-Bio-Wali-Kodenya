@@ -527,7 +527,7 @@
     };
   }
 
-  function showToast(msg, type) {
+  function showToast(msg, type, options) {
     if (activePopupTimer) {
       clearTimeout(activePopupTimer);
       activePopupTimer = null;
@@ -537,6 +537,7 @@
 
     var kind = type || 'info';
     var meta = getPopupMeta(kind);
+    var titleText = (options && options.title) ? escapeHtml(options.title) : meta.title;
     var bd = document.createElement('div');
     bd.id = 'app-popup-backdrop';
     bd.className = 'popup-backdrop';
@@ -547,7 +548,7 @@
         '<div class="p-5 flex items-start gap-3.5">' +
           '<div class="popup-icon-badge">' + meta.svg + '</div>' +
           '<div class="flex-1 min-w-0">' +
-            '<div class="text-sm font-extrabold text-slate-900">' + meta.title + '</div>' +
+            '<div class="text-sm font-extrabold text-slate-900">' + titleText + '</div>' +
             '<div class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed break-words">' + escapeHtml(msg || '') + '</div>' +
           '</div>' +
         '</div>' +
@@ -1102,8 +1103,24 @@
     if (!btn) return;
     if (!document.getElementById('modal-version-info')) {
       var cfg = global.APP_CONFIG || {};
-      var notes = (cfg.VERSION_NOTES || []).map(function (n) {
-        return '<li class="flex items-start gap-2"><span class="text-teal-700 font-bold">&bull;</span><span>' + escapeHtml(n) + '</span></li>';
+      var historyList = (cfg.VERSION_HISTORY && cfg.VERSION_HISTORY.length)
+        ? cfg.VERSION_HISTORY
+        : [{ version: cfg.APP_VERSION || 'v2.9.4', date: cfg.VERSION_DATE || '-', notes: cfg.VERSION_NOTES || [] }];
+      var blocksHtml = historyList.map(function (item, idx) {
+        var isLatest = idx === 0;
+        var itemsHtml = (item.notes || []).map(function (n) {
+          return '<li class="flex items-start gap-2"><span class="text-teal-700 font-bold">&bull;</span><span>' + escapeHtml(n) + '</span></li>';
+        }).join('');
+        return '<div class="' + (isLatest ? 'p-3 rounded-lg bg-teal-50/70 border border-teal-200' : 'pt-2.5 border-t border-slate-100') + ' space-y-1.5">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="text-xs font-extrabold text-slate-900">' + escapeHtml(item.version) + '</span>' +
+              (isLatest ? '<span class="flat-badge badge-ok text-[10px]">Terbaru</span>' : '') +
+            '</div>' +
+            '<span class="text-[11px] text-slate-500">' + escapeHtml(item.date || '-') + '</span>' +
+          '</div>' +
+          '<ul class="text-xs text-slate-600 space-y-1">' + itemsHtml + '</ul>' +
+        '</div>';
       }).join('');
       var modal = document.createElement('div');
       modal.id = 'modal-version-info';
@@ -1111,12 +1128,12 @@
       modal.innerHTML = '<div class="morph-modal max-w-md p-5 space-y-3">' +
         '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
           '<div>' +
-            '<h3 class="text-base font-bold text-slate-900">Info Versi ' + escapeHtml(cfg.APP_VERSION || 'v2.2.0') + '</h3>' +
-            '<p class="text-[11px] text-slate-500">Pembaruan: ' + escapeHtml(cfg.VERSION_DATE || '-') + '</p>' +
+            '<h3 class="text-base font-bold text-slate-900">Info &amp; Riwayat Versi ' + escapeHtml(cfg.APP_VERSION || 'v2.9.4') + '</h3>' +
+            '<p class="text-[11px] text-slate-500">Pembaruan terakhir: ' + escapeHtml(cfg.VERSION_DATE || '-') + '</p>' +
           '</div>' +
           '<button type="button" id="btn-close-version-modal" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>' +
         '</div>' +
-        '<ul class="text-xs text-slate-600 space-y-1.5">' + notes + '</ul>' +
+        '<div class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">' + blocksHtml + '</div>' +
         '<div class="flex justify-end pt-2 border-t border-slate-100">' +
           '<button type="button" id="btn-ok-version-modal" class="flat-btn flat-btn-primary text-xs py-1.5 px-4">Tutup</button>' +
         '</div>' +
