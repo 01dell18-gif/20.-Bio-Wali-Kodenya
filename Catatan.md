@@ -5,7 +5,7 @@
 ---
 
 ## 1. Informasi Proyek & Infrastruktur
-* **Versi Aktif**: `v2.9.5` (20 Desember 2026)
+* **Versi Aktif**: `v2.9.6` (20 Desember 2026)
 * **Arsitektur**: *Dual-Host Multi-Page Static HTML + Google Apps Script REST/RPC* (mengacu pada `Teknik Pembuatan.md`)
 * **Repositori GitHub**: `https://github.com/01dell18-gif/20.-BioWali-dipakai.git` (branch `main`, wajib di-push setiap selesai update)
 * **Google Spreadsheet Database ID**: `1DDeF2_NFgz0pM-vOn1X3KfXYJVotKvRRkwGk6I4iBfs`
@@ -141,3 +141,4 @@
 * **`v2.9.3`**: Penambahan flag akses **`GuruWali` (`YA` / `TIDAK`)** pada **`manajemen-pengguna.html`** & sheet `Users`/`Data_Guru` (`SCHEMA_VERSION: '2.9.4'` dengan invalidasi cache sesi `invalidateUserSessionsCache_` saat pembaruan user); penambahan filter, kolom, & badge **Status Guru Wali** pada **`rekap-biodata.html`** (`getBiodataList`, PDF & Excel Rekap Biodata) bersumber dari `Data_Guru_Wali` yang menampilkan biodata murid perwalian lintas kelas jika `GuruWali === 'YA'` dan menyembunyikan data perwalian Guru Wali jika `TIDAK`; serta sinkronisasi kolom & info **Status Guru Wali** pada **`data-guru.html`** (`getTeachers`/`upsertTeacher`) sesuai data di Manajemen Pengguna.
 * **`v2.9.4`**: Penambahan tampilan **Wali Kelas** dan **Status Guru Wali** pada **`profil.html`** (sesuai Manajemen Pengguna, termasuk pada respons `updateProfile` di `Code.gs`); pemindahan banner keterangan koneksi 3 menu pada **`data-guru-wali.html`** ke tombol **Petunjuk** & panduan agar halaman tabel lebih bersih; serta pembaruan **`bindVersionModal`** (`app-core.js` & `VERSION_HISTORY` di `config.js`) agar menampilkan riwayat ringkas minimal 3 versi terakhir dengan bahasa umum.
 * **`v2.9.5`**: Pembukaan edit & simpan **Wali Kelas** dan **Status Guru Wali** pada **`profil.html`** (`updateProfile` di `Code.gs` ikut menyinkronkan `Users`, `Sessions`, dan `Data_Guru`); serta penyempurnaan filter gabungan **Kelas + Murid Guru Wali (YA)** di **`rekap-biodata.html`** agar menampilkan semua data kelas terpilih sekaligus seluruh murid Guru Wali tanpa menjadi kosong.
+* **`v2.9.6`**: Pengisian otomatis & penguncian filter **Kelas** (`#fil-kelas`) dan **Status Guru Wali** (`#fil-guru-wali`) pada **`rekap-biodata.html`** sesuai role akses dan status `GuruWali` akun non-Admin (Admin tetap bebas memilih semua filter).

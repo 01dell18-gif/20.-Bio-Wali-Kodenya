@@ -2,13 +2,19 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.5',
+  APP_VERSION: 'v2.9.6',
   VERSION_DATE: '20 Des 2026',
   VERSION_NOTES: [
-    'Menu Profil Saya kini dapat mengubah dan menyimpan Wali Kelas serta Status Guru Wali langsung ke database',
-    'Filter Kelas dan Status Guru Wali YA pada Rekap Biodata Murid kini menampilkan gabungan data kelas dan murid perwalian Guru Wali'
+    'Filter Kelas dan Status Guru Wali pada Rekap Biodata Murid kini otomatis terisi dan terkunci sesuai role akses akun'
   ],
   VERSION_HISTORY: [
+    {
+      version: 'v2.9.6',
+      date: '20 Des 2026',
+      notes: [
+        'Filter Kelas dan Status Guru Wali di Rekap Biodata Murid otomatis terisi serta terkunci sesuai role akses pengguna.'
+      ]
+    },
     {
       version: 'v2.9.5',
       date: '20 Des 2026',

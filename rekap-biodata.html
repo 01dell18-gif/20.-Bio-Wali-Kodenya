@@ -174,6 +174,7 @@
             var map = {};
             (res.kelasList || []).forEach(function (k) { if (k) map[k] = true; });
             allRows.forEach(function (r) { if (r.Kelas) map[r.Kelas] = true; });
+            if (user.role !== 'Admin' && user.waliKelas) map[user.waliKelas] = true;
             var sel = document.getElementById('fil-kelas');
             var cur = sel.value;
             var html = '<option value="">Semua Kelas</option>';
@@ -181,15 +182,27 @@
               html += '<option value="' + AppCore.escapeHtml(k) + '">' + AppCore.escapeHtml(k) + '</option>';
             });
             sel.innerHTML = html;
-            if (user.role === 'Wali Kelas' && user.waliKelas && !guruWaliActive) {
-              sel.value = user.waliKelas;
-              sel.disabled = true;
+
+            var filGwEl = document.getElementById('fil-guru-wali');
+            if (user.role !== 'Admin') {
+              if (user.waliKelas) {
+                sel.value = user.waliKelas;
+                sel.disabled = true;
+                sel.classList.add('bg-slate-100', 'cursor-not-allowed');
+              } else {
+                sel.disabled = false;
+                sel.classList.remove('bg-slate-100', 'cursor-not-allowed');
+                if (cur && map[cur]) sel.value = cur;
+              }
+              filGwEl.value = guruWaliActive ? 'YA' : 'TIDAK';
+              filGwEl.disabled = true;
+              filGwEl.classList.add('bg-slate-100', 'cursor-not-allowed');
             } else {
               sel.disabled = false;
+              sel.classList.remove('bg-slate-100', 'cursor-not-allowed');
               if (cur && map[cur]) sel.value = cur;
-              else if (user.role === 'Wali Kelas' && user.waliKelas && cur === '' && !document.getElementById('fil-guru-wali').value) {
-                sel.value = '';
-              }
+              filGwEl.disabled = false;
+              filGwEl.classList.remove('bg-slate-100', 'cursor-not-allowed');
             }
             updateGuruWaliBanner();
             renderTable();
