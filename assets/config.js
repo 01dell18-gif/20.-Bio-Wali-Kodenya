@@ -2,12 +2,19 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.7',
+  APP_VERSION: 'v2.9.8',
   VERSION_DATE: '20 Des 2026',
   VERSION_NOTES: [
-    'Menambahkan informasi Kelengkapan Biodata Guru Wali pada halaman Dashboard Informasi'
+    'Menambahkan aksi Pelihat detail informasi murid dan popup perbesar foto murid pada menu Data Guru Wali'
   ],
   VERSION_HISTORY: [
+    {
+      version: 'v2.9.8',
+      date: '20 Des 2026',
+      notes: [
+        'Menambahkan tombol aksi Pelihat (Detail Murid) dan popup foto murid saat foto diklik di menu Data Guru Wali.'
+      ]
+    },
     {
       version: 'v2.9.7',
       date: '20 Des 2026',
