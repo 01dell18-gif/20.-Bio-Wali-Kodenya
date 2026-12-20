@@ -1,4 +1,4 @@
-# Teknik Pembuatan & Arsitektur Dual-Host (`BioWali` v2.9.4)
+# Teknik Pembuatan & Arsitektur Dual-Host (`BioWali` v2.9.5)
 
 Dokumen ini merangkum pola arsitektur dan teknik implementasi yang dipakai pada aplikasi **Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan (`BioWali`)** agar berjalan mulus di **hosting eksternal statis (GitHub Pages / Google Sites)** sekaligus terkoneksi aman dengan **Google Apps Script (`backend/Code.gs`) + Google Spreadsheet (14 Sheet) + Google Drive**.
 

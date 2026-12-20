@@ -2,14 +2,21 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.4',
+  APP_VERSION: 'v2.9.5',
   VERSION_DATE: '20 Des 2026',
   VERSION_NOTES: [
-    'Menampilkan informasi Wali Kelas dan status Guru Wali pada halaman Profil Saya sesuai Manajemen Pengguna',
-    'Merapikan informasi halaman dengan memindahkan keterangan koneksi menu ke bagian Petunjuk',
-    'Menyederhanakan tampilan popup riwayat versi agar menampilkan beberapa versi terakhir secara ringkas'
+    'Menu Profil Saya kini dapat mengubah dan menyimpan Wali Kelas serta Status Guru Wali langsung ke database',
+    'Filter Kelas dan Status Guru Wali YA pada Rekap Biodata Murid kini menampilkan gabungan data kelas dan murid perwalian Guru Wali'
   ],
   VERSION_HISTORY: [
+    {
+      version: 'v2.9.5',
+      date: '20 Des 2026',
+      notes: [
+        'Menu Profil Saya kini dapat mengubah dan menyimpan data Wali Kelas serta Status Guru Wali ke database.',
+        'Filter Kelas + Guru Wali (YA) di Rekap Biodata Murid menampilkan gabungan data kelas dan murid perwalian Guru Wali.'
+      ]
+    },
     {
       version: 'v2.9.4',
       date: '20 Des 2026',

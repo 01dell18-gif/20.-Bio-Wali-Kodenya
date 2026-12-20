@@ -3128,6 +3128,8 @@ function updateProfile(token, payload) {
         var u = rows[i];
         if (payload.namaLengkap) u.NamaLengkap = String(payload.namaLengkap).trim();
         if (payload.nip !== undefined) u.NIP = String(payload.nip).trim();
+        if (payload.waliKelas !== undefined) u.WaliKelas = String(payload.waliKelas || '').trim();
+        if (payload.guruWali !== undefined) u.GuruWali = normalizeYesNo_(payload.guruWali);
         if (payload.noWA !== undefined) u.NoWA = String(payload.noWA).trim();
         if (payload.ttdDataUrl !== undefined) u.TtdDataUrl = String(payload.ttdDataUrl || '');
         if (payload.newPassword) {
@@ -3142,8 +3144,34 @@ function updateProfile(token, payload) {
           u.PasswordEnc = encryptVaultText_(payload.newPassword, u.Salt);
         }
         updateSheetRow_(SHEETS.USERS, u._rowIndex, u);
+
+        // Sinkronkan WaliKelas & GuruWali ke baris Sessions aktif dan Data_Guru yang cocok
+        var sessRows = readSheetRows_(SHEETS.SESSIONS);
+        sessRows.forEach(function (sr) {
+          if (sr.UserID === u.UserID) {
+            sr.NamaLengkap = u.NamaLengkap;
+            sr.WaliKelas = u.WaliKelas || '';
+            updateSheetRow_(SHEETS.SESSIONS, sr._rowIndex, sr);
+          }
+        });
+        var guruRows = readSheetRows_(SHEETS.GURU);
+        var uNameLow = String(u.NamaLengkap || '').trim().toLowerCase();
+        var uNipStr = String(u.NIP || '').trim();
+        var nowSync = nowIso_();
+        guruRows.forEach(function (g) {
+          var gNameLow = String(g.NamaGuru || '').trim().toLowerCase();
+          var gNipStr = String(g.NIP || '').trim();
+          var match = (uNameLow && gNameLow === uNameLow) || (uNipStr && uNipStr !== '-' && gNipStr && gNipStr === uNipStr);
+          if (match) {
+            g.GuruWali = normalizeYesNo_(u.GuruWali);
+            if (payload.waliKelas !== undefined) g.WaliKelas = u.WaliKelas || '';
+            g.UpdatedAt = nowSync;
+            updateSheetRow_(SHEETS.GURU, g._rowIndex, g);
+          }
+        });
+
+        invalidateUserSessionsCache_(u.UserID);
         bumpDataVersion_();
-        try { CacheService.getScriptCache().remove('SESS_' + token); } catch (e) {}
         return {
           ok: true,
           user: {

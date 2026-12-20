@@ -235,11 +235,19 @@
         }
 
         filteredRows = sourceRows.filter(function (r) {
-          if (k && r.Kelas !== k) return false;
+          if (gw === 'YA') {
+            // Jika filter Kelas terisi DAN Status Guru Wali = YA, tampilkan gabungan data kelas tsb + murid Guru Wali
+            if (k) {
+              if (r.Kelas !== k && !r.IsGuruWaliMentee) return false;
+            } else if (!r.IsGuruWaliMentee) {
+              return false;
+            }
+          } else {
+            if (k && r.Kelas !== k) return false;
+            if (gw === 'TIDAK' && r.IsGuruWaliMentee) return false;
+          }
           if (st && st !== 'BELUM' && r.Status !== st) return false;
           if (bn && r.BansosStatus !== bn) return false;
-          if (gw === 'YA' && !r.IsGuruWaliMentee) return false;
-          if (gw === 'TIDAK' && r.IsGuruWaliMentee) return false;
           if (q && (String(r.NamaLengkap || '') + ' ' + String(r.NISN || '') + ' ' + String(r.NIK || '') + ' ' + String(r.GuruWaliNama || '')).toLowerCase().indexOf(q) === -1) return false;
           return true;
         });

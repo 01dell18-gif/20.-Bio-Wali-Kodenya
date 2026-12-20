@@ -43,12 +43,15 @@
           <input id="p-nip" type="text" class="flat-input font-mono-code">
         </div>
         <div>
-          <label class="flat-label" for="p-wali-kelas">Wali Kelas (Sesuai Manajemen Pengguna)</label>
-          <input id="p-wali-kelas" type="text" disabled class="flat-input bg-slate-50 text-slate-700 font-semibold" value="-">
+          <label class="flat-label" for="p-wali-kelas">Wali Kelas (Pilih atau Ketik Kelas)</label>
+          <input id="p-wali-kelas" type="text" class="flat-input" placeholder="Contoh: XI DKV 1 (kosongkan jika bukan wali kelas)">
         </div>
         <div>
-          <label class="flat-label" for="p-guru-wali">Status Guru Wali (Sesuai Manajemen Pengguna)</label>
-          <input id="p-guru-wali" type="text" disabled class="flat-input font-bold text-center w-28 bg-slate-100 text-slate-700" value="TIDAK">
+          <label class="flat-label" for="p-guru-wali">Status Guru Wali</label>
+          <select id="p-guru-wali" class="flat-select font-semibold">
+            <option value="TIDAK">TIDAK</option>
+            <option value="YA">YA</option>
+          </select>
         </div>
         <div class="sm:col-span-2">
           <label class="flat-label" for="p-wa">No. WhatsApp</label>
@@ -239,13 +242,21 @@
         document.getElementById('p-role').value = u.role || '';
         document.getElementById('p-nama').value = u.namaLengkap || '';
         document.getElementById('p-nip').value = u.nip || '';
-        document.getElementById('p-wali-kelas').value = u.waliKelas || '-';
-        var pGw = document.getElementById('p-guru-wali');
-        pGw.value = isGw ? 'YA' : 'TIDAK';
-        pGw.className = 'flat-input font-bold text-center w-28 ' + (isGw ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600');
+        document.getElementById('p-wali-kelas').value = u.waliKelas || '';
+        document.getElementById('p-guru-wali').value = isGw ? 'YA' : 'TIDAK';
         document.getElementById('p-wa').value = u.noWA || '';
         updateTtdPreview(u.ttdDataUrl || '');
       }
+
+      var waliKelasCombo = AppCore.createComboBox(document.getElementById('p-wali-kelas'), {
+        emptyText: 'Belum ada daftar kelas; ketik nama kelas manual.',
+        items: []
+      });
+      AppCore.apiCall('getPublicBootstrap', {}).then(function (b) {
+        if (b && b.ok && b.kelasList) {
+          waliKelasCombo.setItems(b.kelasList.map(function (k) { return { label: k, value: k }; }));
+        }
+      }).catch(function () {});
 
       fillUser(user);
       AppCore.apiCall('verifySession', { token: AppCore.getAuthToken() }).then(function (res) {
@@ -263,6 +274,8 @@
           var res = await AppCore.apiCall('updateProfile', {
             namaLengkap: document.getElementById('p-nama').value.trim(),
             nip: document.getElementById('p-nip').value.trim(),
+            waliKelas: document.getElementById('p-wali-kelas').value.trim(),
+            guruWali: document.getElementById('p-guru-wali').value,
             noWA: document.getElementById('p-wa').value.trim(),
             ttdDataUrl: ttdDataUrl,
             currentPassword: document.getElementById('p-cur-pass').value,

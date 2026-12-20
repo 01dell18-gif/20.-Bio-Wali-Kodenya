@@ -1,6 +1,6 @@
 # BioWali — Portal Biodata Murid, Absensi Harian, Jurnal Mengajar & Kejadian/Bimbingan
 
-Aplikasi web **Dual-Host Multi-Page** (`v2.9.4`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (14 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
+Aplikasi web **Dual-Host Multi-Page** (`v2.9.5`) untuk manajemen keseharian sekolah/SMK berbasis **Google Spreadsheet (14 Sheet)**, **Google Drive**, dan **Google Apps Script Web App**, dengan desain **Minimalist Flat Design + Morph Animation**, kontras tinggi **ramah buta warna**, ekspor **PDF vektor** & **Excel (`.xlsx`)**, serta **Mobile Bottom Navigation Bar** sesuai role akses (`Admin`, `Wali Kelas`, `Guru BK`, `Instruktur PKL`).
 
 ---
 
@@ -28,7 +28,7 @@ Aplikasi web **Dual-Host Multi-Page** (`v2.9.4`) untuk manajemen keseharian seko
 - `rekap-kejadian.html` — Grup **Hasil Data**: Rekap Kejadian / Bimbingan, ubah status cepat, Edit, Hapus, Preview PDF berlampiran foto bukti & TTD Kepsek/Guru + NIP, serta Excel
 - `rekap-guru-wali.html` — Grup **Hasil Data**: Rekap Kegiatan Guru Wali (filter lengkap, KPI, Detail Modal & foto bukti, Edit & Hapus + Drive cleanup, Excel, serta Preview PDF berkop, tanggal `dd mmmm yyyy`, bukti link aktif, & TTD Kepsek/Guru Wali berserta NIP)
 - `pengaturan-sistem.html` — Grup **Pengaturan** *(Khusus Admin)*: Identitas sekolah (`SMK Negeri FYJ Channel`), Nama & NIP Kepala Sekolah, Semester/Tahun Ajaran aktif, Preview & Toggle Tautan/Upload Logo, Kop Surat & TTD Kepsek, Folder Drive, sinkronisasi 14 sheet & bersihkan cache, pengaturan URL `/exec`, serta menu **Hapus Data Database (Kecuali Data Admin)** berpopup peringatan konfirmasi
-- `profil.html` — Grup **Pengaturan**: Profil akun sesuai role (Wali Kelas & status Guru Wali sesuai Manajemen Pengguna), ubah password dengan ikon mata tampil/sembunyikan, dan TTD Digital Guru
+- `profil.html` — Grup **Pengaturan**: Profil akun sesuai role (dapat mengubah & menyimpan Wali Kelas dan status Guru Wali ke database), ubah password dengan ikon mata tampil/sembunyikan, dan TTD Digital Guru
 - `manajemen-pengguna.html` — Grup **Pengaturan** *(Khusus Admin)*: CRUD akun pengguna, pengaturan status **Guru Wali (`YA`/`TIDAK`)**, kolom tabel Password dengan tombol mata lihat password, & ComboBox Data Guru otomatis mengisi NIP, Kelas Binaan, & status Guru Wali
 
 ### Aset, Backend & Utilitas Deploy
