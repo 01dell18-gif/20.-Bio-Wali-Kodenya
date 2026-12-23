@@ -486,6 +486,7 @@
       copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
       download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
       book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
       refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'
     };
     return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.dashboard) + '</svg>';
@@ -715,6 +716,16 @@
         '<button type="button" onclick="AppCore.doLogout()" class="w-full flat-btn flat-btn-danger text-xs py-2">' + iconSvg('logout', 'w-4 h-4') + '<span>Keluar</span></button>' +
       '</div></aside>';
 
+    var nameParts = String(user.namaLengkap || 'U').trim().split(/\s+/).filter(Boolean);
+    var initials = nameParts.length >= 2
+      ? (nameParts[0].charAt(0) + nameParts[1].charAt(0)).toUpperCase()
+      : String(user.namaLengkap || 'U').slice(0, 2).toUpperCase();
+    var userSub = (user.nip && user.nip !== '-')
+      ? ('NIP. ' + user.nip)
+      : ('@' + (user.username || 'user'));
+    if (user.waliKelas) userSub += ' · ' + user.waliKelas;
+    var roleText = (user.role || 'Pengguna') + (String(user.guruWali || '').toUpperCase() === 'YA' ? ' · Guru Wali' : '');
+
     var topbarHtml = '' +
       '<header class="app-topbar">' +
         '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
@@ -731,10 +742,43 @@
           '<button type="button" id="btn-header-clear-cache" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 transition cursor-pointer shrink-0" title="Hapus Cache Web &amp; Muat Ulang" aria-label="Hapus Cache Web &amp; Muat Ulang">' +
             iconSvg('refresh', 'w-4 h-4') +
           '</button>' +
-          '<a href="profil.html" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 no-underline">' +
-            '<span class="w-6 h-6 rounded-full bg-teal-700 text-white flex items-center justify-center text-[11px] font-bold">' + escapeHtml((user.namaLengkap || 'U').charAt(0).toUpperCase()) + '</span>' +
-            '<span class="hidden sm:inline max-w-[140px] truncate">' + escapeHtml(user.namaLengkap) + '</span>' +
-          '</a>' +
+          '<div class="relative" id="header-profile-wrap">' +
+            '<button type="button" id="btn-header-profile" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-2 px-2.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">' +
+              '<span class="relative w-7 h-7 rounded-full bg-teal-100 text-teal-800 border border-teal-200 flex items-center justify-center text-[11px] font-extrabold shrink-0">' +
+                escapeHtml(initials) +
+                '<span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>' +
+              '</span>' +
+              '<span class="hidden sm:inline max-w-[140px] truncate">' + escapeHtml(user.namaLengkap) + '</span>' +
+            '</button>' +
+            '<div id="header-profile-menu" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden">' +
+              '<div class="p-4 flex items-center gap-3">' +
+                '<div class="w-11 h-11 rounded-full bg-teal-100 text-teal-800 border border-teal-200 flex items-center justify-center text-sm font-extrabold shrink-0">' + escapeHtml(initials) + '</div>' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="text-sm font-bold text-slate-900 truncate">' + escapeHtml(user.namaLengkap || 'Pengguna') + '</div>' +
+                  '<div class="text-xs text-slate-500 truncate">' + escapeHtml(userSub) + '</div>' +
+                  '<div class="text-xs font-semibold text-teal-700 mt-0.5 truncate">' + escapeHtml(roleText) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="py-1.5 border-t border-slate-100">' +
+                '<a href="profil.html" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 no-underline font-medium transition">' +
+                  iconSvg('profile', 'w-4 h-4 text-slate-500') + '<span>Profil saya</span>' +
+                '</a>' +
+                '<a href="profil.html#p-cur-pass" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 no-underline font-medium transition">' +
+                  iconSvg('shield', 'w-4 h-4 text-slate-500') + '<span>Keamanan &amp; Password</span>' +
+                '</a>' +
+                (user.role === 'Admin'
+                  ? '<a href="pengaturan-sistem.html" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 no-underline font-medium transition">' +
+                      iconSvg('settings', 'w-4 h-4 text-slate-500') + '<span>Pengaturan Sistem</span>' +
+                    '</a>'
+                  : '') +
+              '</div>' +
+              '<div class="py-1.5 border-t border-slate-100">' +
+                '<button type="button" id="btn-header-logout" class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 font-semibold transition text-left cursor-pointer">' +
+                  iconSvg('logout', 'w-4 h-4 text-rose-600') + '<span>Keluar dari BioWali</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
       '</header>';
 
@@ -775,6 +819,35 @@
       if (btnHeaderCache) {
         btnHeaderCache.addEventListener('click', function () {
           clearAllWebCacheAndReload(btnHeaderCache);
+        });
+      }
+      var btnProfile = document.getElementById('btn-header-profile');
+      var menuProfile = document.getElementById('header-profile-menu');
+      var wrapProfile = document.getElementById('header-profile-wrap');
+      if (btnProfile && menuProfile) {
+        btnProfile.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var willShow = menuProfile.classList.contains('hidden');
+          menuProfile.classList.toggle('hidden', !willShow);
+          btnProfile.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+        });
+        document.addEventListener('click', function (e) {
+          if (wrapProfile && !wrapProfile.contains(e.target)) {
+            menuProfile.classList.add('hidden');
+            btnProfile.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            menuProfile.classList.add('hidden');
+            btnProfile.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      var btnHeaderLogout = document.getElementById('btn-header-logout');
+      if (btnHeaderLogout) {
+        btnHeaderLogout.addEventListener('click', function () {
+          doLogout();
         });
       }
       try {
@@ -1160,6 +1233,35 @@
       if (btnHeaderCache) {
         btnHeaderCache.addEventListener('click', function () {
           clearAllWebCacheAndReload(btnHeaderCache);
+        });
+      }
+      var btnProfile = document.getElementById('btn-header-profile');
+      var menuProfile = document.getElementById('header-profile-menu');
+      var wrapProfile = document.getElementById('header-profile-wrap');
+      if (btnProfile && menuProfile) {
+        btnProfile.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var willShow = menuProfile.classList.contains('hidden');
+          menuProfile.classList.toggle('hidden', !willShow);
+          btnProfile.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+        });
+        document.addEventListener('click', function (e) {
+          if (wrapProfile && !wrapProfile.contains(e.target)) {
+            menuProfile.classList.add('hidden');
+            btnProfile.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            menuProfile.classList.add('hidden');
+            btnProfile.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      var btnHeaderLogout = document.getElementById('btn-header-logout');
+      if (btnHeaderLogout) {
+        btnHeaderLogout.addEventListener('click', function () {
+          doLogout();
         });
       }
       try {

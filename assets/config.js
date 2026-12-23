@@ -2,12 +2,21 @@
  * Konfigurasi Global Frontend (Dual-Host: GitHub Pages / Google Sites / Apps Script)
  */
 window.APP_CONFIG = {
-  APP_VERSION: 'v2.9.8',
-  VERSION_DATE: '20 Des 2026',
+  APP_VERSION: 'v2.9.9',
+  VERSION_DATE: '23 Des 2026',
   VERSION_NOTES: [
-    'Menambahkan aksi Pelihat detail informasi murid dan popup perbesar foto murid pada menu Data Guru Wali'
+    'Menu dropdown profil pada header kanan atas lengkap dengan info akun, akses cepat Profil/Keamanan, dan tombol Keluar',
+    'Penyederhanaan status kehadiran Absensi Harian menjadi tombol pil cepat H/S/I/A tanpa dropdown'
   ],
   VERSION_HISTORY: [
+    {
+      version: 'v2.9.9',
+      date: '23 Des 2026',
+      notes: [
+        'Menambahkan menu dropdown pada ikon profil di header untuk akses cepat profil, keamanan password, dan keluar akun.',
+        'Menghilangkan dropdown status kehadiran pada Absensi Harian sehingga cukup menggunakan tombol cepat H, S, I, A.'
+      ]
+    },
     {
       version: 'v2.9.8',
       date: '20 Des 2026',
